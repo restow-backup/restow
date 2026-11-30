@@ -34,15 +34,41 @@ import { tenants } from "./tenants.js";
 /** Values of the text columns, kept by CHECK constraints (no enum: a value can be added without ALTER TYPE). */
 export type DatabaseEngine = "postgresql" | "mysql" | "mariadb" | "sqlserver" | "sqlite";
 export type DatabaseExecutorKind = "agent" | "server";
-export type DatabaseAuthMethod = "password" | "socket";
+/** `integrated`: SQL Server's native backup on its own machine as `NT SERVICE\\RestowAgent` (D5). */
+export type DatabaseAuthMethod = "password" | "socket" | "integrated";
 export type DatabaseMode = "backup" | "pitr" | "warm_copy";
 export type DatabaseProbeStatus = "pending" | "running" | "done" | "failed" | "expired";
 
 /** When a connection runs (5.1): every N minutes, at least 15, in the zone of the schedule. */
-export type DatabaseSchedule = {
+export type DatabaseIntervalSchedule = {
   kind: "interval";
   intervalMinutes: number;
   timeZone: string;
+};
+
+/**
+ * SQL Server's native backup "with the job" (D5, S2): the `sql` run after the file backup of the
+ * machine's backup job, also with agents 0.5.x. The machine's `config.sql` is made from these
+ * connections.
+ */
+export type DatabaseJobSchedule = { kind: "job"; jobId: string };
+
+export type DatabaseSchedule = DatabaseIntervalSchedule | DatabaseJobSchedule;
+
+/**
+ * SQL Server's native backup (D5): the staging folder (one per machine, the same on all its SQL
+ * Server connections; absent: the agent's own) and when the server checks the newest backup
+ * (CHECKDB, `sql_verify`, as in 0.5.0 until D6).
+ */
+export type DatabaseSqlOptions = {
+  stagingDir?: string;
+  verify?: {
+    enabled: boolean;
+    weekday: number;
+    time: string;
+    maxGiB: number;
+    physicalOnly: boolean;
+  };
 };
 
 /** Which databases of the instance a connection protects: all (minus `exclude`) or a list. */
@@ -85,6 +111,10 @@ export const databaseConnections = pgTable(
     host: text("host"),
     port: integer("port"),
     path: text("path"),
+    // SQL Server's native backup (D5): the instance on the executor's machine (MSSQLSERVER for the
+    // default one); null for every other engine and for SQL Server reached over the network.
+    instance: text("instance"),
+    sqlOptions: jsonb("sql_options").$type<DatabaseSqlOptions>(),
     // SQLite (D5, S4): null when path is one file; the patterns of the files when path is a
     // folder (not recursive, at most 50 files).
     pathPatterns: text("path_patterns").array(),
@@ -150,7 +180,23 @@ export const databaseConnections = pgTable(
       sql`${t.engine} IN ('postgresql', 'mysql', 'mariadb', 'sqlserver', 'sqlite')`,
     ),
     check("database_connections_executor_ck", sql`${t.executorKind} IN ('agent', 'server')`),
-    check("database_connections_auth_ck", sql`${t.authMethod} IN ('password', 'socket')`),
+    check(
+      "database_connections_auth_ck",
+      sql`${t.authMethod} IN ('password', 'socket') OR (${t.authMethod} = 'integrated' AND ${t.instance} IS NOT NULL)`,
+    ),
+    // An instance and its options only for SQL Server's native backup, by its machine's agent.
+    check(
+      "database_connections_instance_ck",
+      sql`${t.instance} IS NULL OR (${t.engine} = 'sqlserver' AND ${t.executorKind} = 'agent')`,
+    ),
+    check(
+      "database_connections_sql_options_ck",
+      sql`${t.sqlOptions} IS NULL OR ${t.instance} IS NOT NULL`,
+    ),
+    // One connection per machine and instance.
+    uniqueIndex("database_connections_instance_uq")
+      .on(t.executorEndpointId, sql`lower(${t.instance})`)
+      .where(sql`${t.instance} IS NOT NULL`),
     check("database_connections_mode_ck", sql`${t.mode} IN ('backup', 'pitr', 'warm_copy')`),
     // An SQLite file has a path and no host; every other engine a host and no path.
     check(

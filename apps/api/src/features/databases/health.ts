@@ -26,6 +26,7 @@ import {
   gt,
   gte,
   isNotNull,
+  isNull,
   lte,
   max,
   type SQL,
@@ -251,6 +252,8 @@ export async function agentFetchHealth(
           eq(databaseConnections.executorKind, "agent"),
           eq(databaseConnections.executorEndpointId, agent.endpointId),
           eq(databaseConnections.enabled, true),
+          // SQL Server's native backup (D5): the agent's SQL inventory is its health check.
+          isNull(databaseConnections.instance),
         ),
       )
       .orderBy(asc(databaseConnections.id));
@@ -281,7 +284,7 @@ export async function agentFetchHealth(
           path: connection.path,
           ...(connection.pathPatterns ? { pathPatterns: connection.pathPatterns } : {}),
           database: connection.loginDatabase,
-          authMethod: connection.authMethod,
+          authMethod: connection.authMethod === "socket" ? "socket" : "password",
           user: credentials.user,
           password: credentials.password,
           allowUnencrypted: connection.allowUnencrypted,

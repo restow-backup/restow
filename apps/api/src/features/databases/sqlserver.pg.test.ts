@@ -1,0 +1,290 @@
+/**
+ * SQL Server's native backup moves into the module "Databases" (docs/DATABASES.md 16 "D5 SQL
+ * Server", step 1), against Postgres: a job's `sql` settings turn into a connection per machine
+ * and instance once the machine reported its instances, the machine's `config.sql` (what agents
+ * 0.5.x read) is made from them, a machine without an inventory keeps the job's settings until its
+ * heartbeat brings one, and a connection deleted in the module leaves the configuration too.
+ *
+ * Needs RESTOW_TEST_DATABASE_URL (a superuser); skipped otherwise.
+ */
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { generateAgentSecret } from "@restow/core";
+import {
+  backupJobMembers,
+  backupJobs,
+  databaseConnections,
+  type EndpointConfig,
+  endpointSqlDatabases,
+  endpoints,
+  endpointTasks,
+} from "@restow/db";
+import { and, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  basic,
+  type EndpointFixture,
+  startFixture,
+  testDatabaseAdminUrl,
+} from "../endpoints/testing/fixture.js";
+
+const DATABASE = "restow_api_database_sqlserver_test";
+
+type Json = Record<string, unknown>;
+
+const SQL = {
+  enabled: true,
+  mode: "alongside" as const,
+  instances: "all" as const,
+  databases: "all" as const,
+  exclude: [{ instance: "SQLEXPRESS", name: "Scratch" }],
+  stagingDir: "E:\\SqlStaging",
+  verify: { enabled: true, weekday: 7, time: "03:00", maxGiB: 200, physicalOnly: false },
+};
+
+function config(): EndpointConfig {
+  return {
+    profile: "server",
+    schedule: { kind: "daily", timeOfDay: "22:00", timeZone: "Europe/Berlin" },
+    paths: ["C:\\Data"],
+    excludes: [],
+    hooks: {},
+    bandwidthKbps: null,
+    onlyOnAcPower: false,
+    useVss: true,
+    sql: SQL,
+  };
+}
+
+function inventoryFixture(): Json {
+  const heartbeat = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../../../agent/internal/api/testdata/contract/heartbeat-windows-sql.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as Json;
+  return {
+    capabilities: heartbeat.capabilities,
+    machine: heartbeat.machine,
+    sqlInventory: heartbeat.sqlInventory,
+  };
+}
+
+describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module (D5)", () => {
+  let fixture: EndpointFixture;
+  let app: Hono;
+  let appDb: typeof import("../../db.js")["db"];
+  let providerDb: typeof import("../../db.js")["providerDb"];
+  let tenantTx: typeof import("../../lib/tenant-context.js")["withTenantTx"];
+  let sync: typeof import("../backup-jobs/endpoint-sync.js")["syncEndpointConfigs"];
+  let sqlserver: typeof import("./sqlserver.js");
+  let service: typeof import("./service.js");
+  const actor = { label: "admin@contoso.example", userId: null, ip: "192.0.2.1" };
+
+  beforeAll(async () => {
+    fixture = await startFixture(DATABASE);
+    ({ db: appDb, providerDb } = await import("../../db.js"));
+    ({ withTenantTx: tenantTx } = await import("../../lib/tenant-context.js"));
+    ({ syncEndpointConfigs: sync } = await import("../backup-jobs/endpoint-sync.js"));
+    sqlserver = await import("./sqlserver.js");
+    service = await import("./service.js");
+    const { agentRoutes } = await import("../endpoints/agent-routes.js");
+    const { errorHandler } = await import("../../problem.js");
+    app = new Hono();
+    app.onError(errorHandler);
+    app.route("/agent/v1", agentRoutes);
+  }, 90_000);
+
+  afterAll(async () => {
+    await fixture?.cleanup();
+  });
+
+  async function machine(instances: string[]) {
+    const secret = generateAgentSecret();
+    const id = randomUUID();
+    const hostname = `SQL-${id.slice(0, 6).toUpperCase()}`;
+    await fixture.db.insert(endpoints).values({
+      id,
+      tenantId: fixture.tenantId,
+      hostname,
+      os: "windows",
+      arch: "amd64",
+      profile: "server",
+      agentVersion: "0.5.0",
+      secretHash: secret.hash,
+      config: config(),
+      configVersion: 1,
+      lastSeenAt: new Date(),
+      settings:
+        instances.length > 0
+          ? {
+              sqlInstances: {
+                collectedAt: new Date().toISOString(),
+                truncated: false,
+                instances: instances.map((name) => ({ name, state: "ok" as const })),
+              },
+            }
+          : {},
+    });
+    for (const instance of instances) {
+      for (const database of ["ERP", "Scratch"]) {
+        await fixture.db.insert(endpointSqlDatabases).values({
+          tenantId: fixture.tenantId,
+          endpointId: id,
+          instance,
+          database,
+          familyGuid: randomUUID(),
+          databaseGuid: randomUUID(),
+          recoveryModel: "FULL",
+        });
+      }
+    }
+    return { id, hostname, secret: secret.value };
+  }
+
+  async function job(members: string[], settings: Json = { sql: SQL }) {
+    const [row] = await fixture.db
+      .insert(backupJobs)
+      .values({
+        tenantId: fixture.tenantId,
+        kind: "endpoint",
+        name: `Servers ${randomUUID().slice(0, 4)}`,
+        schedule: { kind: "daily", timeOfDay: "22:00", timeZone: "Europe/Berlin" } as never,
+        settings: settings as never,
+      })
+      .returning();
+    for (const endpointId of members) {
+      await fixture.db
+        .insert(backupJobMembers)
+        .values({ tenantId: fixture.tenantId, jobId: row?.id as string, endpointId });
+    }
+    return row as NonNullable<typeof row>;
+  }
+
+  const connectionsOf = (endpointId: string) =>
+    fixture.db
+      .select()
+      .from(databaseConnections)
+      .where(eq(databaseConnections.executorEndpointId, endpointId))
+      .orderBy(databaseConnections.instance);
+
+  const machineRow = async (id: string) =>
+    (await fixture.db.select().from(endpoints).where(eq(endpoints.id, id)))[0];
+
+  it("turns a job's settings into a connection per machine and instance [DB-010]", async () => {
+    const reported = await machine(["MSSQLSERVER", "SQLEXPRESS"]);
+    const silent = await machine([]);
+    const servers = await job([reported.id, silent.id]);
+    await tenantTx(appDb, fixture.tenantId, (tx) =>
+      sync(tx, fixture.tenantId, servers, { actor, now: new Date() }),
+    );
+
+    const rows = await connectionsOf(reported.id);
+    expect(rows.map((row) => [row.name, row.instance])).toEqual([
+      [reported.hostname, "MSSQLSERVER"],
+      [`${reported.hostname}\\SQLEXPRESS`, "SQLEXPRESS"],
+    ]);
+    expect(rows[1]).toMatchObject({
+      engine: "sqlserver",
+      executorKind: "agent",
+      authMethod: "integrated",
+      credentialSecretId: null,
+      schedule: { kind: "job", jobId: servers.id },
+      selection: { mode: "all", names: [], exclude: ["Scratch"] },
+      sqlOptions: { stagingDir: "E:\\SqlStaging", verify: SQL.verify },
+    });
+    // The agent reads the same settings as before, now made from the connections.
+    expect((await machineRow(reported.id))?.config.sql).toEqual({
+      ...SQL,
+      instances: ["MSSQLSERVER", "SQLEXPRESS"],
+      exclude: [{ instance: "SQLEXPRESS", name: "Scratch" }],
+    });
+    // The machine without an inventory keeps the job's settings, and so does the job.
+    expect(await connectionsOf(silent.id)).toEqual([]);
+    expect((await machineRow(silent.id))?.config.sql).toEqual(SQL);
+    const [kept] = await fixture.db.select().from(backupJobs).where(eq(backupJobs.id, servers.id));
+    expect(kept?.settings.sql).toEqual(SQL);
+
+    // Its heartbeat with the inventory finishes the move: connection, settings gone, new config.
+    const heartbeat = await app.request("/agent/v1/heartbeat", {
+      method: "POST",
+      headers: {
+        ...basic(silent.id, silent.secret),
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.40",
+      },
+      body: JSON.stringify({
+        agentVersion: "0.5.0",
+        osVersion: "Windows Server 2022 Standard 21H2 (build 20348.2340)",
+        state: "idle",
+        nextRunAt: null,
+        configVersion: 1,
+        ...inventoryFixture(),
+      }),
+    });
+    expect(heartbeat.status, await heartbeat.clone().text()).toBe(200);
+    // The fixture's inventory has two instances.
+    expect((await connectionsOf(silent.id)).map((row) => row.instance)).toEqual([
+      "RESTOWB",
+      "SQLEXPRESS",
+    ]);
+    const [moved] = await fixture.db.select().from(backupJobs).where(eq(backupJobs.id, servers.id));
+    expect(moved?.settings.sql).toBeUndefined();
+    const after = await machineRow(silent.id);
+    expect(after?.config.sql?.instances).toEqual(["RESTOWB", "SQLEXPRESS"]);
+    expect(after?.configVersion).toBeGreaterThan(1);
+    const tasks = await fixture.db
+      .select()
+      .from(endpointTasks)
+      .where(and(eq(endpointTasks.endpointId, silent.id), eq(endpointTasks.kind, "update_config")));
+    expect(tasks.length).toBeGreaterThan(0);
+
+    // A second sync changes nothing more.
+    await tenantTx(appDb, fixture.tenantId, (tx) =>
+      sync(tx, fixture.tenantId, { ...servers, settings: {} }, { actor, now: new Date() }),
+    );
+    expect(await connectionsOf(reported.id)).toHaveLength(2);
+
+    // Deleted in the module: the agent stops backing that instance up.
+    await service.deleteConnection(appDb, fixture.tenantId, rows[1]?.id as string, {
+      actor,
+      isProviderAdmin: false,
+    });
+    expect((await machineRow(reported.id))?.config.sql?.instances).toEqual(["MSSQLSERVER"]);
+  });
+
+  it("moves the rest once at the api's start, per machine override too [DB-010]", async () => {
+    const one = await machine(["SQLEXPRESS"]);
+    const own = { ...SQL, databases: [{ name: "ERP" }], exclude: [] };
+    const servers = await job([one.id], {});
+    await fixture.db
+      .update(backupJobMembers)
+      .set({ overrides: { sql: own } as never })
+      .where(eq(backupJobMembers.endpointId, one.id));
+    const result = await sqlserver.convertSqlJobsAtStart(appDb, providerDb);
+    expect(result.failed).toBe(0);
+    expect(result.jobs).toBeGreaterThanOrEqual(1);
+    const [row] = await connectionsOf(one.id);
+    expect(row?.selection).toEqual({ mode: "selected", names: ["ERP"], exclude: [] });
+    const [member] = await fixture.db
+      .select()
+      .from(backupJobMembers)
+      .where(eq(backupJobMembers.endpointId, one.id));
+    expect(member?.overrides.sql).toBeUndefined();
+    expect((await machineRow(one.id))?.config.sql?.databases).toEqual([
+      { instance: "SQLEXPRESS", name: "ERP" },
+    ]);
+    expect(servers.id).toBeTruthy();
+    // Its connections are not probed: the inventory checks them.
+    await expect(
+      service.testStoredConnection(appDb, fixture.tenantId, row?.id as string, {
+        actor,
+        isProviderAdmin: false,
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+  });
+});

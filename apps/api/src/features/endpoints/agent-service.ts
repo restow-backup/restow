@@ -678,6 +678,14 @@ export async function heartbeat(
     // `sql_inventory` task.
     if (input.sqlInventory !== undefined && agent.os === "windows") {
       await recordSqlInventory(tx, agent, input.sqlInventory, now);
+      // Its job's `sql` settings become connections now that the instances are known (D5).
+      const { jobWithSqlOfMachineTx } = await import("../databases/sqlserver.js");
+      const job = await jobWithSqlOfMachineTx(tx, agent.tenantId, agent.endpointId);
+      if (job) {
+        const { syncEndpointConfigs } = await import("../backup-jobs/endpoint-sync.js");
+        const { SYSTEM_ACTOR } = await import("../backup-jobs/service-types.js");
+        await syncEndpointConfigs(tx, agent.tenantId, job, { actor: SYSTEM_ACTOR, now });
+      }
     }
     // The database inventory (databases D1, docs/DATABASES.md 3.4): suggestions only.
     if (input.databaseInventory !== undefined) {

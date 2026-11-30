@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -12,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { databaseRuns } from "./databases.js";
 import { type EndpointSqlBackupFile, endpointRuns, endpoints } from "./endpoints.js";
 import { tenants } from "./tenants.js";
 
@@ -106,6 +108,10 @@ export const endpointSqlBackups = pgTable(
       .notNull()
       .references(() => endpointSqlDatabases.id, { onDelete: "cascade" }),
     runId: uuid("run_id").references(() => endpointRuns.id, { onDelete: "set null" }),
+    // A run of the module's own schedule (D5): a database run instead of a run of the job.
+    databaseRunId: uuid("database_run_id").references((): AnyPgColumn => databaseRuns.id, {
+      onDelete: "set null",
+    }),
     kind: text("kind").$type<"full" | "log" | "tail">().notNull(),
     copyOnly: boolean("copy_only").notNull(),
     resticSnapshotId: text("restic_snapshot_id").notNull(),

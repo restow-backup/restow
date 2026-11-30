@@ -20,6 +20,7 @@ import {
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Transaction } from "../../lib/tenant-context.js";
 import { ProblemError } from "../../problem.js";
+import { convertJobSqlTx, sqlSettingsOfMachineTx } from "../databases/sqlserver.js";
 import { policyLevelsOf } from "../endpoints/agent-policy.js";
 import { auditEndpoint, ENDPOINT_AUDIT_ACTIONS } from "../endpoints/audit.js";
 import { hookFingerprint } from "../endpoints/dto.js";
@@ -127,9 +128,16 @@ interface Planned {
 export async function syncEndpointConfigs(
   tx: Transaction,
   tenantId: string,
-  job: Pick<BackupJob, "id" | "name" | "schedule" | "settings">,
+  given: Pick<BackupJob, "id" | "name" | "schedule" | "settings">,
   options: SyncOptions,
 ): Promise<SyncResult> {
+  // SQL Server's native backup moves into the module (D5): the job's `sql` settings become
+  // connections as far as the machines reported their instances; `config.sql` is made from them.
+  const conversion = await convertJobSqlTx(tx, tenantId, given, {
+    now: options.now,
+    actor: options.actor.label,
+  });
+  const job = { ...given, settings: conversion.settings };
   const filters = [eq(backupJobMembers.jobId, job.id), eq(backupJobMembers.tenantId, tenantId)];
   if (options.targetIds) {
     if (options.targetIds.length === 0) {
@@ -167,13 +175,15 @@ export async function syncEndpointConfigs(
     }
     const overrides = member.overrides ?? {};
     const settings = effectiveSettings(job.settings ?? {}, overrides);
+    const sqlOfConnections =
+      endpoint.os === "windows" ? await sqlSettingsOfMachineTx(tx, endpoint.id) : null;
     const next = buildEndpointConfig(
       endpoint.config,
       effectiveSchedule(job.schedule, overrides),
       // The native SQL Server backup is Windows only; other systems never get the field.
       {
         ...settings,
-        sql: endpoint.os === "windows" ? settings.sql : undefined,
+        sql: endpoint.os === "windows" ? (sqlOfConnections ?? settings.sql) : undefined,
         policy: job.settings?.policy,
         wholeMachine: job.settings?.wholeMachine,
       },

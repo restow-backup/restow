@@ -186,6 +186,14 @@ private repository.
     `THIRD_PARTY_NOTICES.txt`; `scripts/ci/check-go-deps.mjs` allows exactly these modules. The
     agent binary grows by about 6 MB.
 
+- SQL Server's native backup moves into the module "Databases" (docs/DATABASES.md 16 "D5 SQL
+  Server", first step). A backup job's SQL Server settings become one connection per machine and
+  instance, with the schedule "with the job" and the sign-in as the agent
+  (`NT SERVICE\RestowAgent`, as before); the machine's configuration, which agents 0.5.x read
+  too, is made from these connections. The backups stay in the machine's repository, with their
+  checks, restores and retention as in 0.5.x. Deleting such a connection in the module stops the
+  native backup of that instance.
+
 - Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
   tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,
   containers, file shares) are sampled once a day, counted exactly like `GET /provider/billing`,
@@ -230,9 +238,14 @@ private repository.
 
 - Database migrations 0107 (databases module), 0108 (billing close), 0109 (provider webhooks,
   the prices of each daily sample), 0110 (database health history), 0111 (database runs), 0112
-  (database backup options) and 0113 (SQLite folders), applied in this order after 0106 from
-  0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
+  (database backup options), 0113 (SQLite folders) and 0114 (SQL Server connections), applied in
+  this order after 0106 from 0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
   the table only keeps 30 days of deliveries.
+- SQL Server: at its first start the api turns every backup job's SQL Server settings into
+  connections of the module, for each machine that has reported its instances; a machine that has
+  not keeps the job's settings until its next SQL inventory (at most six hours) does the same.
+  Nothing changes for the agents: they read the same settings, now made from the connections. The
+  module "Databases" stays on where a job had the native backup on (migration 0107).
 - The worker needs `RESTOW_MASTER_KEY` (it already does) to sign the provider webhooks'
   deliveries.
 

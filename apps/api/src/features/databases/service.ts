@@ -544,7 +544,7 @@ export interface DatabaseConnectionDto {
     online: boolean | null;
     lastSeenAt: string | null;
   };
-  authMethod: "password" | "socket";
+  authMethod: "password" | "socket" | "integrated";
   /** Whether a credential is stored; never the credential. */
   credential: "set" | "none";
   allowUnencrypted: boolean;
@@ -778,7 +778,9 @@ function databaseDto(
       lastBackupAt: lastBackup,
       lastGreenCheckAt: null,
       lastCheckRed: false,
-      intervalMinutes: connection.schedule.intervalMinutes,
+      // "With the job" (SQL Server, D5): the job's daily run.
+      intervalMinutes:
+        connection.schedule.kind === "interval" ? connection.schedule.intervalMinutes : 24 * 60,
       now,
     }),
     firstSeenAt: row.firstSeenAt.toISOString(),
@@ -1177,6 +1179,14 @@ export async function testStoredConnection(
 ): Promise<DatabaseProbeDto> {
   const { connection, credentials } = await withTenantTx(db, tenantId, async (tx) => {
     const connection = await loadConnection(tx, tenantId, id);
+    if (connection.instance !== null) {
+      // SQL Server's native backup (D5): the agent's SQL inventory checks it, not a probe.
+      throw invalid(
+        "executor",
+        "SQL Server's native backup is checked by its machine's SQL inventory.",
+        P.executor,
+      );
+    }
     if (connection.executorKind === "agent") {
       if (!connection.executorEndpointId) {
         throw invalid(
@@ -1202,7 +1212,7 @@ export async function testStoredConnection(
       path: connection.path,
       pathPatterns: connection.pathPatterns ?? null,
       database: connection.loginDatabase,
-      authMethod: connection.authMethod,
+      authMethod: connection.authMethod === "socket" ? "socket" : "password",
       allowUnencrypted: connection.allowUnencrypted,
       executorKind: connection.executorKind,
       executorEndpointId: connection.executorEndpointId,
@@ -1896,6 +1906,14 @@ export async function updateConnection(
   const now = nowOf(ctx);
   const before = await withTenantTx(db, tenantId, (tx) => loadConnection(tx, tenantId, id));
   const executor = input.executor;
+  if (before.instance !== null && (executor || input.user != null || input.password != null)) {
+    // The native backup runs on its own machine, signed in as its agent until the SQL login (D5).
+    throw invalid(
+      "executor",
+      "SQL Server's native backup runs on its own machine: its executor and sign-in stay.",
+      P.executor,
+    );
+  }
   let endpoint: Endpoint | null = null;
   if (executor?.kind === "agent") {
     endpoint = await withTenantTx(db, tenantId, (tx) =>
@@ -1903,7 +1921,12 @@ export async function updateConnection(
     );
   }
   if (executor) {
-    assertExecutorFits(executor.kind, before.engine, before.authMethod, endpoint);
+    assertExecutorFits(
+      executor.kind,
+      before.engine,
+      before.authMethod === "socket" ? "socket" : "password",
+      endpoint,
+    );
   }
   // Stored credentials only travel to the executor they were stored for: another executor gets
   // them when the administrator enters the password again in the same change (audited).
@@ -1990,7 +2013,9 @@ export async function updateConnection(
         changes.schedule = {
           kind: "interval",
           intervalMinutes: input.schedule.intervalMinutes,
-          timeZone: input.schedule.timeZone ?? before.schedule.timeZone,
+          timeZone:
+            input.schedule.timeZone ??
+            (before.schedule.kind === "interval" ? before.schedule.timeZone : "UTC"),
         };
         changed.push("schedule");
       }
@@ -2177,6 +2202,14 @@ export async function deleteConnection(
       })
       .where(and(eq(databaseProbes.tenantId, tenantId), eq(databaseProbes.connectionId, id)));
     await tx.delete(databaseConnections).where(eq(databaseConnections.id, id));
+    if (connection.instance !== null && connection.executorEndpointId) {
+      // SQL Server's native backup "with the job" (D5): the machine's config.sql loses it.
+      const { resyncSqlMachineTx } = await import("./sqlserver.js");
+      await resyncSqlMachineTx(tx, tenantId, connection.executorEndpointId, {
+        now: nowOf(ctx),
+        actor: ctx.actor,
+      });
+    }
     for (const secretId of [connection.credentialSecretId, ...probeSecrets.map((row) => row.id)]) {
       if (secretId) {
         await deleteSecret(tx, { id: secretId, tenantId });

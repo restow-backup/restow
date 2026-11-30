@@ -799,6 +799,13 @@
       "when": 1796034082050,
       "tag": "0113_sqlite_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796040764280,
+      "tag": "0114_sqlserver_connections",
+      "breakpoints": true
     }
   ]
 }

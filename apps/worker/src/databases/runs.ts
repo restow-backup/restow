@@ -1204,8 +1204,11 @@ export async function databaseRetention(
   const remove: string[] = [];
   for (const snapshots of groups.values()) {
     remove.push(
-      ...applyRetentionPolicy(snapshots, DEFAULT_ENDPOINT_RETENTION, connection.schedule.timeZone)
-        .remove,
+      ...applyRetentionPolicy(
+        snapshots,
+        DEFAULT_ENDPOINT_RETENTION,
+        connection.schedule.kind === "interval" ? connection.schedule.timeZone : "UTC",
+      ).remove,
     );
   }
   if (remove.length === 0) {

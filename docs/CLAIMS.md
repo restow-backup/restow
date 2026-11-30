@@ -1283,6 +1283,14 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Tests: agent/internal/dbrun/sqlite_run_test.go, agent/internal/dbprobe/limits_test.go, apps/api/src/features/databases/runs-sqlite.pg.test.ts, packages/core/src/databases/sqlite.test.ts
 - Belegt gegen: beides (SQLite 3 echt über modernc.org/sqlite im WAL-Modus mit offener Verbindung und ohne Checkpoint, restic 0.19.1 echt, ein Ordner mit einer Datei, die nur so heißt, einem Link und einer SQLite-Datei mit anderer Endung, eine ersetzte Datei, ein Link am Zielort; die Abnahme des Servers gegen restic 0.19.1 und Postgres mit einem Agenten unter Windows als Datensatz, der Agent selbst unter Windows nur übersetzt)
 - Stand: belegt
+### DB-010
+- Aussage: Beim Update auf 0.6.0 sichert ein Rechner mit der nativen SQL-Server-Sicherung aus 0.5.x weiter wie vorher, auch mit einem Agenten 0.5.x: Die Einstellungen seines Jobs werden je Instanz, die der Rechner gemeldet hat, zu einer Verbindung im Modul "Datenbanken", und die Konfiguration, die der Agent liest, entsteht aus diesen Verbindungen mit denselben Instanzen, Datenbanken, Ausnahmen, demselben Staging-Ordner und Prüfzeitfenster. Ein Rechner, der noch keine Instanz gemeldet hat, behält die Einstellungen des Jobs, bis er es tut. Wird eine solche Verbindung im Modul gelöscht, sichert der Agent diese Instanz nicht mehr.
+- Fundstelle: docs/DATABASES.md (Abschnitt 16 "D5 (Entscheidungen)" S2, 16 "D5 SQL Server")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/api/src/features/databases/sqlserver.pg.test.ts, packages/core/src/endpoints/sql/connections.test.ts
+- Belegt gegen: beides (Postgres echt mit Job, Mitgliedern, Rechnern mit und ohne Inventur, dem Heartbeat des Vertrags mit Inventur über die Agent-Route und dem Schritt beim Start mit der Rolle der Installation; die Umrechnung als Einheitentest)
+- Stand: belegt
+
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System
