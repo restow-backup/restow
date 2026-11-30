@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { countProtectedMailboxes, type MailboxCountable } from "./mailboxes.js";
+import {
+  countLicensedMailboxes,
+  countProtectedMailboxes,
+  type MailboxCountable,
+} from "./mailboxes.js";
 
 function object(
   kind: MailboxCountable["kind"],
@@ -74,5 +78,21 @@ describe("countProtectedMailboxes", () => {
 
   it("is zero for no objects", () => {
     expect(countProtectedMailboxes([])).toBe(0);
+  });
+});
+
+describe("countLicensedMailboxes (docs/LICENSING.md, Limits) [LICENSE-014]", () => {
+  it("leaves out mailboxes and OneDrives of accounts that cannot sign in, counts IMAP", () => {
+    expect(
+      countLicensedMailboxes([
+        { kind: "mailbox", status: "active", userId: "u1" },
+        { kind: "onedrive", status: "active", userId: "u1" },
+        { kind: "mailbox", status: "active", userId: "shared", signInDisabled: true },
+        { kind: "onedrive", status: "active", userId: "blocked", signInDisabled: true },
+        { kind: "mailbox", status: "active", userId: "room", signInDisabled: true },
+        { kind: "imap", status: "active", userId: null },
+        { kind: "mailbox", status: "excluded", userId: "u2" },
+      ]),
+    ).toBe(2);
   });
 });

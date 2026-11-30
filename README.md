@@ -601,8 +601,10 @@ lines in `.env`; a Community installation also offers the switch to the full bui
 under Installation › Edition, done by the opt-in updater when it runs (the full images
 of the same version, signature-checked, with a backup and a rollback), and keeps a
 license key entered there until the full build checks and applies it. The switch
-goes one way: from Community to the full build. Mailbox and tenant counts are an honour rule of the license
-terms, not a limit in the software. Prices and terms:
+goes one way: from Community to the full build. Keys from 0.6.0 on carry limits (Business: 250
+mailboxes of accounts that can sign in, Service Provider: 25 customer tenants); at a limit only
+adding more is refused, nothing protected ever stops ([docs/LICENSING.md](docs/LICENSING.md)).
+Prices and terms:
 [restowbackup.com](https://restowbackup.com).
 
 ## Development

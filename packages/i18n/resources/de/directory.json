@@ -328,7 +328,11 @@
         "queue_unavailable": "Es konnte kein Abgleich eingereiht werden, weil der Worker nicht läuft; der nächste geplante Abgleich übernimmt die Änderung."
       }
     },
-    "failed": "Der Abgleich konnte nicht gestartet werden."
+    "failed": "Der Abgleich konnte nicht gestartet werden.",
+    "mailboxLimit": {
+      "title": "{count, plural, one {Ein Postfach wird} other {# Postfächer werden}} nicht gesichert: Die Postfach-Grenze der Lizenz ist erreicht.",
+      "description": "Alles, was schon geschützt ist, läuft weiter. Mit einem größeren Lizenzschlüssel nimmt der nächste Abgleich die wartenden Postfächer auf. Freigegebene Postfächer und Ressourcen zählen nicht zur Grenze."
+    }
   },
   "sources": {
     "empty": {

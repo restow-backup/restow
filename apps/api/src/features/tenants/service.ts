@@ -25,6 +25,7 @@ import { AUDIT_ACTIONS, audit } from "../../lib/audit.js";
 import { authCall } from "../../lib/auth-errors.js";
 import { featureEnabled, requireFeature } from "../../lib/features.js";
 import { loadInstallationTimeZone } from "../../lib/installation-time-zone.js";
+import { assertTenantRoom } from "../../lib/license-limits.js";
 import { createTenantKey } from "../../lib/secrets.js";
 import { withTenantTx } from "../../lib/tenant-context.js";
 import {
@@ -480,6 +481,11 @@ export async function createTenant(
   // the own organisation included, needs `tenants.additional`.
   if (await hasTenant(providerDb)) {
     await requireFeature("tenants.additional", providerDb);
+  }
+  // A further customer needs room under the key's tenant limit (docs/LICENSING.md "Limits");
+  // the own organisation never counts.
+  if (kind === "customer") {
+    await assertTenantRoom(providerDb);
   }
   const scheduledAllowed = await featureEnabled("reports.timed", providerDb);
   const provider = await providerId(providerDb);

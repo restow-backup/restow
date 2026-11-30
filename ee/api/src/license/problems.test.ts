@@ -18,6 +18,10 @@ const verified: VerifiedLicense = {
   keyId: "ABCD-EF01-2345-6789",
   series: "1",
   updatesUntil: null,
+  mailboxLimit: null,
+  tenantLimit: null,
+  licenseId: null,
+  revision: 1,
   signingKeyId: null,
 };
 

@@ -1,11 +1,15 @@
 import { type Database, type License, license } from "@restow/db";
-import { eq } from "drizzle-orm";
+import { eq, max } from "drizzle-orm";
 import {
   customerTenants,
   loadTenantUsage,
   totalMailboxes,
 } from "../../../../apps/api/src/features/usage/service.js";
 import { audit } from "../../../../apps/api/src/lib/audit.js";
+import {
+  customerTenantsInUse,
+  licensedMailboxesInUse,
+} from "../../../../apps/api/src/lib/license-limits.js";
 import {
   readPendingLicenseKey,
   removePendingLicenseKey,
@@ -28,6 +32,7 @@ import {
   licenseNotInstalled,
   licenseRejected,
   notCoveringRunningRelease,
+  supersededRevision,
   verificationUnavailable,
 } from "./problems.js";
 import {
@@ -140,7 +145,15 @@ export async function getLicenseState(db: Database): Promise<LicenseStateDto> {
     loadInstalledLicense(db),
     loadInstallationId(db),
   ]);
-  return stateOf(installed, installationId);
+  // What counts towards a key's limits, shown next to them (docs/LICENSING.md "Limits").
+  const usage =
+    installed && (installed.mailboxLimit !== null || installed.tenantLimit !== null)
+      ? {
+          mailboxes: await licensedMailboxesInUse(db),
+          tenants: await customerTenantsInUse(db),
+        }
+      : null;
+  return { ...stateOf(installed, installationId), usage };
 }
 
 /**
@@ -179,6 +192,18 @@ export async function installLicense(
   if (previous?.signature === granted.signature) {
     return stateOf(previous, installationId);
   }
+  // An upgrade of a licence replaces its earlier keys for good: a lower revision of the same
+  // licence than one installed here before is refused (docs/LICENSING.md "Upgrades").
+  if (granted.licenseId !== null) {
+    const [highest] = await db
+      .select({ revision: max(license.revision) })
+      .from(license)
+      .where(eq(license.licenseId, granted.licenseId));
+    const installedRevision = highest?.revision ?? null;
+    if (installedRevision !== null && granted.revision < installedRevision) {
+      throw supersededRevision(granted.licenseId, granted.revision, installedRevision);
+    }
+  }
 
   const before = effectiveLicenseOf(previous);
   const installed = await db.transaction(async (tx) => {
@@ -196,6 +221,10 @@ export async function installLicense(
         series: granted.series,
         updatesUntil: granted.updatesUntil,
         signingKeyId: granted.signingKeyId,
+        mailboxLimit: granted.mailboxLimit,
+        tenantLimit: granted.tenantLimit,
+        licenseId: granted.licenseId,
+        revision: granted.licenseId !== null ? granted.revision : null,
         active: true,
       })
       .returning();
@@ -218,6 +247,10 @@ export async function installLicense(
         series: granted.series,
         updatesUntil: granted.updatesUntil,
         signingKeyId: granted.signingKeyId,
+        mailboxLimit: granted.mailboxLimit,
+        tenantLimit: granted.tenantLimit,
+        licenseId: granted.licenseId,
+        revision: granted.revision,
         // Whether the key covers the release it was installed on, and why.
         entitlement: {
           entitled: entitlement.entitled,

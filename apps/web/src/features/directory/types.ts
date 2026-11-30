@@ -153,6 +153,8 @@ export interface DirectorySource {
   sync: {
     lastRun: DirectoryLastRun | null;
     lastFullSyncAt: string | null;
+    /** Mailboxes the last run left out at the licence's mailbox limit (0.6.0; absent before). */
+    mailboxLimit?: { skipped: number; at: string } | null;
     fullSyncPending: boolean;
     pendingJob: PendingSync | null;
   } | null;

@@ -50,6 +50,7 @@ export * from "./heartbeat.js";
 export * from "./installation-secrets.js";
 // New job starts paused for an update (#46): what the scheduler, the worker and the PVE heartbeat ask.
 export * from "./job-start-pause.js";
+export * from "./license-limits.js";
 // The manifest index as versions: mirroring a snapshot, retention, the 0.3.5 conversion, reading.
 export * from "./manifest-versions.js";
 // The database logins of worker nodes on other hosts (Installation > Cluster).

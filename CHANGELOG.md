@@ -12,6 +12,23 @@ private repository.
 
 ### Added
 
+- Licence limits (docs/LICENSING.md "Limits", ee/licensing/KEY-FORMAT.md): keys from 0.6.0 on
+  may carry `mailbox_limit` (Business: 250), `tenant_limit` (Service Provider: 25), and for
+  upgrades `license_id` and `revision`. Keys issued before, and pre-sale keys, have no limits.
+  - Mailboxes count when their account can sign in: shared mailboxes, resource mailboxes and
+    blocked accounts do not; IMAP accounts always do. Customer tenants count, the own
+    organisation does not.
+  - At a limit only adding is refused (409 `urn:restow:problem:license-limit` with the limit,
+    what is in use and where to ask for a quote): a further customer tenant, an included
+    mailbox, an imported IMAP list (as a whole). New mailboxes the Microsoft 365 sync finds wait
+    as excluded, the source names how many, and the next sync with room protects them.
+    Nothing protected, running or restorable ever stops.
+  - An upgrade is a key of the same licence with a higher revision; a lower revision of a
+    licence installed before is refused (`superseded_revision`).
+  - The licence page shows each limit with what counts towards it now. Migration 0115 adds
+    the columns of the `license` table.
+  - A key with these members still installs on 0.4.5 to 0.5.x, which do not apply them.
+
 - Installation › Recovery ISO: the signed recovery ISO for bare metal restores of Linux
   machines, with its version, download, SHA-256, verify commands and the release key's
   fingerprint, independent of a machine, to prepare a stick before it is needed. It showed
@@ -268,6 +285,10 @@ private repository.
   change is audited in the installation chain (`provider_webhook.*`).
 
 ### Changed
+
+- Licences sold from 1.0 on include five years of updates (`updates_until` five years after
+  the purchase) instead of twelve months; the yearly update package is not offered for now
+  (docs/LICENSING.md). Nothing changes for keys already issued.
 
 - "Retention paused" on a machine, file share, guest or mailbox now says why: the restore points
   that hold it (newest first, up to three, the rest counted), each with its findings (which signal

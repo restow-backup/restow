@@ -68,14 +68,18 @@ import {
   writeDirectoryState,
 } from "@restow/core";
 import {
+  countTenantLicensedMailboxes,
+  type Database,
   directoryMemberships,
   type FailureRecordJson,
   jobs,
   protectedObjects,
+  readLicenseLimits,
   type Source,
   safeErrorMessage,
   snapshots,
   sources,
+  tenants,
   users,
 } from "@restow/db";
 import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
@@ -212,6 +216,11 @@ export class PgDirectoryRepository implements DirectoryRepository {
     private readonly tenantId: string,
     private readonly sourceId: string,
     private readonly logger: Logger,
+    /**
+     * How many more mailboxes the licence covers across the installation (docs/LICENSING.md
+     * "Limits"); null: no limit. Absent: no limit is applied (tests, installations without one).
+     */
+    private readonly mailboxRoom?: () => Promise<number | null>,
   ) {}
 
   async load(): Promise<DirectorySnapshot> {
@@ -471,6 +480,7 @@ export class PgDirectoryRepository implements DirectoryRepository {
   }
 
   async commit(commit: DirectoryCommit, expectedVersion: string): Promise<void> {
+    const room = this.mailboxRoom ? await this.mailboxRoom() : null;
     await this.run(async (tx) => {
       // The lock serialises this commit with rule and override edits from the API.
       const source = await selectSource(tx, this.tenantId, this.sourceId, true);
@@ -478,7 +488,16 @@ export class PgDirectoryRepository implements DirectoryRepository {
         throw new DirectoryConflictError();
       }
       const userIds = await this.upsertUsers(tx, commit.plan);
-      await this.writeObjects(tx, commit.plan.objects, userIds);
+      const limited = await this.withinMailboxLimit(tx, commit.plan, room);
+      if (limited.skipped > 0) {
+        this.logger.warn(
+          "directory sync left mailboxes out: the licence's mailbox limit is reached",
+          {
+            skipped: limited.skipped,
+          },
+        );
+      }
+      await this.writeObjects(tx, limited.objects, userIds);
       await this.orphanObjects(tx, commit.plan.orphanExternalIds, commit.plan.orphanReasons);
       if (commit.sites) {
         await this.writeSites(tx, commit.sites);
@@ -497,11 +516,77 @@ export class PgDirectoryRepository implements DirectoryRepository {
             deltaLink: commit.deltaLink,
             groupsDeltaLink: commit.groupsDeltaLink ?? state.groupsDeltaLink,
             sharedOrBlockedIds: commit.plan.sharedOrBlockedIds,
+            mailboxLimit:
+              limited.skipped > 0
+                ? { skipped: limited.skipped, at: new Date().toISOString() }
+                : null,
             lastFullSyncAt: commit.fullSyncAt ?? state.lastFullSyncAt,
           }),
         })
         .where(eq(sources.id, this.sourceId));
     });
+  }
+
+  /**
+   * The licence's mailbox limit (docs/LICENSING.md "Limits") on the mailboxes this run would
+   * protect for the first time or again: a mailbox of an account that can sign in, planned
+   * active and not active yet, counts. Beyond the room left, such mailboxes are written as
+   * excluded instead; what is protected already never changes. The next run plans them again
+   * and protects them once there is room (a larger key, mailboxes given up elsewhere).
+   */
+  private async withinMailboxLimit(
+    tx: TenantTx,
+    plan: DirectoryPlan,
+    room: number | null,
+  ): Promise<{ objects: DirectoryPlan["objects"]; skipped: number }> {
+    if (room === null) {
+      return { objects: plan.objects, skipped: 0 };
+    }
+    const sharedOrBlocked = new Set(plan.sharedOrBlockedIds);
+    const planned = plan.objects.filter(
+      (object) =>
+        object.kind === "mailbox" &&
+        object.status === "active" &&
+        !sharedOrBlocked.has(object.ownerId),
+    );
+    if (planned.length === 0) {
+      return { objects: plan.objects, skipped: 0 };
+    }
+    const active = new Set<string>();
+    for (const batch of chunks(planned.map((object) => object.externalId))) {
+      const rows = await tx
+        .select({ externalId: protectedObjects.externalId })
+        .from(protectedObjects)
+        .where(
+          and(
+            eq(protectedObjects.tenantId, this.tenantId),
+            eq(protectedObjects.sourceId, this.sourceId),
+            eq(protectedObjects.status, "active"),
+            inArray(protectedObjects.externalId, batch),
+          ),
+        );
+      for (const row of rows) {
+        active.add(row.externalId);
+      }
+    }
+    // In a stable order (by name), so the same mailboxes wait from run to run.
+    const adding = planned
+      .filter((object) => !active.has(object.externalId))
+      .sort(
+        (a, b) =>
+          (a.displayName ?? "").localeCompare(b.displayName ?? "") ||
+          a.externalId.localeCompare(b.externalId),
+      );
+    const left = new Set(adding.slice(room).map((object) => object.externalId));
+    if (left.size === 0) {
+      return { objects: plan.objects, skipped: 0 };
+    }
+    return {
+      objects: plan.objects.map((object) =>
+        left.has(object.externalId) ? { ...object, status: "excluded" as const } : object,
+      ),
+      skipped: left.size,
+    };
   }
 
   /** Upsert the users of the plan (changed ones only); returns Entra object id -> users.id. */
@@ -1135,7 +1220,9 @@ export async function runDirectoryJob(
     const client = await deps.graphClientFor(source, ctx, (info) => recorder.throttled(info));
     const result = await syncDirectory({
       client,
-      repository: new PgDirectoryRepository(run, ctx.tenantId, source.id, logger),
+      repository: new PgDirectoryRepository(run, ctx.tenantId, source.id, logger, () =>
+        installationMailboxRoom(ctx.db),
+      ),
       full: reason !== null,
       // SharePoint sites are listed on every run; without Sites.Read.All this
       // is a warning on the source, never a failed sync.
@@ -1246,4 +1333,25 @@ function mailAddressesOf(user: { readonly mailAddresses: readonly string[] | nul
   mailAddresses?: string[];
 } {
   return user.mailAddresses === null ? {} : { mailAddresses: [...user.mailAddresses] };
+}
+
+/**
+ * How many more mailboxes the licence covers across the installation (docs/LICENSING.md
+ * "Limits"); null without a limit. Counts every tenant not being deleted in its own pinned
+ * transaction, with the same rule as the API (@restow/db `countTenantLicensedMailboxes`).
+ */
+export async function installationMailboxRoom(db: Database): Promise<number | null> {
+  const { mailboxes: limit } = await readLicenseLimits(db);
+  if (limit === null) {
+    return null;
+  }
+  const rows = await db
+    .select({ id: tenants.id })
+    .from(tenants)
+    .where(ne(tenants.status, "deleting"));
+  let inUse = 0;
+  for (const row of rows) {
+    inUse += await tenantRunner(db, row.id)((tx) => countTenantLicensedMailboxes(tx, row.id));
+  }
+  return Math.max(0, limit - inUse);
 }

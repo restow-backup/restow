@@ -120,6 +120,7 @@ describe("sync state in sources.config", () => {
         error: null,
         failure: null,
       },
+      mailboxLimit: { skipped: 3, at: "2026-09-22T00:01:00.000Z" },
     };
     const config = writeDirectoryState({ scope: { mode: "all" } }, state);
     expect(config.scope).toEqual({ mode: "all" });

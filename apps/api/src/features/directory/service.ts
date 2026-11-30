@@ -57,6 +57,7 @@ import {
 } from "drizzle-orm";
 import { config as processConfig } from "../../config.js";
 import { audit } from "../../lib/audit.js";
+import { mailboxLimitGuard } from "../../lib/license-limits.js";
 import { deleteSecret, readSecret, replaceSecret, storeSecret } from "../../lib/secrets.js";
 import { type Transaction, withTenantTx } from "../../lib/tenant-context.js";
 import { ProblemError } from "../../problem.js";
@@ -187,6 +188,11 @@ export interface SourceSyncDto {
   lastFullSyncAt: string | null;
   /** An admin asked for a full enumeration that has not run yet. */
   fullSyncPending: boolean;
+  /**
+   * Mailboxes the last run left out because the licence's mailbox limit is reached
+   * (docs/LICENSING.md "Limits"); null when it left none out.
+   */
+  mailboxLimit: { skipped: number; at: string } | null;
   pendingJob: PendingSyncDto | null;
 }
 
@@ -575,6 +581,7 @@ async function toSourceDto(
               : null,
             lastFullSyncAt: state.lastFullSyncAt,
             fullSyncPending: fullSyncPending(state.fullSyncRequestedAt, state.lastFullSyncAt),
+            mailboxLimit: state.mailboxLimit,
             pendingJob: pending
               ? {
                   id: pending.id,
@@ -1498,7 +1505,9 @@ export async function setObjectProtection(
 ): Promise<ProtectionResult> {
   const result = await withTenantTx(db, tenantId, async (tx) => {
     const row = await loadObjectRow(tx, tenantId, objectId);
+    const limit = await mailboxLimitGuard(tx, tenantId);
     const outcome = await applyProtection(tx, tenantId, row, input, actor);
+    await limit.check();
     const [object] = await reloadObjects(tx, tenantId, [objectId]);
     if (!object) {
       throw new ProblemError(404, "Protected object not found");
@@ -1604,6 +1613,7 @@ export async function bulkSetProtection(
     let needsSync = false;
     const becameActiveIds: string[] = [];
     const resumedIds: string[] = [];
+    const limit = await mailboxLimitGuard(tx, tenantId);
     for (const row of rows) {
       const outcome = await applyProtection(
         tx,
@@ -1622,6 +1632,7 @@ export async function bulkSetProtection(
         resumedIds.push(row.object.id);
       }
     }
+    await limit.check();
     await audit(tx, {
       tenantId,
       actorUserId: actor.userId,
@@ -2035,6 +2046,7 @@ export async function setUserProtection(
     const needSync = new Set<string>();
     const becameActiveIds: string[] = [];
     const resumedIds: string[] = [];
+    const limit = await mailboxLimitGuard(tx, tenantId);
     for (const row of rows) {
       const outcome = await applyProtection(tx, tenantId, row, input, actor);
       if (outcome.needsSync) {
@@ -2047,6 +2059,7 @@ export async function setUserProtection(
         resumedIds.push(row.object.id);
       }
     }
+    await limit.check();
     const objects = await reloadObjects(
       tx,
       tenantId,
@@ -2205,6 +2218,7 @@ async function storeAccounts(
       return outcome;
     }
 
+    const limit = await mailboxLimitGuard(tx, tenantId);
     for (const account of listed) {
       const [user] = await tx
         .insert(users)
@@ -2283,6 +2297,7 @@ async function storeAccounts(
         }
       }
     }
+    await limit.check();
     await audit(tx, {
       tenantId,
       actorUserId: actor.userId,

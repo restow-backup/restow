@@ -1,4 +1,4 @@
-import { featureGates } from "../extensions.js";
+import { featureGates, type LicenseLimits } from "../extensions.js";
 import { ProblemError } from "../problem.js";
 import type { DbExecutor } from "./tenant-context.js";
 
@@ -125,4 +125,27 @@ export async function enabledFeatures(installation?: DbExecutor): Promise<GatedF
     }
   }
   return enabled;
+}
+
+/**
+ * The limits of the licence in effect (docs/LICENSING.md "Limits"): the smallest any gate names,
+ * none without a gate (Community). They only refuse adding mailboxes or tenants; nothing that is
+ * protected or running ever stops because of them.
+ */
+export async function licenseLimits(installation?: DbExecutor): Promise<LicenseLimits> {
+  const limits: LicenseLimits = { mailboxes: null, tenants: null };
+  const pool = await installationPool(installation);
+  for (const gate of featureGates()) {
+    if (!gate.limits) {
+      continue;
+    }
+    const own = await gate.limits(pool);
+    for (const key of ["mailboxes", "tenants"] as const) {
+      const value = own[key];
+      if (value !== null) {
+        limits[key] = limits[key] === null ? value : Math.min(limits[key] as number, value);
+      }
+    }
+  }
+  return limits;
 }

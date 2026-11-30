@@ -95,3 +95,24 @@ export function licenseNotInstalled(): ProblemError {
     detail: "The installation runs without a license key.",
   });
 }
+
+/**
+ * 422 for a key of a licence of which a later upgrade (a higher revision) was installed here
+ * before (docs/LICENSING.md "Upgrades"): an older key of the same licence never replaces it.
+ */
+export function supersededRevision(
+  licenseId: string,
+  revision: number,
+  installed: number,
+): ProblemError {
+  return new ProblemError(422, "License key rejected", {
+    type: LICENSE_PROBLEM_TYPES.invalid,
+    detail: `This key is revision ${revision} of its licence; revision ${installed} of the same licence was installed here before. Install the newest key of the licence.`,
+    extensions: {
+      reason: "superseded_revision",
+      licenseId,
+      revision,
+      installedRevision: installed,
+    },
+  });
+}

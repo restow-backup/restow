@@ -7,7 +7,9 @@ import {
   type Capability,
   hasCapability as editionHasCapability,
   currentEdition as editionInEffect,
+  effectiveLicenseOf,
   type LicenseEdition,
+  loadInstalledLicense,
   minEditionFor,
 } from "../../../licensing/src/index.js";
 
@@ -110,5 +112,14 @@ export const licenseFeatureGate: FeatureGate = {
       detail: problem.detail,
       extensions: { ...problem.extensions, capability },
     });
+  },
+  // The limits of the installed key while its edition is in effect; none without a key, for a
+  // key that does not apply (run as Community) and for keys issued before 0.6.0.
+  async limits(db) {
+    const installed = await loadInstalledLicense(db);
+    if (!installed || effectiveLicenseOf(installed).source !== "key") {
+      return { mailboxes: null, tenants: null };
+    }
+    return { mailboxes: installed.mailboxLimit, tenants: installed.tenantLimit };
   },
 };

@@ -1052,11 +1052,11 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Stand: belegt
 
 ### LICENSE-011
-- Aussage: Postfach- und Mandantenzahlen sind keine Grenze in der Software: Das Feld `mailbox_limit` eines Schlüssels hat keine Wirkung.
-- Fundstelle: README.md (Abschnitt „Editions“: „Mailbox and tenant counts are an honour rule of the license terms, not a limit in the software“), docs/LICENSING.md (Abschnitt „What does not change“)
+- Aussage: Eine Grenze des Lizenzschlüssels hält nie an, was geschützt ist, läuft oder wiederherstellbar ist: An der Grenze wird nur das Hinzufügen weiterer Postfächer oder Kunden-Mandanten abgelehnt; neue Postfächer, die der Microsoft-365-Abgleich findet, warten als ausgeschlossen und werden geschützt, sobald Platz ist. Schlüssel vor 0.6.0 und Vorverkaufsschlüssel haben keine Grenzen.
+- Fundstelle: docs/LICENSING.md (Abschnitt „Limits“), README.md (Abschnitt „Editions“)
 - Öffentliche Seite: nicht abgeglichen
-- Tests: ee/api/src/license/license.pg.test.ts, ee/licensing/src/token.test.ts
-- Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml; die Bewertungsregel zusätzlich als Einheitentest)
+- Tests: apps/api/src/lib/license-limits.pg.test.ts, apps/worker/src/handlers/directory-license-limit.pg.test.ts
+- Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml; die Grenzen kommen im API-Test aus einer Test-Lizenzprüfung, die nur die Grenzen liefert)
 - Stand: belegt
 
 ### LICENSE-012
@@ -1297,6 +1297,22 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Öffentliche Seite: nicht abgeglichen
 - Tests: apps/api/src/features/databases/sqlserver.pg.test.ts, apps/worker/src/databases/runs.pg.test.ts
 - Belegt gegen: Simulator (Postgres echt mit Rechner, Job, Verbindung, Lauf und Sicherungen des Rechners; der Agent mit aufgezeichneten Antworten des Skripts statt eines echten SQL Server, agent/internal/core/sql_test.go)
+- Stand: belegt
+
+### LICENSE-014
+- Aussage: Zur Postfach-Grenze zählen nur Postfächer von Konten, die sich anmelden können: freigegebene Postfächer, Ressourcenpostfächer (Räume, Geräte) und gesperrte Konten nicht, ebenso wenig ihr OneDrive; zur Mandanten-Grenze zählen nur Kunden-Mandanten, nie die eigene Organisation. Die Grenzen stehen im signierten Schlüssel und werden offline gelesen.
+- Fundstelle: docs/LICENSING.md (Abschnitt „Limits“), ee/licensing/KEY-FORMAT.md
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/licensing/src/token.test.ts, ee/api/src/license/license.pg.test.ts, apps/worker/src/handlers/directory-license-limit.pg.test.ts, packages/core/src/usage/mailboxes.test.ts
+- Belegt gegen: beides (PostgreSQL 16 für Speichern, Lizenzprüfung und Zählung über Mandanten; die Zählregel als Einheitentest; Microsoft 365 nur über den Vermerk „Anmeldung gesperrt“ des Abgleichs, nicht gegen einen echten Mandanten)
+- Stand: belegt
+
+### LICENSE-015
+- Aussage: Ein Upgrade einer Lizenz (höhere Grenze, andere Edition) ist ein neuer Schlüssel derselben Lizenz mit höherer Revision; ist eine Revision einmal eingespielt, nimmt die Installation keine niedrigere Revision derselben Lizenz mehr an.
+- Fundstelle: docs/LICENSING.md (Abschnitt „Upgrades“), ee/licensing/KEY-FORMAT.md
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/api/src/license/license.pg.test.ts
+- Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml)
 - Stand: belegt
 
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
