@@ -225,15 +225,23 @@ export async function databaseRunsPass(deps: DatabaseRunDeps): Promise<DatabaseR
         ) last ON true
        WHERE t.status = 'active'
          AND c.enabled
-         AND c.engine IN ('postgresql', 'mysql', 'mariadb', 'sqlite')
+         AND c.engine IN ('postgresql', 'mysql', 'mariadb', 'sqlite', 'sqlserver')
          AND c.mode = 'backup'
+         -- SQL Server "with the job" runs with the machine's backup job (D5), not here.
+         AND coalesce(c.schedule ->> 'kind', 'interval') = 'interval'
          -- An agent on Windows runs no PostgreSQL or MySQL backup yet (E7, db_platform_unsupported);
-         -- SQLite it does (D5, S4).
-         AND (c.engine = 'sqlite'
+         -- SQLite it does (D5, S4), and SQL Server's native backup.
+         AND (c.engine IN ('sqlite', 'sqlserver')
               OR NOT EXISTS (SELECT 1 FROM endpoints e
                               WHERE c.executor_kind = 'agent'
                                 AND e.id = c.executor_endpoint_id
                                 AND e.os = 'windows'))
+         -- SQL Server with its own schedule: an instance of a machine whose agent runs it (0.6.0).
+         AND (c.engine <> 'sqlserver'
+              OR (c.instance IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM endpoints e
+                               WHERE e.id = c.executor_endpoint_id
+                                 AND (e.settings -> 'agent' -> 'capabilities') @> '["db_sqlserver_v1"]'::jsonb)))
          AND (last.at IS NULL
               OR last.at <= ${now.toISOString()}::timestamptz - make_interval(
                    mins => greatest(${DB_BACKUP_MIN_INTERVAL_MINUTES}, (c.schedule ->> 'intervalMinutes')::int)))

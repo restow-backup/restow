@@ -3,9 +3,11 @@ package sqlserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/restow-backup/restow/agent/internal/api"
 )
@@ -116,5 +118,45 @@ func TestReadOutputRefusesGarbage(t *testing.T) {
 func TestBoundMessage(t *testing.T) {
 	if got := BoundMessage("a\x00b\nc\xff"); got != "a b c" {
 		t.Fatalf("%q", got)
+	}
+}
+
+type capturingRunner struct{ got []Request }
+
+func (c *capturingRunner) Run(_ context.Context, req Request, _ func(Line)) Result {
+	c.got = append(c.got, req)
+	return Result{}
+}
+
+func TestWithLoginSignsEveryRequestIn(t *testing.T) {
+	inner := &capturingRunner{}
+	if WithLogin(inner, nil) != ScriptRunner(inner) {
+		t.Fatal("without a login the runner stays the agent's own")
+	}
+	r := WithLogin(inner, &Login{User: "restow_backup", Password: "s3cret"})
+	req, err := NewRequest(OpInventory, "MSSQLSERVER", time.Minute, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Run(context.Background(), req, nil)
+	r.Run(context.Background(), req, nil)
+	if len(inner.got) != 2 || inner.got[0].Login == nil || inner.got[1].Login.User != "restow_backup" {
+		t.Fatalf("requests %+v", inner.got)
+	}
+	if req.Login != nil {
+		t.Fatal("the caller's request was changed")
+	}
+	body, err := EncodeRequest(inner.got[0])
+	if err != nil || !strings.Contains(string(body), `"login":{"user":"restow_backup","password":"s3cret"}`) {
+		t.Fatalf("encoded %s, %v", body, err)
+	}
+	plain, _ := EncodeRequest(req)
+	if strings.Contains(string(plain), `"login":`) {
+		t.Fatalf("a request without a login names one: %s", plain)
+	}
+	for _, s := range []string{fmt.Sprint(inner.got[0].Login), fmt.Sprintf("%v %+v %#v", inner.got[0], inner.got[0], inner.got[0])} {
+		if strings.Contains(s, "s3cret") {
+			t.Fatalf("the password is in %q", s)
+		}
 	}
 }

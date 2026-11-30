@@ -1,0 +1,25 @@
+{
+  "runId": "4d2e6f70-8a1b-4c2d-9e3f-5a6b7c8d9e0f",
+  "kind": "backup",
+  "connection": {
+    "connectionId": "2b3c4d5e-6f70-4a81-9b2c-3d4e5f607182",
+    "engine": "sqlserver",
+    "host": null,
+    "port": null,
+    "loginDatabase": null,
+    "authMethod": "password",
+    "user": "restow_backup",
+    "password": "fixture-only-password",
+    "allowUnencrypted": false,
+    "pinnedFingerprintSha256": null,
+    "instanceKey": "sqlserver:5e6f7081-92a3-4b4c-8d5e-6f708192a3b4:SQLEXPRESS",
+    "path": null,
+    "pathPatterns": null,
+    "instance": "SQLEXPRESS",
+    "sql": { "stagingDir": "D:\\SQLStaging" },
+    "selection": { "mode": "all", "names": [], "exclude": ["Scratch"] }
+  },
+  "repository": null,
+  "restore": null,
+  "maxDurationSeconds": 43200
+}

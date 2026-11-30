@@ -141,11 +141,21 @@ type DBRunConnection struct {
 	// and the patterns of its files (D5, S4).
 	Path         *string  `json:"path"`
 	PathPatterns []string `json:"pathPatterns"`
-	Selection    struct {
+	// Instance and SQL are a native SQL Server connection's instance and
+	// options (D5); its backups go into the machine's own repository.
+	Instance  *string       `json:"instance"`
+	SQL       *DBRunSQLOpts `json:"sql"`
+	Selection struct {
 		Mode    string   `json:"mode"`
 		Names   []string `json:"names"`
 		Exclude []string `json:"exclude"`
 	} `json:"selection"`
+}
+
+// DBRunSQLOpts are a native SQL Server connection's options (D5).
+type DBRunSQLOpts struct {
+	// StagingDir is the machine's staging folder; empty for the default.
+	StagingDir string `json:"stagingDir,omitempty"`
 }
 
 // DBRunRepository is the restic access of a backup run: the connection's
@@ -237,6 +247,9 @@ type DBRunFinish struct {
 	Backups   []DBRunBackup    `json:"backups"`
 	Notes     []map[string]any `json:"notes"`
 	TargetOID *string          `json:"targetOid"`
+	// EndpointRunID is the machine's SQL run that did a native SQL Server
+	// backup (D5): its report holds the backups, as for a run with the job.
+	EndpointRunID *string `json:"endpointRunId,omitempty"`
 }
 
 // FetchDBRun fetches a run with its credentials; the server hands them out once.
@@ -312,6 +325,11 @@ const TaskDBProbe = "db_probe"
 // CapabilityDBRunner: the agent can run database connections (D1: tests and
 // the inventory). Every agent from 0.6.0 sends it.
 const CapabilityDBRunner = "db_runner_v1"
+
+// CapabilityDBSQLServer: the agent runs the native SQL Server backup of one
+// instance as a run of the module "Databases" with its own schedule, signed in
+// with an SQL login or as the agent (docs/DATABASES.md 16 "D5 SQL Server").
+const CapabilityDBSQLServer = "db_sqlserver_v1"
 
 // MaxDBInventoryBytes bounds the inventory in a heartbeat.
 const MaxDBInventoryBytes = 64 * 1024

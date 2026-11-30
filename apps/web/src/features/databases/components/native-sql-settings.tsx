@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 
 import type { DbConnectionDetail, DbSqlOptions } from "../api.js";
 import { type DbFormat, useUpdateConnection } from "../hooks.js";
+import { INTERVAL_CHOICES } from "../presenters.js";
 import { problemKey } from "./add-connection-dialog.js";
 
 /** The check of 0.5.0 when a connection has none stored: Sunday 03:00, CHECKDB up to 200 GiB. */
@@ -33,8 +34,8 @@ function validStaging(path: string): boolean {
  * The settings of SQL Server's native backup on its machine (docs/DATABASES.md 16 "D5 SQL
  * Server"): which databases (all but some, or only some), the staging folder (the machine's, for
  * all its SQL Server connections) and the weekly check (CHECKDB). They took the place of the SQL
- * Server section of the backup job; the backup still runs with the machine's job, signed in as the
- * agent, so there is no test, no credential and no interval here.
+ * Server section of the backup job. Below them the schedule and the sign-in: with the machine's
+ * job (signed in as the agent), or once and for good its own schedule, then also with an SQL login.
  */
 export function NativeSqlSettings({
   connection,
@@ -198,7 +199,171 @@ export function NativeSqlSettings({
             {t("settings.save")}
           </Button>
         </div>
+        <NativeScheduleAndSignIn connection={connection} format={format} />
       </CardContent>
     </Card>
+  );
+}
+
+/** The browser's time zone for an own schedule (the API checks it), UTC without one. */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/**
+ * Schedule and sign-in of a native connection (D5): "with the job" it signs in as the agent and
+ * leaves the machine's job only for good (S2); with its own schedule the agent from 0.6.0 runs it
+ * as a run of the module, signed in as the agent or with an SQL login (its credentials go into
+ * that run's one fetch only, never into the machine's configuration).
+ */
+function NativeScheduleAndSignIn({
+  connection,
+  format,
+}: {
+  connection: DbConnectionDetail;
+  format: DbFormat;
+}) {
+  const { t } = format;
+  const update = useUpdateConnection(connection.id);
+  const withJob = connection.schedule.kind === "job";
+  const [interval, setInterval] = React.useState(
+    connection.schedule.kind === "interval" ? (connection.schedule.intervalMinutes ?? 1440) : 1440,
+  );
+  const [auth, setAuth] = React.useState<"integrated" | "password">(
+    connection.authMethod === "password" ? "password" : "integrated",
+  );
+  const [user, setUser] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [leaving, setLeaving] = React.useState(false);
+  const loginStored = connection.authMethod === "password" && connection.credential === "set";
+  const loginComplete =
+    auth === "integrated" ||
+    (user.trim() !== "" && password !== "") ||
+    (loginStored && user === "" && password === "");
+  const offered = connection.executor.sqlOwnSchedule === true;
+
+  const save = () =>
+    update.mutate(
+      {
+        schedule: {
+          intervalMinutes: interval,
+          timeZone:
+            connection.schedule.kind === "interval" && connection.schedule.timeZone
+              ? connection.schedule.timeZone
+              : browserTimeZone(),
+        },
+        ...(auth !== connection.authMethod ? { authMethod: auth } : {}),
+        ...(auth === "password" && user.trim() !== "" ? { user: user.trim() } : {}),
+        ...(auth === "password" && password !== "" ? { password } : {}),
+      },
+      {
+        onSuccess: () => {
+          setUser("");
+          setPassword("");
+          setLeaving(false);
+          toast.success(t("settings.saved"));
+        },
+      },
+    );
+
+  if (withJob && !leaving) {
+    return (
+      <div className="space-y-2 rounded-md border p-3" data-slot="native-schedule">
+        <p className="text-sm font-medium">{t("native.schedule.withJobTitle")}</p>
+        <p className="text-sm text-muted-foreground">{t("native.schedule.withJobText")}</p>
+        {offered ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setLeaving(true)}
+            data-action="own-schedule"
+          >
+            {t("native.schedule.leave")}
+          </Button>
+        ) : (
+          <p className="text-xs text-muted-foreground">{t("native.schedule.agentTooOld")}</p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3 rounded-md border p-3" data-slot="native-schedule">
+      <p className="text-sm font-medium">{t("native.schedule.ownTitle")}</p>
+      {withJob ? (
+        <Alert>
+          <AlertTitle>{t("native.schedule.oneWay")}</AlertTitle>
+        </Alert>
+      ) : null}
+      <Field id="native-interval" label={t("add.interval")}>
+        <NativeSelect
+          id="native-interval"
+          value={String(interval)}
+          onChange={(event) => setInterval(Number(event.target.value))}
+        >
+          {INTERVAL_CHOICES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {t("intervals.minutes", { count: minutes })}
+            </option>
+          ))}
+        </NativeSelect>
+      </Field>
+      <Field id="native-auth" label={t("native.schedule.signIn")}>
+        <NativeSelect
+          id="native-auth"
+          value={auth}
+          onChange={(event) =>
+            setAuth(event.target.value === "password" ? "password" : "integrated")
+          }
+        >
+          <option value="integrated">{t("connection.integrated")}</option>
+          <option value="password">{t("native.schedule.sqlLogin")}</option>
+        </NativeSelect>
+      </Field>
+      {auth === "password" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="native-user" label={t("add.user")}>
+            <Input
+              id="native-user"
+              value={user}
+              autoComplete="off"
+              placeholder={loginStored ? t("native.schedule.keepLogin") : ""}
+              onChange={(event) => setUser(event.target.value)}
+            />
+          </Field>
+          <Field id="native-password" label={t("add.password")}>
+            <Input
+              id="native-password"
+              type="password"
+              value={password}
+              autoComplete="new-password"
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </Field>
+        </div>
+      ) : null}
+      {update.isError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t(problemKey(update.error))}</AlertTitle>
+        </Alert>
+      ) : null}
+      <div className="flex justify-end gap-2">
+        {withJob ? (
+          <Button variant="ghost" onClick={() => setLeaving(false)}>
+            {t("add.cancel")}
+          </Button>
+        ) : null}
+        <Button
+          onClick={save}
+          disabled={update.isPending || !loginComplete}
+          data-action="save-schedule"
+        >
+          {withJob ? t("native.schedule.confirmLeave") : t("settings.save")}
+        </Button>
+      </div>
+    </div>
   );
 }

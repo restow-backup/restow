@@ -96,6 +96,9 @@ export function DatabasePage({ databaseId }: { databaseId: string }) {
         format={format}
         platformUnsupported={data.connection.notices.includes("db_platform_unsupported")}
         nativeEndpointId={data.connection.instance ? data.connection.executor.endpointId : null}
+        nativeOwnSchedule={
+          data.connection.instance !== null && data.connection.schedule.kind === "interval"
+        }
       />
       <DatabaseSizeCard databaseId={data.id} format={format} />
     </div>

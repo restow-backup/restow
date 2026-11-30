@@ -169,6 +169,8 @@ export interface DbConnection {
     hostname: string | null;
     online: boolean | null;
     lastSeenAt: string | null;
+    /** The agent runs SQL Server's native backup with its own schedule (0.6.0, D5). */
+    sqlOwnSchedule?: boolean;
   };
   authMethod: DbAuthMethod;
   credential: "set" | "none";
@@ -273,6 +275,8 @@ export interface UpdateConnectionInput {
   name?: string;
   user?: string;
   password?: string;
+  /** SQL Server's native backup with its own schedule (D5): as the agent or with an SQL login. */
+  authMethod?: "integrated" | "password";
   executor?: { kind: DbExecutorKind; endpointId?: string | null };
   allowUnencrypted?: boolean;
   mode?: DbMode;

@@ -201,6 +201,7 @@ describe("the backups of a database [DB-008]", () => {
             connection: connectionFixture({
               engine: "sqlserver",
               instance: "SQLEXPRESS",
+              schedule: { kind: "job", jobId: "job-1" },
               executor: {
                 kind: "agent",
                 endpointId: "ep-1",

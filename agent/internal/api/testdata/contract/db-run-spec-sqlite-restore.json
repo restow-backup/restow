@@ -18,6 +18,8 @@
       "*.db",
       "*.sqlite"
     ],
+    "instance": null,
+    "sql": null,
     "selection": {
       "mode": "all",
       "names": [],

@@ -165,6 +165,9 @@ const (
 	jobVerify     = "verify_sample"
 	jobSQLRestore = "sql_restore"
 	jobSQLVerify  = "sql_verify"
+	// jobSQLDBRun is a db_backup run of a native SQL Server connection with
+	// its own schedule (D5): it holds the machine's run lock like a backup.
+	jobSQLDBRun = "sql_db_run"
 )
 
 type job struct {
@@ -172,6 +175,9 @@ type job struct {
 	trigger  string
 	task     *api.Task
 	attempts int
+	// dbRun is the fetched run of a jobSQLDBRun, with its credentials (in
+	// memory only).
+	dbRun *api.DBRunSpec
 }
 
 func (j job) taskID() api.Flex {
@@ -936,6 +942,9 @@ func (a *Agent) execute(ctx context.Context, j job) {
 		}
 		if j.trigger == triggerSchedule || j.attempts >= 40 {
 			a.log.Info("another run is in progress on this machine; skipping this start", "kind", j.kind)
+			if j.kind == jobSQLDBRun {
+				a.giveUpSQLDBRun(ctx, j.dbRun, "Another run on this machine did not end in time; this run did not start.")
+			}
 			return
 		}
 		j.attempts++
@@ -955,6 +964,8 @@ func (a *Agent) execute(ctx context.Context, j job) {
 		a.runSQLVerify(ctx, j)
 	case jobSQLRestore:
 		a.runSQLRestore(ctx, j)
+	case jobSQLDBRun:
+		a.runSQLDBRunJob(ctx, j)
 	}
 }
 

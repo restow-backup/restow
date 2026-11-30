@@ -83,6 +83,11 @@ export const updateConnectionSchema = z
     user: user.optional(),
     password: password.optional(),
     executor: executorSchema.optional(),
+    /**
+     * SQL Server's native backup with its own schedule (D5): sign in as the agent (`integrated`)
+     * or with an SQL login (`password`, with `user` and `password`).
+     */
+    authMethod: z.enum(["integrated", "password"]).optional(),
     allowUnencrypted: z.boolean().optional(),
     mode: z.enum(DB_MODES).optional(),
     schedule: scheduleSchema.optional(),

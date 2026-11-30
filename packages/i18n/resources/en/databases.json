@@ -420,7 +420,7 @@
   },
   "native": {
     "title": "SQL Server's native backup",
-    "description": "The agent of the instance's machine backs it up with the machine's backup job, signed in as NT SERVICE\\RestowAgent, as a copy-only full into the machine's repository. These settings took the place of the SQL Server section of the job.",
+    "description": "The agent of the instance's machine backs it up as a copy-only full into the machine's repository: with the machine's backup job, signed in as NT SERVICE\\RestowAgent, or on its own schedule, then also with an SQL login. These settings took the place of the SQL Server section of the job.",
     "databases": "Databases",
     "allBut": "All but the ticked ones",
     "only": "Only the ticked ones",
@@ -441,6 +441,18 @@
       "5": "Friday",
       "6": "Saturday",
       "7": "Sunday"
+    },
+    "schedule": {
+      "withJobTitle": "Schedule: with the machine's backup job",
+      "withJobText": "The instance is backed up with every run of the backup job, signed in as the agent. An SQL login comes with an own schedule only.",
+      "leave": "Use an own schedule",
+      "agentTooOld": "An own schedule needs the agent from 0.6.0 on this machine.",
+      "ownTitle": "Schedule and sign-in",
+      "oneWay": "With an own schedule the instance leaves the machine's backup job for good; there is no way back.",
+      "signIn": "Sign-in",
+      "sqlLogin": "SQL login",
+      "keepLogin": "Keep the stored login",
+      "confirmLeave": "Use the own schedule"
     }
   },
   "jobSql": {

@@ -39,7 +39,7 @@ const sqlInventoryInterval = 6 * time.Hour
 // natively.
 func Capabilities(sqlSupported bool) []string {
 	if sqlSupported {
-		return []string{api.CapabilityDBRunner, api.CapabilitySQLNative}
+		return []string{api.CapabilityDBRunner, api.CapabilitySQLNative, api.CapabilityDBSQLServer}
 	}
 	return []string{api.CapabilityDBRunner}
 }
@@ -202,31 +202,13 @@ func (a *Agent) runSQLBackups(ctx context.Context, j job, cfg *api.Config, sqlOn
 			ok = false
 			break
 		}
-		rc, err := a.beginRun(ctx, api.RunSQL, sj, cfg)
+		status, _, err := a.runOneSQLBackup(ctx, sj, cfg, cfg.SQL, inst, nil)
 		if err != nil {
 			a.noteServerError("starting a SQL Server backup run", err)
 			ok = false
 			continue
 		}
-		reporter, stop := a.startSQLRun(rc)
-		rctx, rcancel, timedOut := rc.resticContext()
-		res := a.sqlEnv(rc, s, reporter).BackupInstance(rctx, cfg.SQL, inst)
-		rcancel()
-		stop()
-		if res.Inventory != nil {
-			a.storeSQLInventory(*res.Inventory)
-		}
-		out := runOutcome{Status: res.Status, SnapshotID: res.SnapshotID, Stats: res.Stats, Errors: res.Errors,
-			SQL: res.Report, Notices: res.Notices}
-		if res.Stopped {
-			out.Errors = append([]api.RunError(nil), res.Errors...)
-			sqlStopped(rc, &out, timedOut())
-			if res.SnapshotID == "" {
-				out.SQL = nil
-			}
-		}
-		out.Summary = fmt.Sprintf("SQL Server %s: %s", inst.Name, out.Status)
-		switch out.Status {
+		switch status {
 		case api.StatusFailed:
 			ok, worst = false, api.StatusFailed
 		case api.StatusPartial:
@@ -234,7 +216,6 @@ func (a *Agent) runSQLBackups(ctx context.Context, j job, cfg *api.Config, sqlOn
 				worst = api.StatusPartial
 			}
 		}
-		a.endRun(rc, out)
 	}
 	if sqlOnly {
 		a.recordSQLSlot(ok && ctx.Err() == nil)
@@ -243,6 +224,44 @@ func (a *Agent) runSQLBackups(ctx context.Context, j job, cfg *api.Config, sqlOn
 		return api.StatusFailed
 	}
 	return worst
+}
+
+// runOneSQLBackup runs the native backup of one instance as one sql run of
+// the machine: with the job (login nil, the agent signs in) or for a run of
+// the module's own schedule (D5, signed in with its SQL login). It returns
+// the run's status and id; err: the run could not be started.
+func (a *Agent) runOneSQLBackup(ctx context.Context, sj job, cfg *api.Config, sqlCfg *api.SQLConfig, inst api.SQLInstanceFact, login *sqlserver.Login) (string, string, error) {
+	s := a.sqlSupport()
+	rc, err := a.beginRun(ctx, api.RunSQL, sj, cfg)
+	if err != nil {
+		return "", "", err
+	}
+	reporter, stop := a.startSQLRun(rc)
+	rctx, rcancel, timedOut := rc.resticContext()
+	env := a.sqlEnv(rc, s, reporter)
+	env.Runner = sqlserver.WithLogin(env.Runner, login)
+	res := env.BackupInstance(rctx, sqlCfg, inst)
+	rcancel()
+	stop()
+	if res.Inventory != nil {
+		a.storeSQLInventory(*res.Inventory)
+	}
+	out := runOutcome{Status: res.Status, SnapshotID: res.SnapshotID, Stats: res.Stats, Errors: res.Errors,
+		SQL: res.Report, Notices: res.Notices}
+	if res.Stopped {
+		out.Errors = append([]api.RunError(nil), res.Errors...)
+		sqlStopped(rc, &out, timedOut())
+		if res.SnapshotID == "" {
+			out.SQL = nil
+		}
+	}
+	out.Summary = fmt.Sprintf("SQL Server %s: %s", inst.Name, out.Status)
+	a.endRun(rc, out)
+	status := out.Status
+	if status == "" {
+		status = api.StatusFailed
+	}
+	return status, rc.runID.String(), nil
 }
 
 // sqlStopped fills the outcome of a SQL Server run whose context ended:

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 // Backup and restore runs of the Restow server against a real PostgreSQL with TLS
 // (docs/DATABASES.md 4.3, 5.1, 5.2, 7.1, 16 "D3"):
 //
@@ -350,6 +351,57 @@ describe.skipIf(!adminUrl || !tlsUrl)("database runs of the Restow server [DB-00
     } finally {
       await q("DELETE FROM database_connections WHERE id = $1", [connection?.id]);
       await q("DELETE FROM endpoints WHERE id = $1", [endpoint?.id]);
+    }
+  });
+
+  it("plans SQL Server with its own schedule for an agent from 0.6.0 only, never one with the job (D5)", async () => {
+    const machine = async (hostname: string, capabilities: string[]) =>
+      (
+        await q<{ id: string }>(
+          `INSERT INTO endpoints (tenant_id, hostname, os, arch, profile, secret_hash, config, settings)
+           VALUES ($1, $2, 'windows', 'amd64', 'server', 'x', '{}'::jsonb, $3::jsonb) RETURNING id`,
+          [tenantId, hostname, JSON.stringify({ agent: { capabilities } })],
+        )
+      )[0]?.id as string;
+    const native = async (endpointId: string, schedule: string) =>
+      (
+        await q<{ id: string }>(
+          `INSERT INTO database_connections
+             (tenant_id, name, engine, host, executor_kind, executor_endpoint_id, auth_method,
+              instance, schedule, selection)
+           VALUES ($1, 'SQLEXPRESS ' || $2::text, 'sqlserver', 'sql-box', 'agent', $2::uuid, 'integrated', 'SQLEXPRESS',
+                   $3::jsonb, '{"mode":"all","names":[],"exclude":[]}'::jsonb)
+           RETURNING id`,
+          [tenantId, endpointId, schedule],
+        )
+      )[0]?.id as string;
+    const current = await machine("sql-060", ["db_runner_v1", "sql_native_v1", "db_sqlserver_v1"]);
+    const old = await machine("sql-050", ["db_runner_v1", "sql_native_v1"]);
+    const interval = '{"kind":"interval","intervalMinutes":60,"timeZone":"UTC"}';
+    const own = await native(current, interval);
+    const tooOld = await native(old, interval);
+    const withJob = await native(
+      await machine("sql-job", ["db_runner_v1", "sql_native_v1", "db_sqlserver_v1"]),
+      `{"kind":"job","jobId":"${randomUUID()}"}`,
+    );
+    const runsOf = (id: string) =>
+      q<{ executor_endpoint_id: string }>(
+        "SELECT executor_endpoint_id FROM database_runs WHERE connection_id = $1",
+        [id],
+      );
+    try {
+      await databaseRunsPass(deps());
+      expect(await runsOf(own)).toEqual([{ executor_endpoint_id: current }]);
+      expect(await runsOf(tooOld)).toEqual([]);
+      expect(await runsOf(withJob)).toEqual([]);
+    } finally {
+      await q("DELETE FROM database_runs WHERE connection_id = ANY($1::uuid[])", [
+        [own, tooOld, withJob],
+      ]);
+      await q("DELETE FROM database_connections WHERE id = ANY($1::uuid[])", [
+        [own, tooOld, withJob],
+      ]);
+      await q("DELETE FROM endpoints WHERE hostname LIKE 'sql-%'");
     }
   });
 

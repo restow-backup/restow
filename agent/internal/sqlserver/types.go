@@ -69,7 +69,28 @@ type Request struct {
 	// nothing else.
 	Statements map[string]string `json:"statements"`
 	Params     json.RawMessage   `json:"params,omitempty"`
+	// Login is the SQL login of a run with the module's own schedule
+	// (docs/DATABASES.md 16 "D5 SQL Server"); nil signs in as the agent
+	// (integrated). It goes to the script on stdin only, never into a log.
+	Login *Login `json:"login,omitempty"`
 }
+
+// Login is an SQL Server login (SQL authentication).
+type Login struct {
+	User     string `json:"user"`
+	Password string `json:"password"`
+}
+
+// String keeps the password out of every formatted value.
+func (l *Login) String() string {
+	if l == nil {
+		return "<integrated>"
+	}
+	return "login " + l.User
+}
+
+// GoString keeps the password out of %#v as well.
+func (l *Login) GoString() string { return l.String() }
 
 // Line types of the script's output.
 const (

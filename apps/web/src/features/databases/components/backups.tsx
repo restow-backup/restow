@@ -86,6 +86,7 @@ export function DatabaseBackupsCard({
   format,
   platformUnsupported = false,
   nativeEndpointId = null,
+  nativeOwnSchedule = false,
 }: {
   databaseId: string;
   databaseName: string;
@@ -100,6 +101,8 @@ export function DatabaseBackupsCard({
    * are on that machine's page.
    */
   nativeEndpointId?: string | null;
+  /** The native connection has its own schedule: "Back up now" runs it as a run of the module. */
+  nativeOwnSchedule?: boolean;
 }) {
   const { t } = format;
   const backups = useDatabaseBackups(databaseId);
@@ -108,7 +111,9 @@ export function DatabaseBackupsCard({
   const [restoring, setRestoring] = React.useState<DbBackup | null>(null);
   const [downloadError, setDownloadError] = React.useState<unknown>(null);
   const native = nativeEndpointId !== null;
-  const supported = BACKUP_ENGINES.has(engine) && !platformUnsupported && !native;
+  const supported =
+    (BACKUP_ENGINES.has(engine) && !platformUnsupported && !native) ||
+    (native && nativeOwnSchedule);
   const mysql = engine === "mysql" || engine === "mariadb";
   const globalsFile = mysql ? "users.sql" : "globals.sql";
   const download = async (row: DbBackup, kind: "dump" | "guide" | "globals") => {

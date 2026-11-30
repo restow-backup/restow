@@ -1306,6 +1306,15 @@ Ergänzt S1 bis S3 um das, was die Bestandsaufnahme des Codes aus 0.5.0 ergeben 
 - **Reihenfolge:** (1) Datenmodell, Migration, `config.sql` aus den Verbindungen, Verbindungen aus
   der Inventur; (2) Modulseite und DTOs; (3) Job-Dialog und Reiter "Datenbanken"; (4) SQL-Login
   und Healthchecks; (5) eigener Zeitplan mit `db_backup`; (6) Doku, Aussagen, CHANGELOG.
+- **Umsetzung des eigenen Zeitplans** (Schritte 4 und 5, 30.11.2026): Ein `db_backup`-Lauf einer
+  Verbindung mit Instanz bekommt kein Repository der Verbindung, sondern `connection.instance` und
+  `connection.sql` (Staging-Ordner). Der Agent stellt ihn als Auftrag in seine Warteschlange (die
+  Laufsperre des Rechners gilt wie für den Job), macht daraus einen sql-Lauf des Rechners wie mit
+  dem Job und meldet dem Lauf des Moduls dessen ID (`endpointRunId`); der Server setzt
+  `endpoint_sql_backups.database_run_id` für die Sicherungen dieses sql-Laufs. Ein SQL-Login geht
+  nur in den einmaligen Abruf, im Agenten über stdin an `sql.ps1` (`SqlCredential`). Die
+  Healthchecks einer Verbindung mit SQL-Login folgen in einem eigenen Schritt; bis dahin gilt auch
+  für sie die Inventur des Agenten.
 
 ### Nahtstellen für D3 bis D7
 

@@ -101,6 +101,8 @@ func TestContractFixturesRoundTrip(t *testing.T) {
 		{"db-probe-result-sqlite-folder.json", func() any { return &DBProbeResult{} }, false},
 		{"db-run-finish-sqlite.json", func() any { return &DBRunFinish{} }, false},
 		{"db-run-spec-sqlite-restore.json", func() any { return &DBRunSpec{} }, false},
+		{"db-run-spec-sqlserver.json", func() any { return &DBRunSpec{} }, false},
+		{"db-run-finish-sqlserver.json", func() any { return &DBRunFinish{} }, false},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {

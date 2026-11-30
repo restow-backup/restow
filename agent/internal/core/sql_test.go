@@ -139,7 +139,7 @@ func TestSQLRunsFollowTheFileRun(t *testing.T) {
 		defer h.srv.Unlock()
 		for _, hb := range h.srv.Heartbeats {
 			if hb.SQLInventory != nil && len(hb.SQLInventory.Instances) == 2 {
-				return reflect.DeepEqual(hb.Capabilities, []string{api.CapabilityDBRunner, api.CapabilitySQLNative}) && hb.Machine.Windows != nil
+				return reflect.DeepEqual(hb.Capabilities, []string{api.CapabilityDBRunner, api.CapabilitySQLNative, api.CapabilityDBSQLServer}) && hb.Machine.Windows != nil
 			}
 		}
 		return false
@@ -344,5 +344,82 @@ func TestAppFileNotices(t *testing.T) {
 	many := make([]api.Notice, 20)
 	if len(capNotices(many)) != api.MaxNotices {
 		t.Fatal("cap")
+	}
+}
+
+// A run of the module's own schedule (D5): one sql run of the machine with the
+// connection's selection, signed in with its SQL login, and the run of the
+// module names that sql run.
+func TestSQLServerDBRunOfTheModule(t *testing.T) {
+	h, runner := sqlHarness(t)
+	h.srv.Config.SQL = nil
+	var logins []*sqlserver.Login
+	var mu atomic.Int32
+	prev := runner.OnRequest
+	runner.OnRequest = func(req sqlserver.Request) {
+		mu.Add(1)
+		logins = append(logins, req.Login)
+		prev(req)
+	}
+	instance, user, pass := "sqlexpress", "restow_backup", "s3cret"
+	spec := api.DBRunSpec{RunID: "run-1", Kind: "backup", MaxDurationSeconds: 3600}
+	spec.Connection.ConnectionID = "c-1"
+	spec.Connection.Engine = "sqlserver"
+	spec.Connection.Instance = &instance
+	spec.Connection.AuthMethod = "password"
+	spec.Connection.User, spec.Connection.Password = &user, &pass
+	spec.Connection.Selection.Mode = "selected"
+	spec.Connection.Selection.Names = []string{"Sales"}
+	h.srv.Lock()
+	h.srv.DBRuns = map[string]api.DBRunSpec{"run-1": spec}
+	h.srv.Unlock()
+	params, _ := json.Marshal(api.DBRunTaskParams{RunID: "run-1"})
+	h.srv.QueueTask(api.Task{ID: "t-db", Kind: api.TaskDBBackup, Params: params})
+	h.start()
+	run := h.waitRun(1)
+	var fin api.DBRunFinish
+	if !fakeserver.WaitFor(15*time.Second, func() bool {
+		h.srv.Lock()
+		defer h.srv.Unlock()
+		f, ok := h.srv.DBRunFinishes["run-1"]
+		fin = f
+		return ok
+	}) {
+		t.Fatal("the run of the module was not reported")
+	}
+	h.srv.Lock()
+	start, finish := run.Start, run.Finish
+	h.srv.Unlock()
+	if start.Kind != api.RunSQL || start.TaskID.String() != "" {
+		t.Fatalf("the machine's run %+v", start)
+	}
+	if fin.Status != api.StatusSucceeded || fin.EndpointRunID == nil || *fin.EndpointRunID != run.ID || fin.Error != nil {
+		t.Fatalf("report %+v (machine's run %s)", fin, run.ID)
+	}
+	if finish.SQL == nil || finish.SQL.Instance != "SQLEXPRESS" || finish.SnapshotID == "" {
+		t.Fatalf("sql report %+v", finish.SQL)
+	}
+	backedUp := 0
+	for _, d := range finish.SQL.Databases {
+		if d.Backup != nil {
+			backedUp++
+			if d.Name != "Sales" {
+				t.Fatalf("backed up %s, which the connection does not select", d.Name)
+			}
+		}
+	}
+	if backedUp != 1 || countOps(runner, sqlserver.OpBackup) != 1 {
+		t.Fatalf("databases %+v ops %v", finish.SQL.Databases, runner.Ops())
+	}
+	if mu.Load() == 0 {
+		t.Fatal("no script request")
+	}
+	for _, l := range logins {
+		if l == nil || l.User != user || l.Password != pass {
+			t.Fatalf("a request signed in as %v", l)
+		}
+	}
+	if strings.Contains(finish.LogTail, pass) {
+		t.Fatal("the password is in the run's log")
 	}
 }

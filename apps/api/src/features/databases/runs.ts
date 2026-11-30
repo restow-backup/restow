@@ -98,7 +98,10 @@ export function dumpFileNameOf(
 }
 
 /** The engines with backups and restores (D3 PostgreSQL, D4 MySQL and MariaDB, D5 SQLite). */
-const RUN_ENGINES = new Set(["postgresql", "mysql", "mariadb", "sqlite"]);
+const RUN_ENGINES = new Set(["postgresql", "mysql", "mariadb", "sqlite", "sqlserver"]);
+
+/** The capability of an agent that runs SQL Server's native backup with its own schedule (D5). */
+export const DB_SQLSERVER_CAPABILITY = "db_sqlserver_v1";
 
 function isMysqlFamily(engine: string): boolean {
   return engine === "mysql" || engine === "mariadb";
@@ -297,16 +300,39 @@ async function assertPlatformRuns(tx: DbExecutor, connection: DatabaseConnection
 }
 
 /**
- * SQL Server's native backup runs with the machine's job, and its restores, checks and scripts are
- * the machine's (`/api/v1/endpoints/:id/sql/*`) until its own schedule comes (D5).
+ * SQL Server's native backup: restores, checks and scripts are the machine's
+ * (`/api/v1/endpoints/:id/sql/*`); a backup run of the module is a connection's with its own
+ * schedule only (D5), "with the job" it runs with the machine's backup job.
  */
-function assertNotNative(connection: DatabaseConnection): void {
-  if (connection.instance !== null) {
+function assertNotNative(connection: DatabaseConnection, kind: "backup" | "restore"): void {
+  if (connection.instance !== null && (kind === "restore" || connection.schedule.kind === "job")) {
     throw new ProblemError(422, "SQL Server's native backup", {
       type: RUN_PROBLEMS.native,
       detail:
         "SQL Server's native backup runs with the machine's backup job; restore and check it on the machine's page.",
       extensions: { endpointId: connection.executorEndpointId },
+    });
+  }
+}
+
+/** A native SQL Server run with its own schedule needs an agent from 0.6.0 (`db_sqlserver_v1`). */
+async function assertSqlServerRunner(
+  tx: DbExecutor,
+  connection: DatabaseConnection,
+): Promise<void> {
+  const [endpoint] = connection.executorEndpointId
+    ? await tx
+        .select({ settings: endpoints.settings })
+        .from(endpoints)
+        .where(eq(endpoints.id, connection.executorEndpointId))
+        .limit(1)
+    : [];
+  if (!endpoint?.settings.agent?.capabilities?.includes(DB_SQLSERVER_CAPABILITY)) {
+    throw new ProblemError(422, "The agent is too old", {
+      type: RUN_PROBLEMS.platform,
+      detail:
+        "A backup of SQL Server with its own schedule needs the agent from 0.6.0 on the machine.",
+      extensions: { code: "db_platform_unsupported" },
     });
   }
 }
@@ -329,13 +355,19 @@ export async function requestBackup(
   const now = ctx.now ?? new Date();
   return withTenantTx(db, tenantId, async (tx) => {
     const { connection } = await databaseAndConnection(tx, tenantId, databaseId);
-    assertNotNative(connection);
-    if (!RUN_ENGINES.has(connection.engine)) {
+    assertNotNative(connection, "backup");
+    if (
+      !RUN_ENGINES.has(connection.engine) ||
+      (connection.engine === "sqlserver" && !connection.instance)
+    ) {
       throw new ProblemError(422, "Not backed up yet", {
         detail: "Backups of this engine come with a later stage.",
       });
     }
     await assertPlatformRuns(tx, connection);
+    if (connection.instance !== null) {
+      await assertSqlServerRunner(tx, connection);
+    }
     const run = await insertDatabaseRunTx(
       tx,
       connection,
@@ -424,7 +456,7 @@ export async function requestRestore(
   const now = ctx.now ?? new Date();
   return withTenantTx(db, tenantId, async (tx) => {
     const { database, connection } = await databaseAndConnection(tx, tenantId, databaseId);
-    assertNotNative(connection);
+    assertNotNative(connection, "restore");
     const [backup] = await tx
       .select()
       .from(databaseBackups)
@@ -531,7 +563,7 @@ export async function requestRestore(
  */
 async function backupOf(tx: DbExecutor, tenantId: string, databaseId: string, backupId: string) {
   const { database, connection } = await databaseAndConnection(tx, tenantId, databaseId);
-  assertNotNative(connection);
+  assertNotNative(connection, "restore");
   const [backup] = await tx
     .select()
     .from(databaseBackups)
@@ -948,6 +980,12 @@ export interface AgentRunSpec {
     /** SQLite (D5, S4): the file, or the folder and the patterns of its files. */
     path: string | null;
     pathPatterns: string[] | null;
+    /**
+     * SQL Server's native backup (D5): the instance and the machine's staging folder; its backups go
+     * into the machine's own repository (no `repository` here), recorded from the machine's sql run.
+     */
+    instance: string | null;
+    sql: { stagingDir?: string } | null;
     selection: { mode: "all" | "selected"; names: string[]; exclude: string[] };
   };
   /**
@@ -1109,7 +1147,8 @@ export async function agentFetchRun(
     await finishAgentRun(db, run, "failed", "db_restore_failed", "The backup is not available.");
     throw runNotFound();
   }
-  const access = run.kind === "backup" ? await repositoryAccess(db, source, true) : null;
+  const native = target.instance !== null;
+  const access = run.kind === "backup" && !native ? await repositoryAccess(db, source, true) : null;
   const credentials = await credentialsOf(db, target);
   return {
     runId: run.id,
@@ -1128,6 +1167,12 @@ export async function agentFetchRun(
       instanceKey: target.instanceKey,
       path: target.path,
       pathPatterns: target.pathPatterns ?? null,
+      instance: target.instance,
+      sql: native
+        ? target.sqlOptions?.stagingDir
+          ? { stagingDir: target.sqlOptions.stagingDir }
+          : {}
+        : null,
       selection: target.selection,
     },
     repository: access
@@ -1277,6 +1322,8 @@ export const agentRunFinishSchema = z.object({
     .regex(/^\d{1,10}$/)
     .nullable()
     .catch(null),
+  /** SQL Server's native backup (D5): the machine's sql run that holds the backups. */
+  endpointRunId: z.string().uuid().optional().catch(undefined),
 });
 export type AgentRunFinish = z.infer<typeof agentRunFinishSchema>;
 
@@ -1327,6 +1374,10 @@ export async function agentFinishRun(
     return;
   }
   const report = parsed.data;
+  if (connection.instance !== null) {
+    await finishNativeRun(db, run, connection, report);
+    return;
+  }
   const credentials = await credentialsOf(db, connection);
   const clean = (message: string | null | undefined) =>
     message ? sanitizeDbMessage(message, credentials) : null;
@@ -1560,6 +1611,56 @@ async function verifyAgentBackups(
  * the one file from the source's repository and streams it, so the agent of the target never gets
  * the source repository's password. Only the run's agent, only while the run is running.
  */
+/**
+ * The end of a native SQL Server run with its own schedule (D5): the backups are the machine's sql
+ * run's (`endpoint_sql_backups`, recorded from its report like a run with the job); the run of the
+ * module takes that run's backups over as its own and ends with the agent's status.
+ */
+async function finishNativeRun(
+  db: DbExecutor,
+  run: DatabaseRun,
+  connection: DatabaseConnection,
+  report: AgentRunFinish,
+): Promise<void> {
+  const credentials = await credentialsOf(db, connection);
+  const message = report.error
+    ? sanitizeDbMessage(report.error.message, credentials).slice(0, 1000)
+    : null;
+  let linked = 0;
+  if (report.endpointRunId && connection.executorEndpointId) {
+    const rows = await withTenantTx(db, run.tenantId, (tx) =>
+      tx
+        .update(endpointSqlBackups)
+        .set({ databaseRunId: run.id })
+        .where(
+          and(
+            eq(endpointSqlBackups.tenantId, run.tenantId),
+            eq(endpointSqlBackups.endpointId, connection.executorEndpointId as string),
+            eq(endpointSqlBackups.runId, report.endpointRunId as string),
+          ),
+        )
+        .returning({ id: endpointSqlBackups.id }),
+    );
+    linked = rows.length;
+  }
+  const status =
+    report.status === "succeeded" && linked === 0 && report.endpointRunId
+      ? "partial"
+      : report.status;
+  await finishAgentRun(
+    db,
+    run,
+    status,
+    report.error?.code ?? (status === "succeeded" ? null : "db_dump_failed"),
+    message ?? (status === report.status ? null : "The machine's run recorded no backup."),
+    {
+      notes: [
+        ...(report.endpointRunId ? [{ endpointRunId: report.endpointRunId, backups: linked }] : []),
+      ],
+    },
+  );
+}
+
 export async function agentRunDump(
   db: DbExecutor,
   agent: { endpointId: string; tenantId: string },

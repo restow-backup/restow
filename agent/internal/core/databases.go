@@ -73,6 +73,16 @@ func (a *Agent) runDBRun(ctx context.Context, t api.Task) {
 		deps := dbrun.Deps{Restic: *a.d.Restic, Self: self, ReadDump: func(ctx context.Context, w io.Writer) error {
 			return srv.StreamDBRunDump(ctx, params.RunID, w)
 		}}
+		if spec.Connection.Engine == "sqlserver" {
+			// The native backup holds the machine's run lock: it waits in the
+			// job queue like a backup of the job (D5).
+			if spec.Kind != "backup" || !a.enqueue(job{kind: jobSQLDBRun, trigger: triggerTask, dbRun: spec}) {
+				a.giveUpSQLDBRun(rctx, spec, "The agent could not take the run.")
+				return
+			}
+			a.signalWake()
+			return
+		}
 		var report api.DBRunFinish
 		if spec.Kind == "restore" {
 			report = dbrun.Restore(rctx, spec, deps)

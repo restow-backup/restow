@@ -15,6 +15,8 @@
     "instanceKey": "postgresql:7300000000000000042",
     "path": null,
     "pathPatterns": null,
+    "instance": null,
+    "sql": null,
     "selection": { "mode": "all", "names": [], "exclude": ["scratch"] }
   },
   "repository": {

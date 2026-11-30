@@ -8,6 +8,7 @@ import {
   flush,
   installMemoryStorage,
   json,
+  type,
 } from "@/features/updates/testing";
 import { i18n } from "@/i18n";
 
@@ -149,6 +150,75 @@ describe("a database connection", () => {
         verify: { enabled: true, weekday: 7, time: "03:00" },
       },
     });
+  });
+
+  it("moves a native connection to its own schedule with an SQL login, once (D5)", async () => {
+    let patched: Record<string, unknown> | null = null;
+    const base = connectionFixture({
+      engine: "sqlserver",
+      instance: "SQLEXPRESS",
+      authMethod: "integrated",
+      credential: "none",
+      state: "ok",
+      notices: [],
+      lastCheck: null,
+      schedule: { kind: "job", jobId: "job-1" },
+      selection: { mode: "all", names: [], exclude: [] },
+    });
+    const native = {
+      ...base,
+      executor: { ...base.executor, sqlOwnSchedule: true },
+      databases: [databaseFixture({ name: "ERP" })],
+    };
+    rendered = await render(<ConnectionPage connectionId="conn-1" />, {
+      routes: {
+        "GET /databases/connections/conn-1": () => json(native),
+        "PATCH /databases/connections/conn-1": (request) => {
+          patched = request.body as Record<string, unknown>;
+          return json(native);
+        },
+      },
+    });
+    const section = slot("native-schedule") as HTMLElement;
+    expect(section.textContent).toContain("An SQL login comes with an own schedule only.");
+    await click(section.querySelector('[data-action="own-schedule"]') as HTMLElement);
+    await flush(1);
+    expect(text()).toContain("there is no way back");
+    const auth = document.getElementById("native-auth") as HTMLSelectElement;
+    const { act } = await import("react");
+    await act(async () => {
+      auth.value = "password";
+      auth.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const save = () => slot("native-schedule")?.querySelector('[data-action="save-schedule"]');
+    expect((save() as HTMLButtonElement).disabled).toBe(true);
+    await type(document.getElementById("native-user"), "restow_backup");
+    await type(document.getElementById("native-password"), "s3cret");
+    await click(save() as HTMLElement);
+    await flush(3);
+    expect(patched).toMatchObject({
+      schedule: { intervalMinutes: 1440 },
+      authMethod: "password",
+      user: "restow_backup",
+      password: "s3cret",
+    });
+  });
+
+  it("offers no own schedule while the machine's agent is older than 0.6.0 (D5)", async () => {
+    const native = {
+      ...connectionFixture({
+        engine: "sqlserver",
+        instance: "SQLEXPRESS",
+        authMethod: "integrated",
+        schedule: { kind: "job", jobId: "job-1" },
+      }),
+      databases: [],
+    };
+    rendered = await render(<ConnectionPage connectionId="conn-1" />, {
+      routes: { "GET /databases/connections/conn-1": () => json(native) },
+    });
+    expect(document.querySelector('[data-action="own-schedule"]')).toBeNull();
+    expect(slot("native-schedule")?.textContent).toContain("needs the agent from 0.6.0");
   });
 
   it("lets a restore operator read without testing, changing or deleting", async () => {

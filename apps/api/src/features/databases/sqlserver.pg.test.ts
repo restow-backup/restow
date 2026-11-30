@@ -14,8 +14,10 @@ import {
   backupJobMembers,
   backupJobs,
   databaseConnections,
+  databaseRuns,
   databases,
   type EndpointConfig,
+  endpointRuns,
   endpointSqlBackups,
   endpointSqlDatabases,
   endpoints,
@@ -368,6 +370,170 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
         }),
       ).rejects.toMatchObject({ status: 422 });
     }
+  });
+
+  it("runs a connection with its own schedule and SQL login into the machine's repository [DB-010]", async () => {
+    const box = await machine(["SQLEXPRESS"]);
+    const servers = await job([box.id], {});
+    await tenantTx(appDb, fixture.tenantId, (tx) =>
+      sqlserver.adoptJobInstancesTx(tx, fixture.tenantId, servers, { now: new Date(), actor }),
+    );
+    const [connection] = await connectionsOf(box.id);
+    const id = connection?.id as string;
+    const ctx = { actor, isProviderAdmin: false };
+    // An agent 0.5.x has no own schedule; "with the job" signs in as the agent only.
+    await expect(
+      service.updateConnection(
+        appDb,
+        fixture.tenantId,
+        id,
+        { schedule: { intervalMinutes: 60 } },
+        ctx,
+      ),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      service.updateConnection(
+        appDb,
+        fixture.tenantId,
+        id,
+        { authMethod: "password", user: "restow_backup", password: "s3cret-login" },
+        ctx,
+      ),
+    ).rejects.toMatchObject({ status: 422 });
+    const current = await machineRow(box.id);
+    await fixture.db
+      .update(endpoints)
+      .set({
+        settings: {
+          ...(current?.settings ?? {}),
+          agent: { capabilities: ["db_runner_v1", "sql_native_v1", "db_sqlserver_v1"] },
+        } as never,
+      })
+      .where(eq(endpoints.id, box.id));
+    // A password alone is not a login.
+    await expect(
+      service.updateConnection(
+        appDb,
+        fixture.tenantId,
+        id,
+        { schedule: { intervalMinutes: 60 }, authMethod: "password", password: "x" },
+        ctx,
+      ),
+    ).rejects.toMatchObject({ status: 422 });
+    await service.updateConnection(
+      appDb,
+      fixture.tenantId,
+      id,
+      {
+        schedule: { intervalMinutes: 120, timeZone: "Europe/Berlin" },
+        authMethod: "password",
+        user: "restow_backup",
+        password: "s3cret-login",
+      },
+      ctx,
+    );
+    const [own] = await connectionsOf(box.id);
+    expect(own?.schedule).toEqual({
+      kind: "interval",
+      intervalMinutes: 120,
+      timeZone: "Europe/Berlin",
+    });
+    expect(own?.authMethod).toBe("password");
+    expect(own?.credentialSecretId).toBeTruthy();
+    // It left the machine's configuration: the job no longer backs it up.
+    const sql = (await machineRow(box.id))?.config.sql;
+    expect(sql?.enabled === true && JSON.stringify(sql.instances).includes("SQLEXPRESS")).toBe(
+      false,
+    );
+    expect(JSON.stringify((await machineRow(box.id))?.config)).not.toContain("s3cret-login");
+
+    // "Back up now" queues a run of the module for the machine's agent.
+    await tenantTx(appDb, fixture.tenantId, (tx) =>
+      sqlserver.syncSqlServerDatabasesTx(tx, box.id, new Date()),
+    );
+    const [erp] = await fixture.db
+      .select()
+      .from(databases)
+      .where(and(eq(databases.connectionId, id), eq(databases.name, "ERP")));
+    const queued = await runs.requestBackup(appDb, fixture.tenantId, erp?.id as string, ctx);
+    const agent = { endpointId: box.id, tenantId: fixture.tenantId };
+    const spec = await runs.agentFetchRun(appDb, agent, queued.id, "https://restow.example.test");
+    expect(spec.connection).toMatchObject({
+      engine: "sqlserver",
+      instance: "SQLEXPRESS",
+      authMethod: "password",
+      user: "restow_backup",
+      password: "s3cret-login",
+      sql: {},
+    });
+    // The machine's own repository: no repository of the connection.
+    expect(spec.repository).toBeNull();
+
+    // The machine's sql run recorded the backups; the run of the module takes them over.
+    const [sqlRun] = await fixture.db
+      .insert(endpointRuns)
+      .values({
+        tenantId: fixture.tenantId,
+        endpointId: box.id,
+        kind: "sql",
+        status: "succeeded",
+        startedAt: new Date(),
+      } as never)
+      .returning();
+    const [erpRow] = await fixture.db
+      .select()
+      .from(endpointSqlDatabases)
+      .where(
+        and(eq(endpointSqlDatabases.endpointId, box.id), eq(endpointSqlDatabases.database, "ERP")),
+      );
+    await fixture.db.insert(endpointSqlBackups).values({
+      tenantId: fixture.tenantId,
+      endpointId: box.id,
+      databaseId: erpRow?.id as string,
+      runId: sqlRun?.id as string,
+      kind: "full",
+      copyOnly: true,
+      resticSnapshotId: "a".repeat(64),
+      pathInSnapshot: "/C/ProgramData/Restow/data/staging/sql/SQLEXPRESS/ERP/ERP.bak",
+      sha256: "b".repeat(64),
+      firstLsn: "1000",
+      lastLsn: "2000",
+      databaseGuid: erpRow?.databaseGuid as string,
+      familyGuid: erpRow?.familyGuid as string,
+      backupStart: new Date(),
+      backupFinish: new Date(),
+      bytes: 4096,
+    });
+    await runs.agentFinishRun(appDb, agent, queued.id, {
+      status: "succeeded",
+      error: null,
+      instance: null,
+      backups: [],
+      notes: [],
+      targetOid: null,
+      endpointRunId: sqlRun?.id,
+    });
+    const [done] = await fixture.db
+      .select()
+      .from(databaseRuns)
+      .where(eq(databaseRuns.id, queued.id));
+    expect(done?.status).toBe("succeeded");
+    const linked = await fixture.db
+      .select()
+      .from(endpointSqlBackups)
+      .where(eq(endpointSqlBackups.databaseRunId, queued.id));
+    expect(linked).toHaveLength(1);
+
+    // Restores stay on the machine's page; back to "with the job" there is no way.
+    await expect(
+      runs.requestRestore(appDb, fixture.tenantId, erp?.id as string, {} as never, ctx),
+    ).rejects.toMatchObject({ status: 422 });
+
+    // Signing in as the agent again forgets the login.
+    await service.updateConnection(appDb, fixture.tenantId, id, { authMethod: "integrated" }, ctx);
+    const [integrated] = await connectionsOf(box.id);
+    expect(integrated?.authMethod).toBe("integrated");
+    expect(integrated?.credentialSecretId).toBeNull();
   });
 
   it("moves the rest once at the api's start, per machine override too [DB-010]", async () => {

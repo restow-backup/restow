@@ -211,16 +211,32 @@ function Get-ErrorArray([hashtable]$Result) {
 
 # ---- connection ------------------------------------------------------------
 
-function Open-Connection([string]$DataSource) {
+function Open-Connection([string]$DataSource, $Login) {
     $script:Step = 'connect'
     $b = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
     $b['Data Source'] = $DataSource
-    $b['Integrated Security'] = $true
+    # An SQL login (the module's own schedule) goes in an SqlCredential with the password as a
+    # read-only SecureString, never into the connection string; without one the agent signs in.
+    $credential = $null
+    if ($null -ne $Login) {
+        $user = [string]$Login.user
+        $secret = New-Object System.Security.SecureString
+        foreach ($ch in ([string]$Login.password).ToCharArray()) { $secret.AppendChar($ch) }
+        $secret.MakeReadOnly()
+        $credential = New-Object System.Data.SqlClient.SqlCredential($user, $secret)
+        $b['Integrated Security'] = $false
+    } else {
+        $b['Integrated Security'] = $true
+    }
     $b['Initial Catalog'] = 'master'
     $b['Pooling'] = $false
     $b['Connect Timeout'] = 30
     $b['Application Name'] = 'Restow agent'
-    $conn = New-Object System.Data.SqlClient.SqlConnection($b.ConnectionString)
+    if ($null -ne $credential) {
+        $conn = New-Object System.Data.SqlClient.SqlConnection($b.ConnectionString, $credential)
+    } else {
+        $conn = New-Object System.Data.SqlClient.SqlConnection($b.ConnectionString)
+    }
     $conn.FireInfoMessageEventOnUserErrors = $true
     $handler = [System.Data.SqlClient.SqlInfoMessageEventHandler] {
         param($sender, $e)
@@ -585,7 +601,13 @@ $req = ConvertFrom-Json -InputObject ($script:Utf8.GetString($buffer.ToArray()))
 if ([int]$req.protocol -ne 1) { Exit-Problem (New-Problem 'sql_script_failed' 'request' 0 ('Unknown protocol ' + [string]$req.protocol + '.')) }
 if ([int]$req.stepTimeoutSeconds -gt 0) { $script:Timeout = [int]$req.stepTimeoutSeconds }
 
-Open-Connection ([string]$req.dataSource)
+$login = $null
+if ($null -ne $req.PSObject.Properties['login'] -and $null -ne $req.login) {
+    $login = $req.login
+    $req.PSObject.Properties.Remove('login')
+}
+Open-Connection ([string]$req.dataSource) $login
+$login = $null
 switch ([string]$req.op) {
     'inventory' { Op-Inventory }
     'backup' { Op-Backup }

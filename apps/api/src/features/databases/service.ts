@@ -546,6 +546,8 @@ export interface DatabaseConnectionDto {
     /** null for the server; false when the agent has not been seen for 15 minutes (4.3). */
     online: boolean | null;
     lastSeenAt: string | null;
+    /** The agent runs SQL Server's native backup with its own schedule (0.6.0, D5). */
+    sqlOwnSchedule: boolean;
   };
   authMethod: "password" | "socket" | "integrated";
   /** Whether a credential is stored; never the credential. */
@@ -622,9 +624,13 @@ export function dbRunPlatformUnsupported(
   );
 }
 
+type ExecutorFacts = Pick<Endpoint, "hostname" | "lastSeenAt" | "os"> & {
+  capabilities?: string[] | null;
+};
+
 function connectionDto(
   connection: DatabaseConnection,
-  executor: Pick<Endpoint, "hostname" | "lastSeenAt" | "os"> | null,
+  executor: ExecutorFacts | null,
   databaseCount: number,
   now: Date,
 ): DatabaseConnectionDto {
@@ -666,6 +672,7 @@ function connectionDto(
       hostname: executor?.hostname ?? null,
       online: connection.executorKind === "server" ? null : !runnerOffline,
       lastSeenAt: executor?.lastSeenAt?.toISOString() ?? null,
+      sqlOwnSchedule: executor?.capabilities?.includes("db_sqlserver_v1") ?? false,
     },
     authMethod: connection.authMethod,
     credential: connection.credentialSecretId ? "set" : "none",
@@ -1830,7 +1837,7 @@ async function executorsOf(
   tx: Transaction,
   tenantId: string,
   ids: string[],
-): Promise<Map<string, Pick<Endpoint, "hostname" | "lastSeenAt" | "os">>> {
+): Promise<Map<string, ExecutorFacts>> {
   if (ids.length === 0) {
     return new Map();
   }
@@ -1840,6 +1847,7 @@ async function executorsOf(
       hostname: endpoints.hostname,
       lastSeenAt: endpoints.lastSeenAt,
       os: endpoints.os,
+      capabilities: sql<string[] | null>`${endpoints.settings} -> 'agent' -> 'capabilities'`,
     })
     .from(endpoints)
     .where(and(eq(endpoints.tenantId, tenantId), inArray(endpoints.id, ids)));
@@ -1937,20 +1945,54 @@ export async function updateConnection(
   if (before.instance === null && input.sqlOptions !== undefined) {
     throw invalid("sqlOptions", "Options of SQL Server's native backup only.", P.executor);
   }
-  if (
-    before.instance !== null &&
-    (executor ||
-      input.user != null ||
-      input.password != null ||
-      input.schedule !== undefined ||
-      input.mode !== undefined)
-  ) {
-    // The native backup runs on its own machine, signed in as its agent until the SQL login (D5).
-    throw invalid(
-      "executor",
-      "SQL Server's native backup runs on its own machine: its executor and sign-in stay.",
-      P.executor,
-    );
+  if (before.instance === null && input.authMethod !== undefined) {
+    throw invalid("authMethod", "The sign-in of SQL Server's native backup only.", P.executor);
+  }
+  // SQL Server's native backup (D5) runs on its own machine. "With the job" it signs in as the
+  // agent; a connection takes its own schedule once (never back, S2) and may then sign in with an
+  // SQL login, whose credentials only ever go into the one fetch of a run.
+  let nativeAuth: "integrated" | "password" | null = null;
+  if (before.instance !== null) {
+    if (executor || input.mode !== undefined) {
+      throw invalid(
+        "executor",
+        "SQL Server's native backup runs on its own machine: its executor stays.",
+        P.executor,
+      );
+    }
+    const ownSchedule = before.schedule.kind === "interval" || input.schedule !== undefined;
+    const wantsLogin =
+      input.authMethod === "password" || input.user != null || input.password != null;
+    if (wantsLogin && !ownSchedule) {
+      throw invalid(
+        "authMethod",
+        "With the machine's backup job SQL Server signs in as the agent; an SQL login needs the connection's own schedule.",
+        P.executor,
+      );
+    }
+    if (input.schedule !== undefined && before.schedule.kind === "job") {
+      const agent = await withTenantTx(db, tenantId, (tx) =>
+        loadAgent(tx, tenantId, before.executorEndpointId as string),
+      );
+      if (!agent.settings.agent?.capabilities?.includes("db_sqlserver_v1")) {
+        throw invalid(
+          "schedule",
+          "An own schedule needs the agent from 0.6.0 on the machine.",
+          P.executor,
+        );
+      }
+    }
+    if (input.authMethod === "integrated" && (input.user != null || input.password != null)) {
+      throw invalid("user", "Signing in as the agent takes no credentials.");
+    }
+    nativeAuth = input.authMethod ?? (wantsLogin ? "password" : null);
+    if (
+      nativeAuth === "password" &&
+      before.authMethod !== "password" &&
+      (input.user == null || input.password == null)
+    ) {
+      throw invalid("password", "Enter the SQL login's user and password.");
+    }
   }
   let endpoint: Endpoint | null = null;
   if (executor?.kind === "agent") {
@@ -2095,8 +2137,18 @@ export async function updateConnection(
         changed.push("executor");
       }
       let credentialsChanged = false;
+      if (nativeAuth === "integrated" && before.authMethod !== "integrated") {
+        changes.authMethod = "integrated";
+        changes.credentialSecretId = null;
+        changed.push("authMethod");
+        credentialsChanged = true;
+      }
+      if (nativeAuth === "password" && before.authMethod !== "password") {
+        changes.authMethod = "password";
+        changed.push("authMethod");
+      }
       if (input.user !== undefined || input.password !== undefined) {
-        if (before.authMethod !== "password") {
+        if (before.authMethod !== "password" && nativeAuth !== "password") {
           throw invalid(
             "user",
             "This connection signs in over the socket and keeps no credentials.",
@@ -2153,6 +2205,9 @@ export async function updateConnection(
         .returning();
       if (!after) {
         throw notFound();
+      }
+      if (changes.credentialSecretId === null && before.credentialSecretId) {
+        await deleteSecret(tx, { id: before.credentialSecretId, tenantId });
       }
       // Runs the old executor would take or is running end here (16, "D3"): their credentials and
       // repository token were meant for it. The queued agent task finds nothing to fetch.

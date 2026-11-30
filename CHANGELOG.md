@@ -207,6 +207,19 @@ private repository.
   - A machine's page has the tab "Databases" (while the module is on, or when the machine
     reports SQL Server) with every connection its agent runs; the native restore and check of
     SQL Server stay there below the list. The URL stays `?tab=sql`.
+  - Own schedule: a connection can leave the machine's backup job once (never back) for an
+    interval of its own, when the machine's agent is 0.6.0 or newer (capability
+    `db_sqlserver_v1`). The worker plans it like the other engines; the agent runs it in its job
+    queue, under the machine's run lock, as one sql run of the machine into the machine's
+    repository, and the run of the module names that run (`endpointRunId`) and takes its
+    backups over (`endpoint_sql_backups.database_run_id`). Checks, restores, chain and
+    retention are the same as with the job. "Back up now" on the database page runs it.
+  - SQL login: with an own schedule the connection signs in as the agent or with an SQL login
+    (`authMethod` `integrated` or `password`). The credentials stay in the secret store and go
+    only into the one fetch of a run; the agent hands them to the script on stdin, which signs
+    in over shared memory with an `SqlCredential` (the password as a read-only `SecureString`,
+    never in the connection string). "With the job" it always signs in as the agent: the
+    credentials never go into the machine's configuration.
 
 - Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
   tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,

@@ -31,6 +31,7 @@ describe("the contract of a database run with the agent (docs/DATABASES.md 9) [D
         "connectionId",
         "engine",
         "host",
+        "instance",
         "instanceKey",
         "loginDatabase",
         "password",
@@ -39,6 +40,7 @@ describe("the contract of a database run with the agent (docs/DATABASES.md 9) [D
         "pinnedFingerprintSha256",
         "port",
         "selection",
+        "sql",
         "user",
       ].sort(),
     );
@@ -93,5 +95,15 @@ describe("the contract of a database run with the agent (docs/DATABASES.md 9) [D
       targetName: "app-copy.db",
       targetFolder: "D:\\Restore",
     });
+    // D5: SQL Server's native backup with its own schedule, into the machine's repository.
+    const native = fixture("db-run-spec-sqlserver.json") as unknown as AgentRunSpec;
+    expect(native.repository).toBeNull();
+    expect(native.connection).toMatchObject({
+      engine: "sqlserver",
+      instance: "SQLEXPRESS",
+      sql: { stagingDir: "D:\\SQLStaging" },
+    });
+    const nativeFinish = agentRunFinishSchema.parse(fixture("db-run-finish-sqlserver.json"));
+    expect(nativeFinish.endpointRunId).toBe("7f809102-a3b4-4c5d-8e6f-708192a3b4c5");
   });
 });

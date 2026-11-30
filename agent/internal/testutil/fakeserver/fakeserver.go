@@ -67,6 +67,10 @@ type Server struct {
 	DBProbes       map[string]api.DBProbeSpec
 	DBProbeFetches map[string]int
 	DBProbeResults map[string]api.DBProbeResult
+	// DBRuns are the database runs the agent may fetch (once each), by id;
+	// DBRunFinishes records their reports.
+	DBRuns        map[string]api.DBRunSpec
+	DBRunFinishes map[string]api.DBRunFinish
 	// DBHealth are the health tasks the agent may fetch (once each), by task
 	// id; DBHealthFetches counts the fetches, DBHealthSamples records the posts.
 	DBHealth        map[string]api.DBHealthPlan
@@ -130,6 +134,7 @@ func NewWithOptions(o Options) *Server {
 	mux.HandleFunc("/agent/v1/runs/", s.auth(s.handleRunSub))
 	mux.HandleFunc("/agent/v1/update", s.auth(s.handleUpdate))
 	mux.HandleFunc("/agent/v1/databases/probes/", s.auth(s.handleDBProbe))
+	mux.HandleFunc("/agent/v1/databases/runs/", s.auth(s.handleDBRun))
 	mux.HandleFunc("/agent/v1/databases/health/", s.auth(s.handleDBHealth))
 	if !o.NoReleases {
 		mux.HandleFunc("/install/agent/", s.handleRelease)
@@ -422,6 +427,38 @@ func (s *Server) handleDBProbe(w http.ResponseWriter, r *http.Request) {
 			s.DBProbeResults = map[string]api.DBProbeResult{}
 		}
 		s.DBProbeResults[id] = res
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		problem(w, http.StatusNotFound, "Not Found", "")
+	}
+}
+
+// handleDBRun serves GET /agent/v1/databases/runs/:id (once) and POST .../:id/finish.
+func (s *Server) handleDBRun(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/agent/v1/databases/runs/")
+	id, sub, _ := strings.Cut(rest, "/")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case r.Method == http.MethodGet && sub == "":
+		spec, ok := s.DBRuns[id]
+		if !ok {
+			problem(w, http.StatusNotFound, "Not Found", "no such run")
+			return
+		}
+		delete(s.DBRuns, id)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(spec)
+	case r.Method == http.MethodPost && sub == "finish":
+		var res api.DBRunFinish
+		if err := json.NewDecoder(r.Body).Decode(&res); err != nil {
+			problem(w, http.StatusBadRequest, "Bad Request", err.Error())
+			return
+		}
+		if s.DBRunFinishes == nil {
+			s.DBRunFinishes = map[string]api.DBRunFinish{}
+		}
+		s.DBRunFinishes[id] = res
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		problem(w, http.StatusNotFound, "Not Found", "")

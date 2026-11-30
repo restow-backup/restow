@@ -420,7 +420,7 @@
   },
   "native": {
     "title": "Native SQL-Server-Sicherung",
-    "description": "Diese Instanz sichert der Agent ihres Rechners mit dem Sicherungsjob des Rechners, angemeldet als NT SERVICE\\RestowAgent, als Vollsicherung (COPY_ONLY) ins Repository des Rechners. Diese Einstellungen haben den Abschnitt SQL Server im Job abgelöst.",
+    "description": "Der Agent des Rechners der Instanz sichert sie als Kopie-Vollsicherung (copy-only) ins Repository des Rechners: mit dem Sicherungsjob des Rechners, angemeldet als NT SERVICE\\RestowAgent, oder mit eigenem Zeitplan, dann auch mit einem SQL-Login. Diese Einstellungen haben den SQL-Server-Abschnitt des Jobs abgelöst.",
     "databases": "Datenbanken",
     "allBut": "Alle außer den markierten",
     "only": "Nur die markierten",
@@ -441,6 +441,18 @@
       "5": "Freitag",
       "6": "Samstag",
       "7": "Sonntag"
+    },
+    "schedule": {
+      "withJobTitle": "Zeitplan: mit dem Sicherungsjob des Rechners",
+      "withJobText": "Die Instanz wird mit jedem Lauf des Sicherungsjobs gesichert, angemeldet als Agent. Ein SQL-Login gibt es nur mit eigenem Zeitplan.",
+      "leave": "Eigenen Zeitplan verwenden",
+      "agentTooOld": "Einen eigenen Zeitplan bietet der Agent ab 0.6.0 auf diesem Rechner.",
+      "ownTitle": "Zeitplan und Anmeldung",
+      "oneWay": "Mit eigenem Zeitplan verlässt die Instanz den Sicherungsjob des Rechners endgültig; zurück geht es nicht.",
+      "signIn": "Anmeldung",
+      "sqlLogin": "SQL-Login",
+      "keepLogin": "Gespeicherten Login behalten",
+      "confirmLeave": "Eigenen Zeitplan übernehmen"
     }
   },
   "jobSql": {
