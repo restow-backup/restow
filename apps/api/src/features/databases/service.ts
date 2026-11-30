@@ -604,6 +604,11 @@ function stateOf(connection: DatabaseConnection, runnerOffline: boolean): Connec
   ) {
     return "attention";
   }
+  // SQL Server's native backup (D5) has no test: its health checks (the SQL inventory, or the
+  // agent's sign-in with the SQL login) tell.
+  if (connection.instance !== null && connection.health?.lastOk === true) {
+    return "ok";
+  }
   return connection.lastCheck ? "ok" : "unchecked";
 }
 

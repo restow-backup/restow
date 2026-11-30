@@ -423,3 +423,63 @@ func TestSQLServerDBRunOfTheModule(t *testing.T) {
 		t.Fatal("the password is in the run's log")
 	}
 }
+
+// The health check of a native connection with an SQL login (D5): it signs in
+// over the script with the login and reports the version; a wrong password is
+// a failed sign-in, and the password is in no request but its own.
+func TestSQLServerHealthWithLogin(t *testing.T) {
+	h, runner := sqlHarness(t)
+	h.srv.Config.SQL = nil
+	inventory := runner.Handler
+	runner.Handler = func(req sqlserver.Request) (sqlfake.Reply, bool) {
+		if req.Op != sqlserver.OpLogin {
+			return inventory(req)
+		}
+		if req.Login == nil || req.Login.Password != "right" {
+			return sqlfake.Error(api.SQLLoginMissing, "connect", 18456, "Login failed for user 'restow_backup'."), true
+		}
+		return sqlfake.Result(map[string]any{"version": "16.0.1000.6",
+			"login": map[string]any{"name": "restow_backup", "sysadmin": false, "canCreateDatabase": false}}), true
+	}
+	engine, instance, user := "sqlserver", "SQLEXPRESS", "restow_backup"
+	good, bad := "right", "wrong"
+	check := func(id string, pass *string) api.DBHealthCheck {
+		return api.DBHealthCheck{ConnectionID: id, FirstAfterSeconds: 0, IntervalSeconds: 900,
+			Spec: api.DBProbeSpec{ProbeID: "t-h", Engine: &engine, Instance: &instance, AuthMethod: "password",
+				User: &user, Password: pass, TimeoutSeconds: 10, Purpose: api.PurposeHealth}}
+	}
+	h.srv.Lock()
+	h.srv.DBHealth = map[string]api.DBHealthPlan{"t-h": {TaskID: "t-h", WindowSeconds: 30,
+		Checks: []api.DBHealthCheck{check("c-good", &good), check("c-bad", &bad)}}}
+	h.srv.Unlock()
+	params, _ := json.Marshal(api.DBHealthTaskParams{WindowSeconds: 30})
+	h.srv.QueueTask(api.Task{ID: "t-h", Kind: api.TaskDBHealth, Params: params})
+	h.start()
+	if !fakeserver.WaitFor(15*time.Second, func() bool {
+		h.srv.Lock()
+		defer h.srv.Unlock()
+		return len(h.srv.DBHealthSamples["t-h"]) >= 2
+	}) {
+		t.Fatal("the health samples did not arrive")
+	}
+	h.srv.Lock()
+	samples := append([]api.DBHealthSample(nil), h.srv.DBHealthSamples["t-h"]...)
+	h.srv.Unlock()
+	byID := map[string]api.DBProbeResult{}
+	for _, s := range samples {
+		byID[s.ConnectionID] = s.Result
+	}
+	ok := byID["c-good"]
+	if ok.Error != nil || ok.Login != "ok" || ok.ServerVersion == nil || *ok.ServerVersion != "16.0.1000.6" || ok.Health == nil {
+		t.Fatalf("good check %+v", ok)
+	}
+	failed := byID["c-bad"]
+	if failed.Error == nil || failed.Error.Code != "db_login_failed" || failed.Login != "failed" {
+		t.Fatalf("bad check %+v", failed)
+	}
+	for _, req := range runner.Calls {
+		if req.Op == sqlserver.OpLogin && req.Login == nil {
+			t.Fatal("a sign-in check went without the login")
+		}
+	}
+}

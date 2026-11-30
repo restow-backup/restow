@@ -364,6 +364,19 @@ function Get-MoveParams($Moves) {
     return @{ params = $prm; count = $i }
 }
 
+function Op-Login {
+    $i = Invoke-Step -Step 'inventory' -Text $req.statements.InventoryInstance -Rows
+    if (-not $i.ok -or $i.rows.Count -eq 0) { Exit-Problem (Get-StepProblem $i 'sql_script_failed' 'inventory') }
+    $inst = $i.rows[0]
+    $l = Invoke-Step -Step 'login' -Text $req.statements.LoginCheck -Rows
+    if (-not $l.ok -or $l.rows.Count -eq 0) { Exit-Problem (Get-StepProblem $l 'sql_permission_missing' 'login') }
+    $login = $l.rows[0]
+    Exit-Result @{
+        version = (To-Str (Get-Col $inst 'version'))
+        login = @{ name = (To-Str (Get-Col $login 'loginName')); sysadmin = (To-Bool (Get-Col $login 'sysadmin')); canCreateDatabase = (To-Bool (Get-Col $login 'canCreateDatabase')) }
+    }
+}
+
 function Op-Inventory {
     $i = Invoke-Step -Step 'inventory' -Text $req.statements.InventoryInstance -Rows
     if (-not $i.ok -or $i.rows.Count -eq 0) { Exit-Problem (Get-StepProblem $i 'sql_script_failed' 'inventory') }
@@ -610,6 +623,7 @@ Open-Connection ([string]$req.dataSource) $login
 $login = $null
 switch ([string]$req.op) {
     'inventory' { Op-Inventory }
+    'login' { Op-Login }
     'backup' { Op-Backup }
     'filelist' { Op-FileList }
     'restore' { Op-Restore }

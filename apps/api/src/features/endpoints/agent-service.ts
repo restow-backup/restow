@@ -677,7 +677,7 @@ export async function heartbeat(
     // The SQL inventory (W2a): only a Windows agent sends one, at most every 6 hours or after an
     // `sql_inventory` task.
     if (input.sqlInventory !== undefined && agent.os === "windows") {
-      await recordSqlInventory(tx, agent, input.sqlInventory, now);
+      const inventory = await recordSqlInventory(tx, agent, input.sqlInventory, now);
       // Its job's `sql` settings become connections now that the instances are known (D5).
       const { jobWithSqlOfMachineTx, syncSqlServerDatabasesTx } = await import(
         "../databases/sqlserver.js"
@@ -690,6 +690,11 @@ export async function heartbeat(
       }
       // The module lists the native connections' databases from the inventory.
       await syncSqlServerDatabasesTx(tx, agent.endpointId, now);
+      // It is the health check of the connections that sign in as the agent.
+      if (inventory) {
+        const { recordInventoryHealthTx } = await import("../databases/health.js");
+        await recordInventoryHealthTx(tx, agent, inventory.instances, now);
+      }
     }
     // The database inventory (databases D1, docs/DATABASES.md 3.4): suggestions only.
     if (input.databaseInventory !== undefined) {

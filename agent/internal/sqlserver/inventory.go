@@ -295,3 +295,27 @@ func BackupFacts(r BackupResult, db InventoryDB, snapshotPath, sha string, size 
 	}
 	return f, nil
 }
+
+// loginStep bounds each statement of a sign-in check.
+const loginStep = time.Minute
+
+// CheckLogin signs in to one instance and reads its version and what the
+// login may do: the health check of a connection with an SQL login (D5).
+func CheckLogin(ctx context.Context, runner ScriptRunner, fact api.SQLInstanceFact) (*LoginResult, *Problem) {
+	if !ValidInstanceName(fact.Name) {
+		return nil, &Problem{Code: api.SQLInstanceUnreachable, Step: StepRequest, Message: "The instance name is not valid."}
+	}
+	req, err := NewRequest(OpLogin, fact.Name, loginStep, nil)
+	if err != nil {
+		return nil, &Problem{Code: api.SQLScriptFailed, Step: StepRequest, Message: err.Error()}
+	}
+	res := runner.Run(ctx, req, nil)
+	if !res.OK() {
+		return nil, classify(fact, res.Problem)
+	}
+	var out LoginResult
+	if err := res.Decode(&out); err != nil {
+		return nil, &Problem{Code: api.SQLScriptFailed, Step: StepInventory, Message: BoundMessage("The answer of the sign-in check could not be read: " + err.Error())}
+	}
+	return &out, nil
+}

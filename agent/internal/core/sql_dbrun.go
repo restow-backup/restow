@@ -137,3 +137,54 @@ func SQLConfigOfRun(spec *api.DBRunSpec, instance string) *api.SQLConfig {
 	}
 	return cfg
 }
+
+// sqlServerHealth is the health check of a native SQL Server connection with
+// an SQL login (D5): it signs in over shared memory as a backup run would and
+// reads the version and what the login may do. A connection that signs in as
+// the agent has none: the SQL inventory is its check.
+func (a *Agent) sqlServerHealth(ctx context.Context, spec api.DBProbeSpec) api.DBProbeResult {
+	engine := "sqlserver"
+	started := a.now()
+	out := api.DBProbeResult{Engine: &engine, Login: "skipped"}
+	fail := func(code, msg string) api.DBProbeResult {
+		out.Error = &api.DBProbeError{Code: code, Message: msg}
+		out.DurationMs = a.now().Sub(started).Milliseconds()
+		return out
+	}
+	s := a.sqlSupport()
+	if s == nil {
+		return fail("db_platform_unsupported", "The native SQL Server backup runs on Windows with SQL Server only.")
+	}
+	inst, found := a.sqlInstanceNamed(*spec.Instance)
+	if !found {
+		return fail("db_unreachable", "This machine reports no SQL Server instance "+*spec.Instance+".")
+	}
+	var login *sqlserver.Login
+	if spec.AuthMethod == "password" && spec.User != nil && spec.Password != nil {
+		login = &sqlserver.Login{User: *spec.User, Password: *spec.Password}
+	}
+	res, problem := sqlserver.CheckLogin(ctx, sqlserver.WithLogin(s.Runner, login), inst)
+	if login != nil {
+		login.Password = ""
+	}
+	if problem != nil {
+		switch problem.Code {
+		case api.SQLLoginMissing:
+			out.Login = "failed"
+			return fail("db_login_failed", problem.Message)
+		case api.SQLPermissionMissing:
+			out.Login = "ok"
+			return fail("db_permission_missing", problem.Message)
+		default:
+			return fail("db_unreachable", problem.Message)
+		}
+	}
+	out.Login = "ok"
+	if res.Version != "" {
+		v := res.Version
+		out.ServerVersion = &v
+	}
+	out.DurationMs = a.now().Sub(started).Milliseconds()
+	out.Health = &api.DBHealthFacts{LatencyMs: out.DurationMs}
+	return out
+}

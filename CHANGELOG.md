@@ -220,6 +220,12 @@ private repository.
     in over shared memory with an `SqlCredential` (the password as a read-only `SecureString`,
     never in the connection string). "With the job" it always signs in as the agent: the
     credentials never go into the machine's configuration.
+  - Health checks: a connection that signs in as the agent takes the machine's SQL inventory as
+    its check (one sample per connection and inventory: good when the agent read the instance,
+    `db_login_failed` when the agent has no login there). A connection with an SQL login is
+    checked by the agent from 0.6.0 over shared memory with that login (sign-in, version, what
+    the login may do), at most every 15 minutes since each check starts PowerShell. Without a
+    connection test, a native connection shows "OK" once its last check was good.
 
 - Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
   tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,

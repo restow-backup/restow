@@ -361,6 +361,9 @@ type DBProbeSpec struct {
 	// PathPatterns: Path is a folder of SQLite files whose names match one of
 	// these patterns (D5, S4); nil for a file.
 	PathPatterns []string `json:"pathPatterns,omitempty"`
+	// Instance is a native SQL Server connection's instance (D5): its health
+	// check signs in over shared memory on this machine, with the SQL login.
+	Instance *string `json:"instance,omitempty"`
 	// Purpose is "probe" (a connection test, also when empty) or "health"
 	// (the light health check of a stored connection, D2).
 	Purpose string `json:"purpose,omitempty"`

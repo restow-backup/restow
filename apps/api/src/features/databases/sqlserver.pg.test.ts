@@ -14,6 +14,7 @@ import {
   backupJobMembers,
   backupJobs,
   databaseConnections,
+  databaseHealthSamples,
   databaseRuns,
   databases,
   type EndpointConfig,
@@ -238,6 +239,19 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
       "RESTOWB",
       "SQLEXPRESS",
     ]);
+    // The inventory is the health check of connections that sign in as the agent: SQLEXPRESS was
+    // read, RESTOWB has no login for the agent.
+    const [restowb, express] = await connectionsOf(silent.id);
+    const samples = await fixture.db
+      .select()
+      .from(databaseHealthSamples)
+      .where(eq(databaseHealthSamples.connectionId, express?.id as string));
+    expect(samples).toMatchObject([{ okChecks: 1, serverVersion: "16.0.4135.4" }]);
+    const [missing] = await fixture.db
+      .select()
+      .from(databaseHealthSamples)
+      .where(eq(databaseHealthSamples.connectionId, restowb?.id as string));
+    expect(missing).toMatchObject({ okChecks: 0, errorCode: "db_login_failed" });
     const [moved] = await fixture.db.select().from(backupJobs).where(eq(backupJobs.id, servers.id));
     expect(moved?.settings.sql).toBeUndefined();
     const after = await machineRow(silent.id);
@@ -523,6 +537,72 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
       .from(endpointSqlBackups)
       .where(eq(endpointSqlBackups.databaseRunId, queued.id));
     expect(linked).toHaveLength(1);
+
+    // Its health check: an agent from 0.6.0 signs in with the SQL login over shared memory.
+    const health = await import("./health.js");
+    const task = await tenantTx(appDb, fixture.tenantId, (tx) =>
+      health.planAgentHealthTask(tx, agent, ["db_runner_v1", "db_sqlserver_v1"], new Date()),
+    );
+    const plan = await health.agentFetchHealth(appDb, agent, task?.id as string);
+    const check = plan.checks.find((candidate) => candidate.connectionId === id);
+    expect(check?.intervalSeconds).toBeGreaterThanOrEqual(15 * 60);
+    expect(check?.spec).toMatchObject({
+      engine: "sqlserver",
+      instance: "SQLEXPRESS",
+      authMethod: "password",
+      user: "restow_backup",
+      password: "s3cret-login",
+      purpose: "health",
+    });
+    const reported = await health.agentReportHealth(appDb, agent, task?.id as string, {
+      samples: [
+        {
+          connectionId: id,
+          at: new Date().toISOString(),
+          result: {
+            engine: "sqlserver",
+            port: null,
+            serverVersion: "16.0.4135.4",
+            tls: {
+              offered: null,
+              used: false,
+              fingerprintSha256: null,
+              subject: null,
+              issuer: null,
+              notAfter: null,
+            },
+            login: "ok",
+            error: null,
+            health: {
+              latencyMs: 840,
+              startedAt: null,
+              connectionsUsed: null,
+              connectionsMax: null,
+              systemIdentifier: null,
+              serverUuid: null,
+              serverId: null,
+              datadir: null,
+              databases: null,
+            },
+            durationMs: 840,
+          },
+        },
+      ],
+    });
+    expect(reported.accepted).toBe(1);
+    const [checked] = await fixture.db
+      .select()
+      .from(databaseHealthSamples)
+      .where(eq(databaseHealthSamples.connectionId, id))
+      .orderBy(databaseHealthSamples.at);
+    expect(checked).toBeDefined();
+    const last = (
+      await fixture.db
+        .select()
+        .from(databaseHealthSamples)
+        .where(eq(databaseHealthSamples.connectionId, id))
+    ).at(-1);
+    expect(last).toMatchObject({ okChecks: 1, latencyMs: 840 });
 
     // Restores stay on the machine's page; back to "with the job" there is no way.
     await expect(

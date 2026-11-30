@@ -1312,9 +1312,13 @@ Ergänzt S1 bis S3 um das, was die Bestandsaufnahme des Codes aus 0.5.0 ergeben 
   Laufsperre des Rechners gilt wie für den Job), macht daraus einen sql-Lauf des Rechners wie mit
   dem Job und meldet dem Lauf des Moduls dessen ID (`endpointRunId`); der Server setzt
   `endpoint_sql_backups.database_run_id` für die Sicherungen dieses sql-Laufs. Ein SQL-Login geht
-  nur in den einmaligen Abruf, im Agenten über stdin an `sql.ps1` (`SqlCredential`). Die
-  Healthchecks einer Verbindung mit SQL-Login folgen in einem eigenen Schritt; bis dahin gilt auch
-  für sie die Inventur des Agenten.
+  nur in den einmaligen Abruf, im Agenten über stdin an `sql.ps1` (`SqlCredential`).
+- **Healthchecks** (30.11.2026): Integriert angemeldet schreibt jede SQL-Inventur je Verbindung
+  eine Probe (gut, wenn der Agent die Instanz lesen konnte). Mit SQL-Login nimmt der
+  `db_health`-Auftrag eines Agenten ab 0.6.0 die Verbindung auf (`spec.instance`); der Agent
+  meldet sich mit der Skript-Operation `login` über Shared Memory an und liest Version und Rechte,
+  höchstens alle 15 Minuten. Der Server beurteilt das ohne Adresse, Zertifikat oder
+  Instanz-Identität (`judgeNativeSqlHealth`).
 
 ### Nahtstellen für D3 bis D7
 

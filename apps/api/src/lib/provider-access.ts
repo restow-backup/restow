@@ -730,6 +730,8 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "PATCH /api/v1/databases/connections/:id": configure(),
   "DELETE /api/v1/databases/connections/:id": configure(),
   "POST /api/v1/databases/connections/:id/test": configure(),
+  // SQL Server (D5): take a job's machines' reported instances over as connections.
+  "POST /api/v1/databases/sqlserver/adopt": configure(),
   "GET /api/v1/databases/connections/:id/health": view(),
   "GET /api/v1/databases/:id": view(),
   "GET /api/v1/databases/:id/health": view(),

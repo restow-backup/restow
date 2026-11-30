@@ -158,6 +158,9 @@ func (a *Agent) dbHealth(ctx context.Context, spec api.DBProbeSpec) api.DBProbeR
 	if a.d.DBHealth != nil {
 		return a.d.DBHealth(ctx, spec)
 	}
+	if spec.Instance != nil && spec.Engine != nil && *spec.Engine == "sqlserver" {
+		return a.sqlServerHealth(ctx, spec)
+	}
 	return dbprobe.Health(ctx, spec, dbprobe.Options{Peer: a.d.DBPeer})
 }
 

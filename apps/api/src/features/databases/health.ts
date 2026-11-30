@@ -4,6 +4,8 @@ import {
   DB_HEALTH_SIZES_EVERY_MS,
   DB_HEALTH_TIMEOUT_SECONDS,
   type DbHealthEvent,
+  type DbHealthJudgement,
+  type DbProbeResult,
   type DbProbeSpec,
   dbHealthEvents,
   judgeDbHealth,
@@ -14,6 +16,7 @@ import {
   databaseConnections,
   databaseHealthSamples,
   databases,
+  endpoints,
   endpointTasks,
   recordDatabaseHealthSample,
 } from "@restow/db";
@@ -29,6 +32,7 @@ import {
   isNull,
   lte,
   max,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -79,6 +83,107 @@ export const HEALTH_PROBLEMS = {
  * than {@link DB_HEALTH_AGENT_TASK_SPACING_MS}. Called inside the heartbeat's transaction; never
  * while restore mode is on (no checks with credentials, 10).
  */
+/** The shortest interval of a native SQL Server check (D5): each one starts PowerShell. */
+export const NATIVE_HEALTH_MIN_MINUTES = 15;
+
+const EMPTY_JUDGEMENT: DbHealthJudgement = {
+  ok: false,
+  errorCode: null,
+  errorMessage: null,
+  latencyMs: null,
+  serverVersion: null,
+  startedAt: null,
+  connectionsUsed: null,
+  connectionsMax: null,
+  tlsFingerprint: null,
+  instanceKey: null,
+  sizes: null,
+};
+
+/**
+ * Judge the check of a native SQL Server connection (D5): the agent signed in over shared memory on
+ * its own machine, so there is no address, certificate or instance identity to compare; it is good
+ * when the sign-in worked and the login may read what the backup needs.
+ */
+export function judgeNativeSqlHealth(result: DbProbeResult): DbHealthJudgement {
+  const ok = result.engine === "sqlserver" && result.login === "ok" && !result.error;
+  return {
+    ...EMPTY_JUDGEMENT,
+    ok,
+    errorCode: ok ? null : (result.error?.code ?? "db_probe_failed"),
+    errorMessage: ok ? null : (result.error?.message ?? "The check did not complete."),
+    latencyMs: result.health?.latencyMs ?? result.durationMs,
+    serverVersion: result.serverVersion,
+  };
+}
+
+/**
+ * The SQL inventory of a machine as the check of its native connections that sign in as the agent
+ * (D5): one sample per connection and inventory, good when the agent read the instance.
+ */
+export async function recordInventoryHealthTx(
+  tx: Transaction,
+  agent: { tenantId: string; endpointId: string },
+  instances: readonly {
+    name: string;
+    state: string;
+    version?: string;
+    error?: { code?: string; message?: string } | null;
+  }[],
+  at: Date,
+): Promise<number> {
+  const rows = await tx
+    .select()
+    .from(databaseConnections)
+    .where(
+      and(
+        eq(databaseConnections.tenantId, agent.tenantId),
+        eq(databaseConnections.executorEndpointId, agent.endpointId),
+        eq(databaseConnections.authMethod, "integrated"),
+        eq(databaseConnections.enabled, true),
+      ),
+    );
+  let written = 0;
+  for (const connection of rows) {
+    const instance = instances.find(
+      (candidate) => candidate.name.toLowerCase() === connection.instance?.toLowerCase(),
+    );
+    if (!instance) {
+      continue;
+    }
+    const ok = instance.state === "ok";
+    const code = instance.error?.code ?? null;
+    const judgement: DbHealthJudgement = {
+      ...EMPTY_JUDGEMENT,
+      ok,
+      errorCode: ok
+        ? null
+        : code === "sql_login_missing"
+          ? "db_login_failed"
+          : code === "sql_permission_missing"
+            ? "db_permission_missing"
+            : "db_unreachable",
+      errorMessage: ok
+        ? null
+        : (instance.error?.message ?? "The agent could not read the instance."),
+      serverVersion: instance.version ?? null,
+    };
+    if (
+      await recordDatabaseHealthSample(tx, {
+        tenantId: agent.tenantId,
+        connectionId: connection.id,
+        instanceKey: connection.instanceKey,
+        executorKind: "agent",
+        at,
+        judgement,
+      })
+    ) {
+      written++;
+    }
+  }
+  return written;
+}
+
 export async function planAgentHealthTask(
   tx: Transaction,
   agent: { tenantId: string; endpointId: string },
@@ -239,6 +344,16 @@ export async function agentFetchHealth(
         type: HEALTH_PROBLEMS.used,
       });
     }
+    // SQL Server's native backup (D5): a connection with an SQL login is checked by an agent from
+    // 0.6.0 over shared memory; one that signs in as the agent has the SQL inventory as its check.
+    const [machine] = await tx
+      .select({
+        capabilities: sql<string[] | null>`${endpoints.settings} -> 'agent' -> 'capabilities'`,
+      })
+      .from(endpoints)
+      .where(eq(endpoints.id, agent.endpointId))
+      .limit(1);
+    const nativeChecks = machine?.capabilities?.includes("db_sqlserver_v1") ?? false;
     const connections = await tx
       .select({
         connection: databaseConnections,
@@ -252,14 +367,22 @@ export async function agentFetchHealth(
           eq(databaseConnections.executorKind, "agent"),
           eq(databaseConnections.executorEndpointId, agent.endpointId),
           eq(databaseConnections.enabled, true),
-          // SQL Server's native backup (D5): the agent's SQL inventory is its health check.
-          isNull(databaseConnections.instance),
+          nativeChecks
+            ? or(
+                isNull(databaseConnections.instance),
+                eq(databaseConnections.authMethod, "password"),
+              )
+            : isNull(databaseConnections.instance),
         ),
       )
       .orderBy(asc(databaseConnections.id));
     const checks: AgentHealthCheck[] = [];
     for (const { connection, lastAt, sizesAt } of connections) {
-      const intervalSeconds = connection.healthIntervalMinutes * 60;
+      // A check of a native connection starts PowerShell: not more often than every 15 minutes.
+      const intervalSeconds =
+        (connection.instance !== null
+          ? Math.max(connection.healthIntervalMinutes, NATIVE_HEALTH_MIN_MINUTES)
+          : connection.healthIntervalMinutes) * 60;
       const last = lastAt ? new Date(lastAt).getTime() : null;
       const dueIn = last === null ? 0 : last + intervalSeconds * 1000 - now.getTime();
       const firstAfterSeconds = Math.max(0, Math.ceil(dueIn / 1000));
@@ -283,6 +406,7 @@ export async function agentFetchHealth(
           port: connection.port,
           path: connection.path,
           ...(connection.pathPatterns ? { pathPatterns: connection.pathPatterns } : {}),
+          ...(connection.instance !== null ? { instance: connection.instance } : {}),
           database: connection.loginDatabase,
           authMethod: connection.authMethod === "socket" ? "socket" : "password",
           user: credentials.user,
@@ -455,7 +579,10 @@ export async function agentReportHealth(
             },
           }
         : result;
-      let judgement = judgeDbHealth(cleaned, connection);
+      let judgement =
+        connection.instance !== null
+          ? judgeNativeSqlHealth(cleaned)
+          : judgeDbHealth(cleaned, connection);
       if (
         own !== null &&
         cleaned.engine === "postgresql" &&

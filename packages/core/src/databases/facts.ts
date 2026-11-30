@@ -261,6 +261,11 @@ export const dbProbeSpecSchema = z.object({
   sizes: z.boolean().optional(),
   /** SQLite (D5, S4): `path` is a folder; its files whose names match one of these. */
   pathPatterns: z.array(dbSqlitePatternSchema).min(1).max(10).nullable().optional(),
+  /**
+   * SQL Server's native backup (D5): the instance on the agent's own machine, whose health check
+   * signs in over shared memory with the connection's SQL login.
+   */
+  instance: z.string().min(1).max(128).optional(),
 });
 export type DbProbeSpec = z.infer<typeof dbProbeSpecSchema>;
 

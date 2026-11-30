@@ -26,7 +26,23 @@ const (
 	// OpDropRestoring drops one database only while it is in RESTORING:
 	// the cleanup after a restore under a new name that did not end.
 	OpDropRestoring = "droprestoring"
+	// OpLogin signs in and reads the version and what the login may do:
+	// the health check of a connection with an SQL login (D5).
+	OpLogin = "login"
 )
+
+// LoginResult is what OpLogin returns.
+type LoginResult struct {
+	Version string   `json:"version"`
+	Login   LoginFor `json:"login"`
+}
+
+// LoginFor is the login a check signed in with and what it may do.
+type LoginFor struct {
+	Name              string `json:"name"`
+	Sysadmin          bool   `json:"sysadmin"`
+	CanCreateDatabase bool   `json:"canCreateDatabase"`
+}
 
 // Exit codes of the script.
 const (
