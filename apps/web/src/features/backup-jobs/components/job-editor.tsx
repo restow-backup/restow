@@ -35,7 +35,7 @@ import { BackupDestinationNote } from "@/features/storage";
 import { isRecentSignInRequired } from "@/lib/recent-sign-in";
 import { activeTenantPageTo } from "@/lib/tenant-paths";
 import { cn } from "@/lib/utils";
-
+import { SqlServerJobSection } from "../../databases/components/sqlserver-job-section.js";
 import {
   type BackupJob,
   type JobDefaults,
@@ -1048,21 +1048,33 @@ function EditorForm({
                   title={t("editor.sql.title")}
                   description={t("editor.sql.description")}
                 >
-                  <SqlField
-                    idPrefix={ids("sql-field")}
-                    sql={draft.settings.sql}
-                    onChange={(sql) => editSettings({ sql })}
-                    dailyTime={
-                      draft.endpointSchedule.kind === "daily"
-                        ? draft.endpointSchedule.timeOfDay
-                        : null
+                  <SqlServerJobSection
+                    jobId={job?.id ?? null}
+                    endpointIds={members
+                      .filter((member) => member.kind === "server" || member.kind === "client")
+                      .map((member) => member.targetId)}
+                    admin
+                    legacy={
+                      // Settings of 0.5.x that wait for machines to report their instances (D5).
+                      draft.settings.sql.present && draft.settings.sql.enabled ? (
+                        <SqlField
+                          idPrefix={ids("sql-field")}
+                          sql={draft.settings.sql}
+                          onChange={(sql) => editSettings({ sql })}
+                          dailyTime={
+                            draft.endpointSchedule.kind === "daily"
+                              ? draft.endpointSchedule.timeOfDay
+                              : null
+                          }
+                          problems={{
+                            databases: settingsText("sqlDatabases"),
+                            stagingDir: settingsText("sqlStagingDir"),
+                            verifyTime: settingsText("sqlVerifyTime") ?? at("sql"),
+                            verifyMaxGiB: settingsText("sqlVerifyMaxGiB"),
+                          }}
+                        />
+                      ) : null
                     }
-                    problems={{
-                      databases: settingsText("sqlDatabases"),
-                      stagingDir: settingsText("sqlStagingDir"),
-                      verifyTime: settingsText("sqlVerifyTime") ?? at("sql"),
-                      verifyMaxGiB: settingsText("sqlVerifyMaxGiB"),
-                    }}
                   />
                 </EditorSection>
 

@@ -32,6 +32,7 @@ import { canAccess, useSession } from "@/lib/session";
 import type { DbConnectionDetail } from "./api.js";
 import { problemKey } from "./components/add-connection-dialog.js";
 import { ConnectionHealthCard } from "./components/health.js";
+import { NativeSqlSettings } from "./components/native-sql-settings.js";
 import { ProbeResult, RightsMatrix } from "./components/probe-result.js";
 import {
   type DbFormat,
@@ -98,17 +99,19 @@ export function ConnectionPage({ connectionId }: { connectionId: string }) {
         actions={
           admin ? (
             <>
-              <Button
-                variant="outline"
-                disabled={test.isPending || waiting}
-                onClick={() =>
-                  test.mutate(undefined, { onSuccess: (answer) => setProbeId(answer.id) })
-                }
-                data-action="test-stored"
-              >
-                <PlugZap aria-hidden="true" />
-                {t("connection.test")}
-              </Button>
+              {data.instance ? null : (
+                <Button
+                  variant="outline"
+                  disabled={test.isPending || waiting}
+                  onClick={() =>
+                    test.mutate(undefined, { onSuccess: (answer) => setProbeId(answer.id) })
+                  }
+                  data-action="test-stored"
+                >
+                  <PlugZap aria-hidden="true" />
+                  {t("connection.test")}
+                </Button>
+              )}
               <DeleteConnection connection={data} format={format} />
             </>
           ) : null
@@ -154,7 +157,13 @@ export function ConnectionPage({ connectionId }: { connectionId: string }) {
       ) : null}
       <ConnectionHealthCard connection={data} format={format} />
       <DatabasesCard connection={data} format={format} />
-      {admin ? <Settings connection={data} format={format} /> : null}
+      {admin ? (
+        data.instance ? (
+          <NativeSqlSettings connection={data} format={format} />
+        ) : (
+          <Settings connection={data} format={format} />
+        )
+      ) : null}
     </div>
   );
 }
@@ -187,11 +196,13 @@ function Facts({ connection, format }: { connection: DbConnectionDetail; format:
           <dd data-slot="connection-executor">{executor}</dd>
           <dt className="text-muted-foreground">{t("connection.signIn")}</dt>
           <dd data-slot="connection-credential">
-            {connection.authMethod === "socket"
-              ? t("connection.socket")
-              : connection.credential === "set"
-                ? t("connection.credentialSet")
-                : t("connection.credentialMissing")}
+            {connection.authMethod === "integrated"
+              ? t("connection.integrated")
+              : connection.authMethod === "socket"
+                ? t("connection.socket")
+                : connection.credential === "set"
+                  ? t("connection.credentialSet")
+                  : t("connection.credentialMissing")}
           </dd>
           <dt className="text-muted-foreground">{t("connection.tls")}</dt>
           <dd>
@@ -225,7 +236,11 @@ function Facts({ connection, format }: { connection: DbConnectionDetail; format:
           <dt className="text-muted-foreground">{t("connection.mode")}</dt>
           <dd>{t(`modes.${connection.mode}`)}</dd>
           <dt className="text-muted-foreground">{t("connection.schedule")}</dt>
-          <dd>{t("intervals.minutes", { count: connection.schedule.intervalMinutes })}</dd>
+          <dd>
+            {connection.schedule.kind === "job"
+              ? t("native.withJob")
+              : t("intervals.minutes", { count: connection.schedule.intervalMinutes ?? 60 })}
+          </dd>
           <dt className="text-muted-foreground">{t("connection.lastCheck")}</dt>
           <dd>
             {connection.lastCheck ? (
@@ -380,7 +395,9 @@ function Settings({ connection, format }: { connection: DbConnectionDetail; form
   const { t } = format;
   const update = useUpdateConnection(connection.id);
   const [name, setName] = React.useState(connection.name);
-  const [intervalMinutes, setIntervalMinutes] = React.useState(connection.schedule.intervalMinutes);
+  const [intervalMinutes, setIntervalMinutes] = React.useState(
+    connection.schedule.intervalMinutes ?? 60,
+  );
   const [healthMinutes, setHealthMinutes] = React.useState(connection.health.intervalMinutes);
   const [enabled, setEnabled] = React.useState(connection.enabled);
   const [user, setUser] = React.useState("");

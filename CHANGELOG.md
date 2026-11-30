@@ -196,6 +196,17 @@ private repository.
   (known by their `family_guid`, without tempdb) with their newest backup and the backups of the
   machine's repository; restore, check and the restore script stay on the machine's page, where
   the database page leads.
+  - The settings of such a connection (which databases, the staging folder of the machine, the
+    weekly check, on or off) are changed on its page in the module; the address, the agent, the
+    sign-in and the schedule stay as they are. The staging folder is one per machine and applies
+    to all of its instances.
+  - The backup job's dialog shows, instead of the SQL Server switch, the job machines' SQL Server
+    connections and "Take over reported instances" (`POST /databases/sqlserver/adopt`), which
+    makes a connection for every instance a machine of the job reported and that has none yet.
+    A job with SQL settings of 0.5.x still shows them while a machine reported no instance.
+  - A machine's page has the tab "Databases" (while the module is on, or when the machine
+    reports SQL Server) with every connection its agent runs; the native restore and check of
+    SQL Server stay there below the list. The URL stays `?tab=sql`.
 
 - Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
   tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,

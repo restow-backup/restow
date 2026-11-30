@@ -35,7 +35,10 @@ import {
 } from "@/features/storage";
 import { ObjectSuspicionBadge, RetentionHoldNotice } from "@/features/suspicion";
 import { ApiError, errorMessageKey } from "@/lib/api";
+import { isModuleShown } from "@/lib/modules";
+import { useSession } from "@/lib/session";
 
+import { MachineConnections } from "../databases/components/machine-connections.js";
 import type { EndpointDetail } from "./api.js";
 import { AttentionArea } from "./components/attention-area.js";
 import { BackupDeletionNotice } from "./components/backup-deletion-notice.js";
@@ -277,6 +280,7 @@ export function EndpointDetailPage({
 }) {
   const { t } = useTranslation("endpoints");
   const query = useEndpoint(endpointId);
+  const session = useSession();
   const [openRun, setOpenRun] = React.useState<string | null>(null);
 
   const back = (
@@ -335,11 +339,13 @@ export function EndpointDetailPage({
     );
   }
   const hostLine = endpointHostLine(detail);
-  // SQL Server (preview): only for a Windows machine that reports it; another tab in the URL of
-  // a machine without it opens the overview.
+  // The tab "Databases" (URL `?tab=sql`): the module's connections this machine's agent runs,
+  // while the module is on, and the native SQL Server backup of a Windows machine that reports
+  // it. A machine without either opens the overview.
   const sqlTab = showsSqlTab(detail);
-  const tabs = ENDPOINT_TABS.filter((item) => item !== "sql" || sqlTab);
-  const shownTab = tab === "sql" && !sqlTab ? "overview" : tab;
+  const databasesTab = sqlTab || isModuleShown(["databases"], session.modules);
+  const tabs = ENDPOINT_TABS.filter((item) => item !== "sql" || databasesTab);
+  const shownTab = tab === "sql" && !databasesTab ? "overview" : tab;
   return (
     <div className="space-y-5">
       <PageHeader
@@ -437,10 +443,11 @@ export function EndpointDetailPage({
           <MachineNewDataChart endpointId={detail.id} />
           <SnapshotsTab detail={detail} onShowOverview={() => onTabChange("overview")} />
         </TabsContent>
-        {sqlTab ? (
-          <TabsContent value="sql" className="pt-2">
+        {databasesTab ? (
+          <TabsContent value="sql" className="space-y-4 pt-2">
             {/* The machine page is the administrators' (route-pages.tsx, ENDPOINT_ROLES). */}
-            <SqlTab detail={detail} canAct />
+            <MachineConnections endpointId={detail.id} admin />
+            {sqlTab ? <SqlTab detail={detail} canAct /> : null}
           </TabsContent>
         ) : null}
         <TabsContent value="settings" className="pt-2">

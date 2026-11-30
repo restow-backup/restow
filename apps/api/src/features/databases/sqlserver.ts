@@ -43,7 +43,7 @@ export async function convertJobSqlTx(
   tx: Transaction,
   tenantId: string,
   job: Pick<BackupJob, "id" | "name" | "settings">,
-  options: { now: Date; actor: string },
+  options: { now: Date; actor: string; keepJob?: boolean },
 ): Promise<SqlJobConversion> {
   const settings = job.settings ?? {};
   const members = await tx
@@ -86,12 +86,12 @@ export async function convertJobSqlTx(
   const touched = new Set<string>();
   for (const member of members) {
     const machine = member.endpointId ? byId.get(member.endpointId) : undefined;
-    if (!machine || machine.os !== "windows" || machine.status !== "active") {
+    if (machine?.os !== "windows" || machine.status !== "active") {
       continue;
     }
-    const effective = (member.overrides?.sql !== undefined ? member.overrides.sql : settings.sql) as
-      | SqlSettings
-      | undefined;
+    // "Take over the instances" (keepJob) uses the given settings for every machine.
+    const own = member.overrides?.sql !== undefined && !options.keepJob;
+    const effective = (own ? member.overrides?.sql : settings.sql) as SqlSettings | undefined;
     if (!effective?.enabled) {
       continue;
     }
@@ -110,31 +110,8 @@ export async function convertJobSqlTx(
       for (let n = 2; taken.has(name.toLowerCase()); n++) {
         name = `${sqlServerConnectionName(machine.hostname, draft.instance)} (${n})`;
       }
-      // The job's settings are the newest word on this instance: an existing connection "with
-      // the job" takes them; one with a schedule of its own keeps what it has.
-      const [existing] = await tx
-        .select({ id: databaseConnections.id, schedule: databaseConnections.schedule })
-        .from(databaseConnections)
-        .where(
-          and(
-            eq(databaseConnections.executorEndpointId, machine.id),
-            sql`lower(${databaseConnections.instance}) = lower(${draft.instance})`,
-          ),
-        )
-        .limit(1);
-      if (existing) {
-        if (existing.schedule.kind === "job") {
-          await tx
-            .update(databaseConnections)
-            .set({
-              selection: draft.selection,
-              sqlOptions: draft.sqlOptions,
-              updatedAt: options.now,
-            })
-            .where(eq(databaseConnections.id, existing.id));
-        }
-        continue;
-      }
+      // A connection the machine has for this instance keeps its settings: they are edited in
+      // the module from now on.
       const [row] = await tx
         .insert(databaseConnections)
         .values({
@@ -181,7 +158,7 @@ export async function convertJobSqlTx(
   for (const endpointId of touched) {
     await syncSqlServerDatabasesTx(tx, endpointId, options.now);
   }
-  if (!done) {
+  if (!done || options.keepJob) {
     return { created, done, settings };
   }
   const { sql: _moved, ...rest } = settings;
@@ -428,4 +405,57 @@ export async function syncSqlServerDatabasesTx(
         and(eq(databaseConnections.id, connection.id), isNull(databaseConnections.instanceKey)),
       );
   }
+}
+
+/** The staging folder is the machine's: every native connection of it takes the same one. */
+export async function shareStagingDirTx(
+  tx: Transaction,
+  endpointId: string,
+  stagingDir: string | null,
+  now: Date,
+): Promise<void> {
+  const rows = await tx
+    .select({ id: databaseConnections.id, sqlOptions: databaseConnections.sqlOptions })
+    .from(databaseConnections)
+    .where(
+      and(
+        eq(databaseConnections.executorEndpointId, endpointId),
+        isNotNull(databaseConnections.instance),
+      ),
+    );
+  for (const row of rows) {
+    const next = { ...(row.sqlOptions ?? {}) };
+    if (stagingDir === null) {
+      delete next.stagingDir;
+    } else {
+      next.stagingDir = stagingDir;
+    }
+    await tx
+      .update(databaseConnections)
+      .set({ sqlOptions: Object.keys(next).length > 0 ? next : null, updatedAt: now })
+      .where(eq(databaseConnections.id, row.id));
+  }
+}
+
+/**
+ * "Take over the instances" of a job's machines (D5): a connection "with the job" for every
+ * instance a Windows member reported and has none for yet, with all its databases and the weekly
+ * check of 0.5.0 (Sunday 03:00). The job itself keeps no SQL settings.
+ */
+export async function adoptJobInstancesTx(
+  tx: Transaction,
+  tenantId: string,
+  job: Pick<BackupJob, "id" | "name" | "schedule" | "settings">,
+  options: { now: Date; actor: { userId: string | null; label: string; ip: string | null } },
+): Promise<number> {
+  const { defaultSqlSettings } = await import("@restow/core");
+  const result = await convertJobSqlTx(
+    tx,
+    tenantId,
+    { ...job, settings: { ...job.settings, sql: { ...defaultSqlSettings(), enabled: true } } },
+    { now: options.now, actor: options.actor.label, keepJob: true },
+  );
+  const { syncEndpointConfigs } = await import("../backup-jobs/endpoint-sync.js");
+  await syncEndpointConfigs(tx, tenantId, job, { actor: options.actor, now: options.now });
+  return result.created;
 }

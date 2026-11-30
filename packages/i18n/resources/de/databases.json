@@ -175,6 +175,7 @@
     "executor": "Ausführer",
     "signIn": "Anmeldung",
     "socket": "Über den lokalen Socket, ohne Kennwort",
+    "integrated": "Angemeldet als NT SERVICE\\RestowAgent (kein gespeichertes Kennwort)",
     "credentialSet": "Benutzer und Kennwort sind verschlüsselt gespeichert",
     "credentialMissing": "Keine Zugangsdaten gespeichert",
     "tls": "TLS-Zertifikat",
@@ -416,5 +417,50 @@
     "nativeTitle": "Native SQL-Server-Sicherung",
     "nativeDescription": "Diese Datenbank sichert der Agent des Rechners mit seinem Sicherungsjob, als Vollsicherung (COPY_ONLY) im Repository des Rechners. Wiederherstellen, Prüfen und das Restore-Skript stehen auf der Seite des Rechners.",
     "nativeOpen": "Zum Rechner"
+  },
+  "native": {
+    "title": "Native SQL-Server-Sicherung",
+    "description": "Diese Instanz sichert der Agent ihres Rechners mit dem Sicherungsjob des Rechners, angemeldet als NT SERVICE\\RestowAgent, als Vollsicherung (COPY_ONLY) ins Repository des Rechners. Diese Einstellungen haben den Abschnitt SQL Server im Job abgelöst.",
+    "databases": "Datenbanken",
+    "allBut": "Alle außer den markierten",
+    "only": "Nur die markierten",
+    "excludeOne": "{name} auslassen",
+    "staging": "Staging-Ordner",
+    "stagingHint": "Ein lokaler Ordner wie E:\\SqlStaging; leer: der Ordner des Agenten. Gilt für alle SQL-Server-Verbindungen dieses Rechners.",
+    "verify": "Wöchentliche Prüfung (CHECKDB)",
+    "weekday": "Wochentag",
+    "time": "Uhrzeit",
+    "maxGiB": "Vollständig bis (GiB)",
+    "maxGiBHint": "Darüber prüft CHECKDB nur die physische Struktur.",
+    "withJob": "Mit dem Sicherungsjob des Rechners",
+    "weekdays": {
+      "1": "Montag",
+      "2": "Dienstag",
+      "3": "Mittwoch",
+      "4": "Donnerstag",
+      "5": "Freitag",
+      "6": "Samstag",
+      "7": "Sonntag"
+    }
+  },
+  "jobSql": {
+    "description": "Die native Sicherung der SQL-Server-Datenbanken ist ins Modul Datenbanken umgezogen: je Rechner und Instanz eine Verbindung, die mit diesem Job sichert. Datenbanken, Staging-Ordner und die wöchentliche Prüfung stellen Sie dort ein.",
+    "none": "Für die Rechner dieses Jobs gibt es noch keine SQL-Server-Verbindung.",
+    "ownSchedule": "Eigener Zeitplan",
+    "off": "ausgeschaltet",
+    "adopt": "Gemeldete Instanzen übernehmen",
+    "adopted": "{count, plural, =0 {Keine neue Instanz} one {# Instanz übernommen} other {# Instanzen übernommen}}",
+    "adoptFailed": "Die Instanzen konnten nicht übernommen werden.",
+    "open": "Zum Modul Datenbanken",
+    "afterSave": "Instanzen lassen sich übernehmen, sobald der Job gespeichert ist.",
+    "legacyTitle": "Einstellungen aus 0.5.x",
+    "legacyDescription": "Einige Rechner dieses Jobs haben noch keine Instanz gemeldet. Bis sie es tun, sichern sie mit diesen Einstellungen; danach werden daraus Verbindungen im Modul."
+  },
+  "machine": {
+    "title": "Datenbanken auf diesem Rechner",
+    "description": "Verbindungen des Moduls „Datenbanken“, die der Agent dieses Rechners ausführt. Einstellungen ändern Sie auf der Seite der Verbindung.",
+    "add": "Verbindung hinzufügen",
+    "none": "Dieser Rechner führt noch keine Datenbankverbindung aus.",
+    "databases": "{count, plural, one {# Datenbank} other {# Datenbanken}}"
   }
 }

@@ -34,7 +34,7 @@ import {
   recordInstanceDatabasesTx,
   tenants,
 } from "@restow/db";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db as appDb, providerDb } from "../../db.js";
 import { audit } from "../../lib/audit.js";

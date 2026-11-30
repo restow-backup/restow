@@ -440,7 +440,7 @@
       "overview": "Overview",
       "snapshots": "Snapshots",
       "settings": "Settings",
-      "sql": "SQL Server"
+      "sql": "Databases"
     },
     "recoveryBanner": "This machine is being restored on bare metal: {phase}.",
     "recoveryBannerLink": "Follow the recovery"

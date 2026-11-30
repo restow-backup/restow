@@ -1,9 +1,13 @@
 import { Readable } from "node:stream";
+import { backupJobs } from "@restow/db";
+import { and, eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db.js";
 import { clientIp } from "../../lib/request.js";
+import { withTenantTx } from "../../lib/tenant-context.js";
 import { requireTenant, type TenantEnv } from "../../middleware/session.js";
+import { ProblemError } from "../../problem.js";
 import { parseJsonBody, parseOrProblem } from "../../schemas.js";
 import { connectionHealth, databaseSizeHistory, healthRangeSchema } from "./health.js";
 import {
@@ -40,6 +44,7 @@ import {
   testStoredConnection,
   updateConnection,
 } from "./service.js";
+import { adoptJobInstancesTx } from "./sqlserver.js";
 
 /**
  * /api/v1/databases: the module "Databases" (docs/DATABASES.md 9), stage D1. Creating, changing,
@@ -52,6 +57,8 @@ import {
  *   GET    /connections                          the connections
  *   POST   /connections                          save a connection from a finished test
  *   POST   /connections/test                     test settings without saving them
+ *   POST   /sqlserver/adopt                      a job's machines' SQL Server instances become
+ *                                                connections "with the job" (D5)
  *   GET    /connections/test/:probeId            the state of a test (an agent's runs a while)
  *   GET    /connections/:id                      one connection with its databases
  *   PATCH  /connections/:id                      change it; confirm a new certificate or instance
@@ -111,6 +118,32 @@ databasesRoutes.get("/connections", reader, async (c) =>
 databasesRoutes.post("/connections", admin, async (c) => {
   const input = await parseJsonBody(c.req, createConnectionSchema);
   return c.json(await createConnection(db, c.get("tenantId"), input, contextOf(c)), 201);
+});
+
+const adoptSchema = z.object({ jobId: z.string().uuid() }).strict();
+
+databasesRoutes.post("/sqlserver/adopt", admin, async (c) => {
+  const { jobId } = await parseJsonBody(c.req, adoptSchema);
+  const tenantId = c.get("tenantId");
+  const ctx = contextOf(c);
+  const created = await withTenantTx(db, tenantId, async (tx) => {
+    const [job] = await tx
+      .select({
+        id: backupJobs.id,
+        name: backupJobs.name,
+        schedule: backupJobs.schedule,
+        settings: backupJobs.settings,
+        kind: backupJobs.kind,
+      })
+      .from(backupJobs)
+      .where(and(eq(backupJobs.tenantId, tenantId), eq(backupJobs.id, jobId)))
+      .limit(1);
+    if (job?.kind !== "endpoint") {
+      throw new ProblemError(404, "Backup job not found");
+    }
+    return adoptJobInstancesTx(tx, tenantId, job, { now: ctx.now ?? new Date(), actor: ctx.actor });
+  });
+  return c.json({ created });
 });
 
 databasesRoutes.post("/connections/test", admin, async (c) => {

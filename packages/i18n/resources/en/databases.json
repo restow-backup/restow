@@ -175,6 +175,7 @@
     "executor": "Executor",
     "signIn": "Sign-in",
     "socket": "Over the local socket, without a password",
+    "integrated": "Signed in as NT SERVICE\\RestowAgent (no stored password)",
     "credentialSet": "User and password are stored encrypted",
     "credentialMissing": "No credentials stored",
     "tls": "TLS certificate",
@@ -416,5 +417,50 @@
     "nativeTitle": "SQL Server's native backup",
     "nativeDescription": "The machine's agent backs this database up with the machine's backup job, as a copy-only full in the machine's repository. Restore, check and the restore script are on the machine's page.",
     "nativeOpen": "Open the machine"
+  },
+  "native": {
+    "title": "SQL Server's native backup",
+    "description": "The agent of the instance's machine backs it up with the machine's backup job, signed in as NT SERVICE\\RestowAgent, as a copy-only full into the machine's repository. These settings took the place of the SQL Server section of the job.",
+    "databases": "Databases",
+    "allBut": "All but the ticked ones",
+    "only": "Only the ticked ones",
+    "excludeOne": "Leave out {name}",
+    "staging": "Staging folder",
+    "stagingHint": "A local folder such as E:\\SqlStaging; empty: the agent's own. It applies to all SQL Server connections of this machine.",
+    "verify": "Weekly check (CHECKDB)",
+    "weekday": "Weekday",
+    "time": "Time",
+    "maxGiB": "In full up to (GiB)",
+    "maxGiBHint": "Above it CHECKDB checks the physical structure only.",
+    "withJob": "With the machine's backup job",
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    }
+  },
+  "jobSql": {
+    "description": "The native backup of the SQL Server databases moved into the module Databases: one connection per machine and instance, backing up with this job. Databases, staging folder and the weekly check are set there.",
+    "none": "The machines of this job have no SQL Server connection yet.",
+    "ownSchedule": "Own schedule",
+    "off": "off",
+    "adopt": "Take over the reported instances",
+    "adopted": "{count, plural, =0 {No new instance} one {# instance taken over} other {# instances taken over}}",
+    "adoptFailed": "The instances could not be taken over.",
+    "open": "Open the module Databases",
+    "afterSave": "Instances can be taken over once the job is saved.",
+    "legacyTitle": "Settings from 0.5.x",
+    "legacyDescription": "Some machines of this job have not reported an instance yet. Until they do they back up with these settings; then they become connections in the module."
+  },
+  "machine": {
+    "title": "Databases on this machine",
+    "description": "Connections of the module “Databases” that this machine's agent runs. Change their settings on the connection's page.",
+    "add": "Add connection",
+    "none": "This machine runs no database connection yet.",
+    "databases": "{count, plural, one {# database} other {# databases}}"
   }
 }

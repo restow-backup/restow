@@ -96,6 +96,33 @@ export const updateConnectionSchema = z
       .optional(),
     enabled: z.boolean().optional(),
     /**
+     * SQL Server's native backup (D5): the staging folder (one per machine: it applies to all its
+     * SQL Server connections; null: the agent's own) and the weekly check (CHECKDB).
+     */
+    sqlOptions: z
+      .object({
+        stagingDir: z
+          .string()
+          .trim()
+          .max(240)
+          // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are refused.
+          .regex(/^[A-Za-z]:\\[^\u0000-\u001f]*$/, "a local folder such as E:\\SqlStaging")
+          .nullable()
+          .optional(),
+        verify: z
+          .object({
+            enabled: z.boolean(),
+            weekday: z.number().int().min(1).max(7),
+            time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+            maxGiB: z.number().int().min(1).max(100_000),
+            physicalOnly: z.boolean(),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
+    /**
      * Accept what a test of this connection found: its new TLS certificate or its new instance
      * (3.2, 3.3). Audited; the history of the old instance stays separate.
      */

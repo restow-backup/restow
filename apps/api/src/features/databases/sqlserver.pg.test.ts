@@ -315,6 +315,61 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
     expect((await machineRow(reported.id))?.config.sql?.instances).toEqual(["MSSQLSERVER"]);
   });
 
+  it("edits a native connection in the module and hands the machine the result [DB-010]", async () => {
+    const box = await machine(["MSSQLSERVER", "SQLEXPRESS"]);
+    const servers = await job([box.id], {});
+    // A job without SQL settings: its machines' instances are taken over on request.
+    const created = await tenantTx(appDb, fixture.tenantId, (tx) =>
+      sqlserver.adoptJobInstancesTx(tx, fixture.tenantId, servers, { now: new Date(), actor }),
+    );
+    expect(created).toBe(2);
+    const [main, express] = await connectionsOf(box.id);
+    expect(main?.selection).toEqual({ mode: "all", names: [], exclude: [] });
+    expect(main?.sqlOptions?.verify).toMatchObject({ enabled: true, weekday: 7, time: "03:00" });
+    expect((await machineRow(box.id))?.config.sql?.instances).toEqual([
+      "MSSQLSERVER",
+      "SQLEXPRESS",
+    ]);
+    // Taking over again creates nothing more.
+    expect(
+      await tenantTx(appDb, fixture.tenantId, (tx) =>
+        sqlserver.adoptJobInstancesTx(tx, fixture.tenantId, servers, { now: new Date(), actor }),
+      ),
+    ).toBe(0);
+
+    // A list of databases on one instance, a staging folder for the machine.
+    await service.updateConnection(
+      appDb,
+      fixture.tenantId,
+      express?.id as string,
+      {
+        selection: { mode: "selected", names: ["ERP"], exclude: [] },
+        sqlOptions: { stagingDir: "F:\\Staging" },
+      },
+      { actor, isProviderAdmin: false },
+    );
+    const after = await connectionsOf(box.id);
+    expect(after.map((row) => row.sqlOptions?.stagingDir)).toEqual(["F:\\Staging", "F:\\Staging"]);
+    const sql = (await machineRow(box.id))?.config.sql;
+    expect(sql?.stagingDir).toBe("F:\\Staging");
+    // Beside "all" on MSSQLSERVER the list turns into exceptions of what the machine has.
+    expect(sql?.databases).toBe("all");
+    expect(sql?.exclude).toEqual([{ instance: "SQLEXPRESS", name: "Scratch" }]);
+    // Executor, sign-in, schedule and mode stay what the native backup needs.
+    for (const input of [
+      { schedule: { intervalMinutes: 60 } },
+      { user: "sa", password: "x" },
+      { mode: "pitr" as const },
+    ]) {
+      await expect(
+        service.updateConnection(appDb, fixture.tenantId, express?.id as string, input, {
+          actor,
+          isProviderAdmin: false,
+        }),
+      ).rejects.toMatchObject({ status: 422 });
+    }
+  });
+
   it("moves the rest once at the api's start, per machine override too [DB-010]", async () => {
     const one = await machine(["SQLEXPRESS"]);
     const own = { ...SQL, databases: [{ name: "ERP" }], exclude: [] };

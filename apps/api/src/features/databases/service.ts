@@ -562,6 +562,8 @@ export interface DatabaseConnectionDto {
   privateNetworkApproval: { by: string; at: string; addresses?: string[] } | null;
   mode: DatabaseConnection["mode"];
   schedule: DatabaseConnection["schedule"];
+  /** SQL Server's native backup (D5): staging folder and weekly check; null otherwise. */
+  sqlOptions: DatabaseConnection["sqlOptions"];
   selection: DatabaseSelection;
   identityKnown: boolean;
   serverVersion: string | null;
@@ -679,6 +681,7 @@ function connectionDto(
     privateNetworkApproval: connection.privateNetworkApproval ?? null,
     mode: connection.mode,
     schedule: connection.schedule,
+    sqlOptions: connection.sqlOptions ?? null,
     selection: connection.selection,
     identityKnown: connection.instanceKey !== null,
     serverVersion: connection.serverVersion,
@@ -1931,7 +1934,17 @@ export async function updateConnection(
   const now = nowOf(ctx);
   const before = await withTenantTx(db, tenantId, (tx) => loadConnection(tx, tenantId, id));
   const executor = input.executor;
-  if (before.instance !== null && (executor || input.user != null || input.password != null)) {
+  if (before.instance === null && input.sqlOptions !== undefined) {
+    throw invalid("sqlOptions", "Options of SQL Server's native backup only.", P.executor);
+  }
+  if (
+    before.instance !== null &&
+    (executor ||
+      input.user != null ||
+      input.password != null ||
+      input.schedule !== undefined ||
+      input.mode !== undefined)
+  ) {
     // The native backup runs on its own machine, signed in as its agent until the SQL login (D5).
     throw invalid(
       "executor",
@@ -2029,6 +2042,22 @@ export async function updateConnection(
       if (input.mode !== undefined && input.mode !== before.mode) {
         changes.mode = input.mode;
         changed.push("mode");
+      }
+      if (input.sqlOptions !== undefined) {
+        const { stagingDir, verify } = input.sqlOptions;
+        const next = { ...(before.sqlOptions ?? {}) };
+        if (stagingDir !== undefined) {
+          if (stagingDir === null) {
+            delete next.stagingDir;
+          } else {
+            next.stagingDir = stagingDir;
+          }
+        }
+        if (verify !== undefined) {
+          next.verify = verify;
+        }
+        changes.sqlOptions = Object.keys(next).length > 0 ? next : null;
+        changed.push("sqlOptions");
       }
       if (input.enabled !== undefined && input.enabled !== before.enabled) {
         changes.enabled = input.enabled;
@@ -2158,6 +2187,18 @@ export async function updateConnection(
         });
       if (changed.length > 0) {
         await event(A.connectionUpdated, { changed, executor: after.executorKind });
+      }
+      if (after.instance !== null && after.executorEndpointId && changed.length > 0) {
+        // SQL Server's native backup (D5): the staging folder is the machine's, for all its
+        // connections; the machine's config.sql is made again from them.
+        const { resyncSqlMachineTx, shareStagingDirTx } = await import("./sqlserver.js");
+        if (input.sqlOptions?.stagingDir !== undefined) {
+          await shareStagingDirTx(tx, after.executorEndpointId, input.sqlOptions.stagingDir, now);
+        }
+        await resyncSqlMachineTx(tx, tenantId, after.executorEndpointId, {
+          now,
+          actor: ctx.actor,
+        });
       }
       if (credentialsChanged) {
         await event(A.credentialsChanged, {

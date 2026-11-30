@@ -102,6 +102,55 @@ describe("a database connection", () => {
     expect(patched).toEqual({ confirm: { probeId: "probe-2", tls: true, instance: false } });
   });
 
+  it("edits SQL Server's native backup without a test, a credential or an interval (D5)", async () => {
+    let patched: Record<string, unknown> | null = null;
+    const native = {
+      ...connectionFixture({
+        engine: "sqlserver",
+        instance: "SQLEXPRESS",
+        authMethod: "integrated",
+        credential: "none",
+        state: "ok",
+        notices: [],
+        lastCheck: null,
+        schedule: { kind: "job", jobId: "job-1" },
+        selection: { mode: "all", names: [], exclude: [] },
+        sqlOptions: { stagingDir: "E:\\SqlStaging" },
+      }),
+      databases: [
+        databaseFixture({ name: "ERP" }),
+        databaseFixture({ id: "db-2", name: "Scratch" }),
+      ],
+    };
+    rendered = await render(<ConnectionPage connectionId="conn-1" />, {
+      routes: {
+        "GET /databases/connections/conn-1": () => json(native),
+        "PATCH /databases/connections/conn-1": (request) => {
+          patched = request.body as Record<string, unknown>;
+          return json(native);
+        },
+      },
+    });
+    const card = slot("native-sql-settings") as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(slot("connection-settings")).toBeNull();
+    expect(document.querySelector('[data-action="test-stored"]')).toBeNull();
+    expect(text()).toContain("With the machine's backup job");
+    expect(slot("connection-credential")?.textContent).toContain("NT SERVICE\\RestowAgent");
+    const scratch = card.querySelector('[id="native-db-Scratch"]') as HTMLElement;
+    await click(scratch);
+    await flush(1);
+    await click(card.querySelector('[data-action="save-native"]') as HTMLElement);
+    await flush(3);
+    expect(patched).toMatchObject({
+      selection: { mode: "all", names: [], exclude: ["Scratch"] },
+      sqlOptions: {
+        stagingDir: "E:\\SqlStaging",
+        verify: { enabled: true, weekday: 7, time: "03:00" },
+      },
+    });
+  });
+
   it("lets a restore operator read without testing, changing or deleting", async () => {
     rendered = await render(<ConnectionPage connectionId="conn-1" />, {
       routes: { "GET /databases/connections/conn-1": () => json(detail()) },

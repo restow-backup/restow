@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api";
 export type DbEngine = "postgresql" | "mysql" | "mariadb" | "sqlserver" | "sqlite";
 export type DbMode = "backup" | "pitr" | "warm_copy";
 export type DbExecutorKind = "agent" | "server";
-export type DbAuthMethod = "password" | "socket";
+export type DbAuthMethod = "password" | "socket" | "integrated";
 export type DbRating = "red" | "overdue" | "unverified" | "not_protected" | "green";
 export type DbCapability = "backup" | "verifyOnInstance" | "pitr";
 export type DbCapabilityState = "granted" | "missing" | "partial" | "unknown" | "not_applicable";
@@ -62,10 +62,24 @@ export interface DbSelection {
   exclude: string[];
 }
 
+/** Every N minutes, or (SQL Server's native backup, D5) with the machine's backup job. */
 export interface DbSchedule {
-  kind: "interval";
-  intervalMinutes: number;
-  timeZone: string;
+  kind: "interval" | "job";
+  intervalMinutes?: number;
+  timeZone?: string;
+  jobId?: string;
+}
+
+/** SQL Server's native backup (D5): the machine's staging folder and the weekly check. */
+export interface DbSqlOptions {
+  stagingDir?: string;
+  verify?: {
+    enabled: boolean;
+    weekday: number;
+    time: string;
+    maxGiB: number;
+    physicalOnly: boolean;
+  };
 }
 
 export interface DbConnectionCheck {
@@ -170,6 +184,7 @@ export interface DbConnection {
   privateNetworkApproval: { by: string; at: string } | null;
   mode: DbMode;
   schedule: DbSchedule;
+  sqlOptions?: DbSqlOptions | null;
   selection: DbSelection;
   identityKnown: boolean;
   serverVersion: string | null;
@@ -267,6 +282,8 @@ export interface UpdateConnectionInput {
   /** Health checks every N minutes, 1 to 60 (8). */
   healthIntervalMinutes?: number;
   confirm?: { probeId: string; tls: boolean; instance: boolean };
+  /** SQL Server's native backup (D5); a staging folder of null goes back to the agent's own. */
+  sqlOptions?: { stagingDir?: string | null; verify?: NonNullable<DbSqlOptions["verify"]> };
 }
 
 const BASE = "/databases";
@@ -428,3 +445,10 @@ export function splitAddressCredentials(address: string): {
     password: colon >= 0 ? decode(credentials.slice(colon + 1)) : null,
   };
 }
+
+/** "Take over the instances" of a job's machines (D5): connections "with the job". */
+export const adoptSqlInstances = (jobId: string) =>
+  apiFetch<{ created: number }>(`${BASE}/sqlserver/adopt`, {
+    method: "POST",
+    body: { jobId },
+  });

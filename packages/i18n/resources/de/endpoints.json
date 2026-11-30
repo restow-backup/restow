@@ -440,7 +440,7 @@
       "overview": "Übersicht",
       "snapshots": "Sicherungsstände",
       "settings": "Einstellungen",
-      "sql": "SQL Server"
+      "sql": "Datenbanken"
     },
     "recoveryBanner": "Dieser Rechner wird gerade als Ganzes wiederhergestellt: {phase}.",
     "recoveryBannerLink": "Wiederherstellung verfolgen"
