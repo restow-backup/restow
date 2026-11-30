@@ -60,7 +60,7 @@ that is no calendar day (`2027-02-30`) or a timestamp, or a contradiction betwee
   images carry (the commit date of the release tag, `RESTOW_RELEASED_AT`, also published
   as the `released:` line of the release notes). `series` is informational for such a key;
   issue `"1"` for keys sold in the 1.x series.
-- A key sold from 1.0 on carries `updates_until` five years after the purchase. A later
+- A key sold from 1.0 on carries `updates_until` five years after its delivery. A later
   renewal is a **new key of the same edition** whose `updates_until` continues from the previous
   one (chained, not counted from the renewal). Installing it replaces the active key, which
   stays in the installation's history.

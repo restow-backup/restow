@@ -287,7 +287,7 @@ private repository.
 ### Changed
 
 - Licences sold from 1.0 on include five years of updates (`updates_until` five years after
-  the purchase) instead of twelve months; the yearly update package is not offered for now
+  the key was delivered) instead of twelve months; the yearly update package is not offered for now
   (docs/LICENSING.md). Nothing changes for keys already issued.
 
 - "Retention paused" on a machine, file share, guest or mailbox now says why: the restore points

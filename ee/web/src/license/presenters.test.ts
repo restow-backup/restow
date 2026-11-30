@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api";
 
-import { formatDay, licenseErrorMessage, updatesLine, updatesNotice } from "./presenters";
+import {
+  formatDay,
+  licenseErrorMessage,
+  licenseTermsUrl,
+  updatesLine,
+  updatesNotice,
+} from "./presenters";
 import type { InstalledKey } from "./types";
 
 function key(until: string | null): InstalledKey {
@@ -99,5 +105,16 @@ describe("licenseErrorMessage: update terms", () => {
 
   it("formats a day without shifting it", () => {
     expect(formatDay("2028-02-29", "en")).toBe("Feb 29, 2028");
+  });
+});
+
+describe("licenseTermsUrl", () => {
+  it("links the terms a key is issued under: 4.0 with an update period, else the pre-sale terms", () => {
+    const sold = { updates: { until: "2031-11-30" } };
+    const presale = { updates: { until: null } };
+    expect(licenseTermsUrl("de", sold)).toBe("https://restowbackup.com/de/lizenzbedingungen/4-0/");
+    expect(licenseTermsUrl("en", sold)).toBe("https://restowbackup.com/en/license-terms/4-0/");
+    expect(licenseTermsUrl("en", presale)).toBe("https://restowbackup.com/en/license-terms/");
+    expect(licenseTermsUrl("de", null)).toBe("https://restowbackup.com/de/lizenzbedingungen/");
   });
 });

@@ -23,7 +23,7 @@ format, the contract with the licence server, in
 | Key | Covers |
 | --- | --- |
 | **Beta licence**: every key bought before 1.0 (and every key installed before 0.4.5) | Every release of the 1.x series and every 0.x release, permanently. |
-| **Key bought from 1.0 on**: five years of updates | Every release **made** up to the last day of its update period (`updates_until`, five years after the purchase, the end of that day in UTC), whatever its version. |
+| **Key bought from 1.0 on**: five years of updates | Every release **made** up to the last day of its update period (`updates_until`, five years after the key was delivered, the end of that day in UTC), whatever its version. |
 | **Renewal** (later; not offered yet) | A new key of the same edition whose update period continues from the previous one. |
 
 "Made" means the release date the release's images carry: the commit date of its release

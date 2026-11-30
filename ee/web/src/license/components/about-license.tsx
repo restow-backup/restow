@@ -189,7 +189,7 @@ function LicenseDetails({ state, closed }: { state: LicenseState; closed: boolea
             <dt className="text-muted-foreground">{t("about.terms")}</dt>
             <dd>
               <a
-                href={licenseTermsUrl(language)}
+                href={licenseTermsUrl(language, key)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2 hover:no-underline"
