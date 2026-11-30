@@ -229,6 +229,9 @@ private repository.
 
 ### Changed
 
+- "Retention paused" on a machine, file share, guest or mailbox now says why: the restore points
+  that hold it (newest first, up to three, the rest counted), each with its findings (which signal
+  fired, with its numbers and examples) and "Show the reasons" for its details.
 - The integration API contract moves from 1.10.0 to 1.11.0; every change is additive (new
   endpoints and the scope `billing:write`).
 - `webhook_deliveries` holds the provider's deliveries too: `tenant_id` and `webhook_id` may be
