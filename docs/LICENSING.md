@@ -33,6 +33,14 @@ release notes publish the same date in a `released:` line next to the image dige
 is how the update check knows it before installing anything. A build without a release date
 (a local or development build, an image built from source) counts as covered.
 
+Every release is judged by the date it carries, never by its version. This leaves room
+for maintenance releases of an older version line (for example security fixes only, or a
+long-term line) in the same repository and on the same key format: such a release can
+carry the release date of the version it fixes, so every key that covers that version
+covers the fix too. Every installation from 0.4.5 on already decides this way. Whether
+and for how long an older line gets such releases is not promised here; SECURITY.md
+says which versions receive security fixes.
+
 When the update period has ended, the installed version keeps working with every module.
 So does every version released up to the end of the period: you can still install those.
 Versions released later cannot run the Business or Service Provider modules with this key.
