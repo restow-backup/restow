@@ -686,6 +686,7 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Tests: packages/core/src/storage/write-once.test.ts, apps/worker/src/pve/maintenance.pg.test.ts, packages/core/src/endpoints/restic-rest.test.ts
 - Belegt gegen: Simulator (Verzeichnis, das Überschreiben und Löschen wie eine WORM-Freigabe ablehnt, Job test in ci.yml; keine echte WORM-Freigabe eines NAS)
 - Stand: belegt
+- Hinweis: Bis 0.5.4 brach jede Sicherung, die länger als 22,5 Minuten lief, auf einem solchen Repository ab (restic erneuert seine Sperre durch Löschen der alten Sperrdatei; gefunden auf einer Synology-Freigabe mit WriteOnce). Seit 0.5.5 wird das abgelehnte Entfernen einer Sperrdatei als erledigt beantwortet. Ein Lauf über 22,5 Minuten gegen eine echte WORM-Freigabe steht noch aus.
 
 ### RETAIN-011
 - Aussage: Solange ein Objekt einen verdächtigen Sicherungsstand hat, den niemand aufgelöst hat, löscht die Aufbewahrung keinen Sicherungsstand dieses Objekts. Die Sperre endet nur durch einen Administrator, nie durch einen späteren sauberen Sicherungsstand.
@@ -697,8 +698,8 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Hinweis: Die Erkennung ist laut docs/RANSOMWARE.md nur mit nachgestellten Angriffen geprüft, nicht gegen echte Schadsoftware.
 
 ### RETAIN-012
-- Aussage: Ein verdächtiger Sicherungsstand löst `backup.suspicious` einmal je Episode aus. Eine Aufbewahrungssperre, die nach 14 Tagen noch offen ist, wird mit `backup.suspicious_hold` erneut gemeldet.
-- Fundstelle: docs/RANSOMWARE.md (Abschnitte „Results, episodes and alerts“ und „Retention hold“, „It never goes on silently“)
+- Aussage: Ein verdächtiger Sicherungsstand löst `backup.suspicious` einmal je Episode aus. Eine Aufbewahrungssperre, die nach 14 Tagen noch offen ist, wird mit `backup.suspicious_hold` erneut gemeldet. Seit 0.5.4 löst ein Sicherungsstand, bei dem nur die Menge der Änderungen auffällt (ohne inhaltliches Anzeichen), die Warnung `backup.unusual_change` aus und hält die Aufbewahrung nicht an.
+- Fundstelle: docs/RANSOMWARE.md (Abschnitte „Results, episodes and alerts“, „Unusual amounts of change“ und „Retention hold“, „It never goes on silently“)
 - Öffentliche Seite: nicht abgeglichen
 - Tests: apps/worker/src/suspicion/scan.pg.test.ts
 - Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml)

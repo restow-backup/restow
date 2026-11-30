@@ -1,6 +1,6 @@
 {
-  "id": "f83d1dfa-72fa-44dd-b59d-a8067948ec4d",
-  "prevId": "104dab8c-b5ff-4d4f-ad74-7c4d3a83d31a",
+  "id": "104dab8c-b5ff-4d4f-ad74-7c4d3a83d31a",
+  "prevId": "63045f85-3e3d-4ddb-80e1-544fcedaac56",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5935,13 +5935,6 @@
         },
         "objects": {
           "name": "objects",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "engine_options": {
-          "name": "engine_options",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
@@ -21749,6 +21742,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "reclassified_at": {
+          "name": "reclassified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -21892,7 +21891,7 @@
         },
         "restore_point_suspicions_verdict_ck": {
           "name": "restore_point_suspicions_verdict_ck",
-          "value": "\"restore_point_suspicions\".\"verdict\" IN ('none', 'suspicious')"
+          "value": "\"restore_point_suspicions\".\"verdict\" IN ('none', 'unusual', 'suspicious')"
         },
         "restore_point_suspicions_note_ck": {
           "name": "restore_point_suspicions_note_ck",
