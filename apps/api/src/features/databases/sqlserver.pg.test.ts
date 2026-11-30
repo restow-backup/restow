@@ -14,7 +14,9 @@ import {
   backupJobMembers,
   backupJobs,
   databaseConnections,
+  databases,
   type EndpointConfig,
+  endpointSqlBackups,
   endpointSqlDatabases,
   endpoints,
   endpointTasks,
@@ -83,6 +85,7 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
   let sync: typeof import("../backup-jobs/endpoint-sync.js")["syncEndpointConfigs"];
   let sqlserver: typeof import("./sqlserver.js");
   let service: typeof import("./service.js");
+  let runs: typeof import("./runs.js");
   const actor = { label: "admin@contoso.example", userId: null, ip: "192.0.2.1" };
 
   beforeAll(async () => {
@@ -92,6 +95,7 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
     ({ syncEndpointConfigs: sync } = await import("../backup-jobs/endpoint-sync.js"));
     sqlserver = await import("./sqlserver.js");
     service = await import("./service.js");
+    runs = await import("./runs.js");
     const { agentRoutes } = await import("../endpoints/agent-routes.js");
     const { errorHandler } = await import("../../problem.js");
     app = new Hono();
@@ -242,6 +246,60 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
       .from(endpointTasks)
       .where(and(eq(endpointTasks.endpointId, silent.id), eq(endpointTasks.kind, "update_config")));
     expect(tasks.length).toBeGreaterThan(0);
+
+    // The module lists the inventory's databases and the machine's backups of them (step 2).
+    const listed = await fixture.db
+      .select()
+      .from(databases)
+      .where(eq(databases.connectionId, rows[0]?.id as string))
+      .orderBy(databases.name);
+    expect(listed.map((row) => row.name)).toEqual(["ERP", "Scratch"]);
+    const [erp] = await fixture.db
+      .select()
+      .from(endpointSqlDatabases)
+      .where(
+        and(
+          eq(endpointSqlDatabases.endpointId, reported.id),
+          eq(endpointSqlDatabases.instance, "MSSQLSERVER"),
+          eq(endpointSqlDatabases.database, "ERP"),
+        ),
+      );
+    expect(listed[0]?.identity).toBe(erp?.familyGuid);
+    const finished = new Date(Date.now() - 3600_000);
+    await fixture.db.insert(endpointSqlBackups).values({
+      tenantId: fixture.tenantId,
+      endpointId: reported.id,
+      databaseId: erp?.id as string,
+      kind: "full",
+      copyOnly: true,
+      resticSnapshotId: "a".repeat(64),
+      pathInSnapshot: "/sql/MSSQLSERVER/ERP.bak",
+      sha256: "b".repeat(64),
+      firstLsn: "1000",
+      lastLsn: "2000",
+      databaseGuid: erp?.databaseGuid as string,
+      familyGuid: erp?.familyGuid as string,
+      backupStart: new Date(finished.getTime() - 60_000),
+      backupFinish: finished,
+      bytes: 4096,
+    });
+    const detail = await service.getDatabase(appDb, fixture.tenantId, listed[0]?.id as string);
+    expect(detail.lastBackupAt).toBe(finished.toISOString());
+    const backups = await runs.listBackups(appDb, fixture.tenantId, listed[0]?.id as string);
+    expect(backups.backups).toMatchObject([
+      {
+        fileName: "/sql/MSSQLSERVER/ERP.bak",
+        bytes: 4096,
+        native: { endpointId: reported.id, sqlDatabaseId: erp?.id, kind: "full", copyOnly: true },
+      },
+    ]);
+    // Its runs are the machine's: the module starts none.
+    await expect(
+      runs.requestBackup(appDb, fixture.tenantId, listed[0]?.id as string, {
+        actor,
+        isProviderAdmin: false,
+      }),
+    ).rejects.toMatchObject({ status: 422, type: runs.RUN_PROBLEMS.native });
 
     // A second sync changes nothing more.
     await tenantTx(appDb, fixture.tenantId, (tx) =>

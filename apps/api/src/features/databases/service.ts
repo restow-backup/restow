@@ -40,6 +40,7 @@ import {
   databaseRuns,
   databases,
   type Endpoint,
+  endpointSqlBackups,
   endpoints,
   endpointTasks,
   type ProtectedDatabase,
@@ -536,6 +537,8 @@ export interface DatabaseConnectionDto {
   path: string | null;
   /** SQLite (D5, S4): the patterns of a folder's files; null for one file. */
   pathPatterns: string[] | null;
+  /** SQL Server's native backup on its machine (D5): the instance; null otherwise. */
+  instance: string | null;
   executor: {
     kind: "agent" | "server";
     endpointId: string | null;
@@ -654,6 +657,7 @@ function connectionDto(
     port: connection.port,
     path: connection.path,
     pathPatterns: connection.pathPatterns ?? null,
+    instance: connection.instance ?? null,
     executor: {
       kind: connection.executorKind,
       endpointId: connection.executorEndpointId,
@@ -732,11 +736,32 @@ async function lastBackupsOf(tx: Transaction, ids: readonly string[]): Promise<M
     .from(databaseBackups)
     .where(and(inArray(databaseBackups.databaseId, [...ids]), eq(databaseBackups.status, "active")))
     .groupBy(databaseBackups.databaseId);
-  return new Map(
+  const found = new Map(
     rows
       .filter((row) => row.id && row.at)
       .map((row) => [row.id as string, new Date(row.at as Date)]),
   );
+  // SQL Server's native backup (D5): the newest active full of the machine's repository.
+  const native = await tx
+    .select({ id: databases.id, at: max(endpointSqlBackups.backupFinish) })
+    .from(databases)
+    .innerJoin(databaseConnections, eq(databaseConnections.id, databases.connectionId))
+    .innerJoin(
+      endpointSqlBackups,
+      and(
+        eq(endpointSqlBackups.endpointId, databaseConnections.executorEndpointId),
+        sql`${endpointSqlBackups.familyGuid}::text = ${databases.identity}`,
+        eq(endpointSqlBackups.status, "active"),
+      ),
+    )
+    .where(and(inArray(databases.id, [...ids]), isNotNull(databaseConnections.instance)))
+    .groupBy(databases.id);
+  for (const row of native) {
+    if (row.at) {
+      found.set(row.id, new Date(row.at as Date));
+    }
+  }
+  return found;
 }
 
 function databaseDto(

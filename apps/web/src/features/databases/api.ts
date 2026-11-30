@@ -147,6 +147,8 @@ export interface DbConnection {
   path: string | null;
   /** SQLite (D5): the patterns of a folder's files; null for one file. */
   pathPatterns: string[] | null;
+  /** SQL Server's native backup on its machine (D5): the instance; null otherwise. */
+  instance: string | null;
   executor: {
     kind: DbExecutorKind;
     endpointId: string | null;
@@ -328,6 +330,8 @@ export interface DbBackup {
   serverVersion: string | null;
   startedAt: string;
   finishedAt: string;
+  /** SQL Server's native backup (D5): a backup in the machine's repository. */
+  native?: { endpointId: string; sqlDatabaseId: string; kind: string; copyOnly: boolean };
 }
 
 /** A backup or restore run (D3, 4.3). */

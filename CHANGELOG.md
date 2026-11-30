@@ -192,7 +192,10 @@ private repository.
   (`NT SERVICE\RestowAgent`, as before); the machine's configuration, which agents 0.5.x read
   too, is made from these connections. The backups stay in the machine's repository, with their
   checks, restores and retention as in 0.5.x. Deleting such a connection in the module stops the
-  native backup of that instance.
+  native backup of that instance. The module lists the databases of the machine's SQL inventory
+  (known by their `family_guid`, without tempdb) with their newest backup and the backups of the
+  machine's repository; restore, check and the restore script stay on the machine's page, where
+  the database page leads.
 
 - Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
   tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,

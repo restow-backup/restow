@@ -185,6 +185,59 @@ describe("the backups of a database [DB-008]", () => {
     expect(buttonByText(document, "Download")).not.toBeNull();
   });
 
+  it("shows SQL Server's native backups and leads to the machine for its actions (D5)", async () => {
+    const base = routes([]);
+    rendered = await render(<DatabasePage databaseId="db-1" />, {
+      routes: {
+        ...base,
+        "GET /databases/db-1": () =>
+          json({
+            ...databaseFixture({
+              id: "db-1",
+              name: "ERP",
+              engine: "sqlserver",
+              lastBackupAt: backup.finishedAt,
+            }),
+            connection: connectionFixture({
+              engine: "sqlserver",
+              instance: "SQLEXPRESS",
+              executor: {
+                kind: "agent",
+                endpointId: "ep-1",
+                hostname: "SRV-01",
+                online: true,
+                lastSeenAt: null,
+              },
+            }),
+          }),
+        "GET /databases/db-1/backups": () =>
+          json({
+            backups: [
+              {
+                ...backup,
+                fileName: "/sql/SQLEXPRESS/ERP.bak",
+                native: {
+                  endpointId: "ep-1",
+                  sqlDatabaseId: "sql-1",
+                  kind: "full",
+                  copyOnly: true,
+                },
+              },
+            ],
+          }),
+      },
+    });
+    const hint = slot("database-native-sqlserver") as HTMLElement;
+    expect(hint).not.toBeNull();
+    expect(hint.querySelector("a")?.getAttribute("href")).toContain("/inventory/ep-1");
+    const card = slot("database-backups") as ParentNode;
+    expect(card.textContent).toContain("80 kB");
+    expect(card.textContent).not.toContain("connection's repository");
+    expect(buttonByText(document, "Back up now")).toBeNull();
+    expect(buttonByText(card, "Restore")).toBeNull();
+    expect(buttonByText(card, "Download")).toBeNull();
+  });
+
   it("offers backups of MySQL and MariaDB, with their names of 64 characters", async () => {
     const base = routes([]);
     rendered = await render(<DatabasePage databaseId="db-1" />, {

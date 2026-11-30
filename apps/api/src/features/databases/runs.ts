@@ -28,12 +28,13 @@ import {
   databaseConnections,
   databaseRuns,
   databases,
+  endpointSqlBackups,
   endpoints,
   insertDatabaseRunTx,
   recordInstanceDatabasesTx,
   tenants,
 } from "@restow/db";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db as appDb, providerDb } from "../../db.js";
 import { audit } from "../../lib/audit.js";
@@ -61,6 +62,8 @@ export const RUN_PROBLEMS = {
   target: "urn:restow:problem:database-restore-target",
   /** PostgreSQL and MySQL by an agent on Windows come later (E7). */
   platform: "urn:restow:problem:database-platform-unsupported",
+  /** SQL Server's native backup: its runs are the machine's (D5). */
+  native: "urn:restow:problem:database-native-sqlserver",
 } as const;
 
 export const DB_RUN_AUDIT = {
@@ -141,6 +144,53 @@ function notFound(what: string): ProblemError {
 // DTOs
 // ---------------------------------------------------------------------------
 
+/**
+ * SQL Server's native backups of a database (D5): the copy-only fulls in the machine's repository
+ * (`endpoint_sql_backups`), as the module lists backups. Restore, check and the restore script use
+ * the machine's routes (`/api/v1/endpoints/:id/sql/*`), named in `native`.
+ */
+async function nativeBackupsOf(
+  tx: DbExecutor,
+  connection: DatabaseConnection,
+  database: { identity: string | null; name: string },
+): Promise<DatabaseBackupDto[]> {
+  if (!connection.executorEndpointId || !database.identity) {
+    return [];
+  }
+  const rows = await tx
+    .select()
+    .from(endpointSqlBackups)
+    .where(
+      and(
+        eq(endpointSqlBackups.endpointId, connection.executorEndpointId),
+        sql`${endpointSqlBackups.familyGuid}::text = ${database.identity}`,
+        eq(endpointSqlBackups.status, "active"),
+      ),
+    )
+    .orderBy(desc(endpointSqlBackups.backupFinish))
+    .limit(500);
+  return rows.map((row) => ({
+    id: row.id,
+    kind: "database",
+    databaseName: database.name,
+    snapshotId: row.resticSnapshotId,
+    fileName: row.pathInSnapshot,
+    sha256: row.sha256,
+    bytes: row.bytes,
+    objects: {},
+    toolVersion: null,
+    serverVersion: null,
+    startedAt: row.backupStart.toISOString(),
+    finishedAt: row.backupFinish.toISOString(),
+    native: {
+      endpointId: row.endpointId,
+      sqlDatabaseId: row.databaseId,
+      kind: row.kind,
+      copyOnly: row.copyOnly,
+    },
+  }));
+}
+
 export interface DatabaseBackupDto {
   id: string;
   kind: "database" | "globals";
@@ -154,6 +204,8 @@ export interface DatabaseBackupDto {
   serverVersion: string | null;
   startedAt: string;
   finishedAt: string;
+  /** SQL Server's native backup (D5): where its actions are. */
+  native?: { endpointId: string; sqlDatabaseId: string; kind: string; copyOnly: boolean };
 }
 
 function backupDto(row: DatabaseBackup): DatabaseBackupDto {
@@ -244,6 +296,21 @@ async function assertPlatformRuns(tx: DbExecutor, connection: DatabaseConnection
   }
 }
 
+/**
+ * SQL Server's native backup runs with the machine's job, and its restores, checks and scripts are
+ * the machine's (`/api/v1/endpoints/:id/sql/*`) until its own schedule comes (D5).
+ */
+function assertNotNative(connection: DatabaseConnection): void {
+  if (connection.instance !== null) {
+    throw new ProblemError(422, "SQL Server's native backup", {
+      type: RUN_PROBLEMS.native,
+      detail:
+        "SQL Server's native backup runs with the machine's backup job; restore and check it on the machine's page.",
+      extensions: { endpointId: connection.executorEndpointId },
+    });
+  }
+}
+
 function runActive(): ProblemError {
   return new ProblemError(409, "A run of this connection is active", {
     type: RUN_PROBLEMS.active,
@@ -262,6 +329,7 @@ export async function requestBackup(
   const now = ctx.now ?? new Date();
   return withTenantTx(db, tenantId, async (tx) => {
     const { connection } = await databaseAndConnection(tx, tenantId, databaseId);
+    assertNotNative(connection);
     if (!RUN_ENGINES.has(connection.engine)) {
       throw new ProblemError(422, "Not backed up yet", {
         detail: "Backups of this engine come with a later stage.",
@@ -299,7 +367,10 @@ export async function listBackups(
   databaseId: string,
 ): Promise<{ backups: DatabaseBackupDto[] }> {
   return withTenantTx(db, tenantId, async (tx) => {
-    await databaseAndConnection(tx, tenantId, databaseId);
+    const { database, connection } = await databaseAndConnection(tx, tenantId, databaseId);
+    if (connection.instance !== null) {
+      return { backups: await nativeBackupsOf(tx, connection, database) };
+    }
     const rows = await tx
       .select()
       .from(databaseBackups)
@@ -353,6 +424,7 @@ export async function requestRestore(
   const now = ctx.now ?? new Date();
   return withTenantTx(db, tenantId, async (tx) => {
     const { database, connection } = await databaseAndConnection(tx, tenantId, databaseId);
+    assertNotNative(connection);
     const [backup] = await tx
       .select()
       .from(databaseBackups)
@@ -459,6 +531,7 @@ export async function requestRestore(
  */
 async function backupOf(tx: DbExecutor, tenantId: string, databaseId: string, backupId: string) {
   const { database, connection } = await databaseAndConnection(tx, tenantId, databaseId);
+  assertNotNative(connection);
   const [backup] = await tx
     .select()
     .from(databaseBackups)

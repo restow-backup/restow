@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Download, FileText, History, KeyRound, Play, RotateCcw } from "lucide-react";
 import * as React from "react";
 
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { endpointDetailTo } from "../../endpoints/paths.js";
 import { downloadFile } from "../../stats/download.js";
 import {
   backupDownloadPath,
@@ -40,6 +42,7 @@ import {
   useRequestBackup,
   useRequestRestore,
 } from "../hooks.js";
+import { linkTo } from "../paths.js";
 import { problemKey } from "./add-connection-dialog.js";
 
 /** The engines with backups and restores (D3 PostgreSQL, D4 MySQL and MariaDB, D5 SQLite). */
@@ -82,6 +85,7 @@ export function DatabaseBackupsCard({
   admin,
   format,
   platformUnsupported = false,
+  nativeEndpointId = null,
 }: {
   databaseId: string;
   databaseName: string;
@@ -91,6 +95,11 @@ export function DatabaseBackupsCard({
   format: DbFormat;
   /** The executor cannot back up this engine yet (an agent on Windows, E7). */
   platformUnsupported?: boolean;
+  /**
+   * SQL Server's native backup (D5): the machine whose job backs it up; its restores and checks
+   * are on that machine's page.
+   */
+  nativeEndpointId?: string | null;
 }) {
   const { t } = format;
   const backups = useDatabaseBackups(databaseId);
@@ -98,7 +107,8 @@ export function DatabaseBackupsCard({
   const backup = useRequestBackup(databaseId);
   const [restoring, setRestoring] = React.useState<DbBackup | null>(null);
   const [downloadError, setDownloadError] = React.useState<unknown>(null);
-  const supported = BACKUP_ENGINES.has(engine) && !platformUnsupported;
+  const native = nativeEndpointId !== null;
+  const supported = BACKUP_ENGINES.has(engine) && !platformUnsupported && !native;
   const mysql = engine === "mysql" || engine === "mariadb";
   const globalsFile = mysql ? "users.sql" : "globals.sql";
   const download = async (row: DbBackup, kind: "dump" | "guide" | "globals") => {
@@ -132,7 +142,7 @@ export function DatabaseBackupsCard({
       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
         <div className="space-y-1.5">
           <CardTitle>{t("backups.title")}</CardTitle>
-          <CardDescription>{t("backups.description")}</CardDescription>
+          {native ? null : <CardDescription>{t("backups.description")}</CardDescription>}
         </div>
         {admin && supported ? (
           <Button size="sm" onClick={() => backup.mutate()} disabled={backup.isPending}>
@@ -145,6 +155,21 @@ export function DatabaseBackupsCard({
         {platformUnsupported ? (
           <Alert data-slot="database-platform-unsupported">
             <AlertTitle>{t("backups.platformUnsupported")}</AlertTitle>
+          </Alert>
+        ) : null}
+        {nativeEndpointId ? (
+          <Alert data-slot="database-native-sqlserver">
+            <AlertTitle>{t("backups.nativeTitle")}</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>{t("backups.nativeDescription")}</p>
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  {...linkTo({ to: endpointDetailTo(nativeEndpointId), search: { tab: "sql" } })}
+                >
+                  {t("backups.nativeOpen")}
+                </Link>
+              </Button>
+            </AlertDescription>
           </Alert>
         ) : null}
         {backup.isSuccess ? (
@@ -182,15 +207,29 @@ export function DatabaseBackupsCard({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <StatusBadge tone="neutral">{t("backups.unverified")}</StatusBadge>
-                  <Button size="sm" variant="outline" onClick={() => void download(row, "dump")}>
-                    <Download aria-hidden="true" />
-                    {t("backups.download")}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => void download(row, "guide")}>
-                    <FileText aria-hidden="true" />
-                    {t("backups.guide")}
-                  </Button>
+                  {row.native ? null : (
+                    <StatusBadge tone="neutral">{t("backups.unverified")}</StatusBadge>
+                  )}
+                  {row.native ? null : (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void download(row, "dump")}
+                      >
+                        <Download aria-hidden="true" />
+                        {t("backups.download")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void download(row, "guide")}
+                      >
+                        <FileText aria-hidden="true" />
+                        {t("backups.guide")}
+                      </Button>
+                    </>
+                  )}
                   {admin && supported ? (
                     <Button size="sm" variant="outline" onClick={() => setRestoring(row)}>
                       <RotateCcw aria-hidden="true" />

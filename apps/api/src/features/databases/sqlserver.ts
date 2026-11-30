@@ -20,6 +20,7 @@ import {
   backupJobMembers,
   backupJobs,
   databaseConnections,
+  databases,
   endpointSqlDatabases,
   endpoints,
 } from "@restow/db";
@@ -82,6 +83,7 @@ export async function convertJobSqlTx(
   );
   let created = 0;
   let done = true;
+  const touched = new Set<string>();
   for (const member of members) {
     const machine = member.endpointId ? byId.get(member.endpointId) : undefined;
     if (!machine || machine.os !== "windows" || machine.status !== "active") {
@@ -160,6 +162,7 @@ export async function convertJobSqlTx(
       }
       taken.add(name.toLowerCase());
       created++;
+      touched.add(machine.id);
       await audit(tx, {
         tenantId,
         actor: options.actor,
@@ -174,6 +177,9 @@ export async function convertJobSqlTx(
         },
       });
     }
+  }
+  for (const endpointId of touched) {
+    await syncSqlServerDatabasesTx(tx, endpointId, options.now);
   }
   if (!done) {
     return { created, done, settings };
@@ -346,4 +352,80 @@ export async function resyncSqlMachineTx(
     actor: options.actor,
     now: options.now,
   });
+}
+
+/** The instance key of a native connection (3.3): the machine and the instance. */
+export function sqlServerInstanceKey(endpointId: string, instance: string): string {
+  return `sqlserver:${endpointId}:${instance.toLowerCase()}`;
+}
+
+/**
+ * The databases of a machine's native connections as databases of the module (3.3): one per
+ * database of the machine's SQL inventory (`endpoint_sql_databases`), known by its `family_guid`,
+ * so a database dropped and created again under the same name is another one. tempdb never.
+ */
+export async function syncSqlServerDatabasesTx(
+  tx: Transaction,
+  endpointId: string,
+  now: Date,
+): Promise<void> {
+  const { recordInstanceDatabasesTx } = await import("@restow/db");
+  const connections = await tx
+    .select({
+      id: databaseConnections.id,
+      tenantId: databaseConnections.tenantId,
+      instance: databaseConnections.instance,
+    })
+    .from(databaseConnections)
+    .where(
+      and(
+        eq(databaseConnections.executorEndpointId, endpointId),
+        isNotNull(databaseConnections.instance),
+      ),
+    );
+  if (connections.length === 0) {
+    return;
+  }
+  const rows = await tx
+    .select({
+      instance: endpointSqlDatabases.instance,
+      name: endpointSqlDatabases.database,
+      familyGuid: endpointSqlDatabases.familyGuid,
+      facts: endpointSqlDatabases.facts,
+    })
+    .from(endpointSqlDatabases)
+    .where(
+      and(eq(endpointSqlDatabases.endpointId, endpointId), isNull(endpointSqlDatabases.droppedAt)),
+    );
+  for (const connection of connections) {
+    const instance = connection.instance as string;
+    const key = sqlServerInstanceKey(endpointId, instance);
+    const found = rows.filter(
+      (row) =>
+        row.instance.toLowerCase() === instance.toLowerCase() &&
+        row.name.toLowerCase() !== "tempdb",
+    );
+    const ids = await recordInstanceDatabasesTx(
+      tx,
+      connection,
+      key,
+      found.map((row) => ({ name: row.name, oid: row.familyGuid })),
+      now,
+    );
+    for (const row of found) {
+      const id = ids.get(row.name);
+      if (id && typeof row.facts.sizeBytes === "number") {
+        await tx
+          .update(databases)
+          .set({ sizeBytes: row.facts.sizeBytes })
+          .where(eq(databases.id, id));
+      }
+    }
+    await tx
+      .update(databaseConnections)
+      .set({ instanceKey: key })
+      .where(
+        and(eq(databaseConnections.id, connection.id), isNull(databaseConnections.instanceKey)),
+      );
+  }
 }

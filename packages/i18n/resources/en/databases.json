@@ -412,6 +412,9 @@
     "globalsTitle": "Roles and global objects",
     "globalsDescription": "The instance's roles, with their password hashes where the user could read them. Administrators only; every download is logged.",
     "globalsDownload": "Download {file}",
-    "platformUnsupported": "Backups and restores by an agent on Windows come with a later version. Choose an agent on Linux or macOS, or the {appName} server, as the executor."
+    "platformUnsupported": "Backups and restores by an agent on Windows come with a later version. Choose an agent on Linux or macOS, or the {appName} server, as the executor.",
+    "nativeTitle": "SQL Server's native backup",
+    "nativeDescription": "The machine's agent backs this database up with the machine's backup job, as a copy-only full in the machine's repository. Restore, check and the restore script are on the machine's page.",
+    "nativeOpen": "Open the machine"
   }
 }

@@ -412,6 +412,9 @@
     "globalsTitle": "Rollen und globale Objekte",
     "globalsDescription": "Die Rollen der Instanz, mit ihren Kennwort-Hashes, soweit der Benutzer sie lesen durfte. Nur für Administratoren; jeder Download wird protokolliert.",
     "globalsDownload": "{file} herunterladen",
-    "platformUnsupported": "Sicherung und Wiederherstellung durch einen Agenten unter Windows kommen mit einer späteren Version. Wählen Sie einen Agenten unter Linux oder macOS oder den {appName}-Server als Ausführer."
+    "platformUnsupported": "Sicherung und Wiederherstellung durch einen Agenten unter Windows kommen mit einer späteren Version. Wählen Sie einen Agenten unter Linux oder macOS oder den {appName}-Server als Ausführer.",
+    "nativeTitle": "Native SQL-Server-Sicherung",
+    "nativeDescription": "Diese Datenbank sichert der Agent des Rechners mit seinem Sicherungsjob, als Vollsicherung (COPY_ONLY) im Repository des Rechners. Wiederherstellen, Prüfen und das Restore-Skript stehen auf der Seite des Rechners.",
+    "nativeOpen": "Zum Rechner"
   }
 }

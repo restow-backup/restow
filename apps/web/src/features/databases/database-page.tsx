@@ -95,6 +95,7 @@ export function DatabasePage({ databaseId }: { databaseId: string }) {
         admin={admin}
         format={format}
         platformUnsupported={data.connection.notices.includes("db_platform_unsupported")}
+        nativeEndpointId={data.connection.instance ? data.connection.executor.endpointId : null}
       />
       <DatabaseSizeCard databaseId={data.id} format={format} />
     </div>
