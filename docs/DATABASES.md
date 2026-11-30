@@ -1263,6 +1263,50 @@ Reiter "Datenbanken" mit den Verbindungen, deren Ausführer dieser Agent ist.
 - **Agent unter Windows:** übersetzt und gegen die Abnahme des Servers geprüft, aber nicht auf einem
   Windows-Rechner getestet.
 
+### D5 SQL Server (Umsetzungsplan, November 2026)
+
+Ergänzt S1 bis S3 um das, was die Bestandsaufnahme des Codes aus 0.5.0 ergeben hat:
+
+- **Ablage** (Lucas Flores, 30.11.2026): Auch Läufe mit eigenem Zeitplan schreiben wie die Läufe
+  "mit dem Job" ins Repository des Rechners und in `endpoint_sql_databases`/`endpoint_sql_backups`.
+  Prüfung (CHECKDB, `sql_verify`), Restore (`sql_restore`), Kette und Aufbewahrung (`sql:<instanz>`)
+  bleiben für beide Zeitpläne dieselben; `endpoint_sql_backups` bekommt dafür eine Spalte für den
+  Datenbanklauf neben `run_id`.
+- **Verbindung je Rechner und Instanz:** Engine `sqlserver`, Ausführer der Agent des Rechners,
+  neue Spalte `instance` (`MSSQLSERVER` für die Standardinstanz), Adresse der Hostname des
+  Rechners. Anmeldung `integrated` (neu, `NT SERVICE\RestowAgent` wie in 0.5.0) oder `password`
+  (SQL-Login im Geheimnisspeicher). Die Einstellungen der nativen Sicherung (Auswahl, Ausnahmen,
+  Staging-Ordner, Prüfzeitfenster) ziehen aus `settings.sql` des Jobs in die Verbindung; der
+  Staging-Ordner gilt je Rechner für alle seine SQL-Server-Verbindungen.
+- **Zeitplan "mit dem Job":** `schedule.kind = "job"` mit der Job-ID. `endpoints.config.sql`, die
+  Konfiguration, die der Agent liest, bildet der Server aus diesen Verbindungen des Rechners statt
+  aus dem Job; so sichern Agenten 0.5.x unverändert weiter. Ein SQL-Login gilt nur für Läufe mit
+  eigenem Zeitplan: Zugangsdaten gehen nie in die Konfiguration, nur in den einmaligen Abruf eines
+  Laufs. Eine Verbindung "mit dem Job" meldet sich darum immer integriert an.
+- **Migration:** je Job (und Mitglied mit eigener Einstellung) mit eingeschalteter nativer
+  Sicherung, je Windows-Rechner und je Instanz aus dessen Inventur (`endpoints.settings.sqlInstances`,
+  gefiltert nach der Instanzauswahl des Jobs) eine Verbindung; `settings.sql` verlässt Job und
+  Mitglied. Ein Rechner ohne Inventur behält seine `config.sql`; seine Verbindungen entstehen mit
+  der ersten Inventur, die eine Instanz meldet.
+- **Eigener Zeitplan:** Aufgabe `db_backup`, geplant wie die anderen Engines. Die Fähigkeit
+  `sql_native_v1` gibt es seit 0.5.0; ein Agent ab 0.6.0 meldet zusätzlich `db_sqlserver_v1`, und
+  nur dann bietet der Dialog den eigenen Zeitplan an. Umstellen von "mit dem Job" auf einen eigenen
+  Zeitplan geht, zurück nicht (S2).
+- **Healthchecks:** Für eine Verbindung mit SQL-Login prüft der Agent Anmeldung, Version und
+  Rechte über dieselbe Verbindung wie die Sicherung (Shared Memory auf dem Rechner); integriert
+  angemeldet gilt die Inventur des Agenten als Healthcheck. PRELOGIN über TCP bleibt für
+  Verbindungen anderer Ausführer.
+- **Oberfläche:** Die Modulseite liest SQL-Server-Datenbanken und -Sicherungen aus
+  `endpoint_sql_*`; Restore, Prüfung und Restore-Skript nutzen die bestehenden Routen
+  `/api/v1/endpoints/:id/sql/*`. Der Job-Dialog zeigt statt des Schalters die Verbindungen mit
+  Verweis ins Modul. Die Rechnerseite bekommt den Reiter "Datenbanken" (alle Verbindungen, deren
+  Ausführer dieser Agent ist) an Stelle des Reiters "SQL Server".
+- **Preis** (S3): Die Position `databases` kommt mit D6 (Abschnitt 13); SQL-Server-Datenbanken
+  zählen dann mit.
+- **Reihenfolge:** (1) Datenmodell, Migration, `config.sql` aus den Verbindungen, Verbindungen aus
+  der Inventur; (2) Modulseite und DTOs; (3) Job-Dialog und Reiter "Datenbanken"; (4) SQL-Login
+  und Healthchecks; (5) eigener Zeitplan mit `db_backup`; (6) Doku, Aussagen, CHANGELOG.
+
 ### Nahtstellen für D3 bis D7
 
 - D2 → D3/D6: `rateDatabase` bekommt Sicherungen und Prüfungen; die Erreichbarkeit
