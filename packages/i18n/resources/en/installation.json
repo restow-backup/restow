@@ -26,7 +26,8 @@
     "notifications": "Notifications",
     "branding": "Branding",
     "restoreMode": "Restore mode",
-    "cluster": "Cluster"
+    "cluster": "Cluster",
+    "recoveryIso": "Recovery ISO"
   },
   "descriptions": {
     "server": "How browsers reach this server, whether passkeys are offered and the installation's time zone. Applies to {scope, select, organisation {your organisation} other {all tenants}}.",
@@ -49,7 +50,8 @@
     "notifications": "Who on your side is told what about {scope, select, organisation {your organisation} other {every tenant}} and the installation: the recipients, the mandatory ones, digests and the summary reports.",
     "branding": "Your logo, sender, accent colour and footer on the mails and chat messages of {scope, select, organisation {your organisation} other {every tenant}}.",
     "restoreMode": "After restoring a database dump: nothing is deleted until a provider owner has checked the restored database.",
-    "cluster": "Worker nodes on other hosts: what they need, one-time join tokens, removing a node."
+    "cluster": "Worker nodes on other hosts: what they need, one-time join tokens, removing a node.",
+    "recoveryIso": "The signed ISO that restores Linux machines onto new hardware: download and verify it before you need it."
   },
   "access": {
     "owner": "You can look at these settings. Changing them needs the Owner role in the provider team.",

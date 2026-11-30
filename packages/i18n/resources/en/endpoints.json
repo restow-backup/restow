@@ -2293,6 +2293,11 @@
         "nat": "Behind NAT (no public address on the machine): check services that were bound to the old public address.",
         "oldServer": "Switch the old server off before DNS changes if both write the same data; rebinding the new machine separates the old one."
       }
+    },
+    "isoSection": {
+      "title": "Recovery ISO",
+      "description": "This ISO restores a Linux machine from its whole machine backup onto new disks. Prepare the USB stick before you need it; the recovery code is issued on the machine's page then.",
+      "loadError": "The recovery ISO could not be loaded."
     }
   },
   "rebind": {

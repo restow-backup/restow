@@ -2293,6 +2293,11 @@
         "nat": "Hinter NAT (keine öffentliche Adresse am Rechner): Dienste prüfen, die an die alte öffentliche Adresse gebunden waren.",
         "oldServer": "Den alten Server abschalten, bevor DNS umgestellt ist, wenn beide dieselben Daten schreiben; das Wiederanbinden des neuen Rechners trennt den alten."
       }
+    },
+    "isoSection": {
+      "title": "Recovery-ISO",
+      "description": "Mit diesem ISO stellen Sie einen Linux-Rechner aus seiner Ganz-Rechner-Sicherung auf neuen Platten wieder her. Bereiten Sie den USB-Stick vor, bevor Sie ihn brauchen; den Wiederherstellungscode stellen Sie dann auf der Seite des Rechners aus.",
+      "loadError": "Das Recovery-ISO konnte nicht geladen werden."
     }
   },
   "rebind": {

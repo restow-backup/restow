@@ -12,6 +12,13 @@ private repository.
 
 ### Added
 
+- Installation › Recovery ISO: the signed recovery ISO for bare metal restores of Linux
+  machines, with its version, download, SHA-256, verify commands and the release key's
+  fingerprint, independent of a machine, to prepare a stick before it is needed. It showed
+  only in the restore wizard of a Linux machine with a whole machine backup before. The
+  section belongs to the module "Servers & clients"; the download needs the same rights as
+  before (configure).
+
 - The module "Databases" (docs/DATABASES.md, stage D1 of 0.6.0): connections to PostgreSQL,
   MySQL, MariaDB, SQL Server and SQLite by address and user, without backing up the whole server.
   Backups, health checks and restore checks of the module follow in the next stages; nothing is

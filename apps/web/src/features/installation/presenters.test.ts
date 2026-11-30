@@ -57,7 +57,7 @@ describe("the paths of the installation page", () => {
 });
 
 describe("the sections of the core", () => {
-  it("are Server, Modules, Notification mail, Notifications, Branding, Microsoft multi-tenant app, Default repository & network shares, Cluster, Database, Restore mode, Ransomware detection, Agent policy, Proxmox VE, Prices, Updates, About, in that order", () => {
+  it("are Server, Modules, Notification mail, Notifications, Branding, Microsoft multi-tenant app, Default repository & network shares, Recovery ISO, Cluster, Database, Restore mode, Ransomware detection, Agent policy, Proxmox VE, Prices, Updates, About, in that order", () => {
     expect(CORE_INSTALLATION_SECTIONS.map((section) => section.id)).toEqual([
       "server",
       "modules",
@@ -66,6 +66,7 @@ describe("the sections of the core", () => {
       "branding",
       "microsoft-app",
       "default-storage",
+      "recovery-iso",
       "cluster",
       "database",
       "restore-mode",
@@ -119,6 +120,7 @@ describe("installationSections", () => {
       "microsoft-app",
       "journal",
       "default-storage",
+      "recovery-iso",
       "cluster",
       "database",
       "restore-mode",
@@ -210,6 +212,7 @@ describe("sectionStates", () => {
     );
     expect(modules).toEqual({
       "microsoft-app": ["microsoft365"],
+      "recovery-iso": ["endpoints"],
       "agent-policy": ["endpoints"],
       proxmox: ["pve"],
     });
