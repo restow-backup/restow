@@ -160,6 +160,32 @@ private repository.
     image; on arm64 the MySQL programs are stripped of their symbols. Every release carries the
     source code of exactly these client versions (GPL-2.0) as `restow-db-clients_<v>_sources.tar`
     and `.txt`. Migration 0112 (`database_backups.engine_options`).
+- Backups and restores of SQLite databases (docs/DATABASES.md 5.4, stage D5 of 0.6.0), by the
+  agent on the database's machine, on Linux, macOS and Windows.
+  - A connection names one SQLite file or a folder; for a folder, the agent backs up the files in
+    it whose names match its patterns (default `*.db`, `*.sqlite`, `*.sqlite3`, not recursive, at
+    most 50; more gives the note `db_sqlite_too_many_files`), recognised by the header
+    `SQLite format 3`, not by the extension. New files join at the next run. "Add database" takes
+    the patterns when the address is a path.
+  - A run copies each file with SQLite's online backup API in one read transaction: the copy holds
+    what the application wrote until then, also what is only in the WAL. The source is opened read
+    only and never through a link, and must be the same file before and after the copy
+    (`db_instance_changed` otherwise). The copy lies in a private folder of the agent's temporary
+    folder (the space is checked first, `db_no_space`) only until restic took it; files over
+    20 GiB are skipped with `db_too_large_for_sqlite_copy`. Objects are counted from
+    `sqlite_schema` (tables, indexes, triggers, views).
+  - A restore writes a new file, never over an existing one and never through a link: beside the
+    old file (default `<name>.restored-<UTC time><extension>`), in the connection's folder, or
+    under an absolute path of the machine (no network path, no `..`). It compares the SHA-256
+    with the backup, checks the file with `PRAGMA quick_check` and gives it the old file's owner
+    and mode (else the folder's owner, mode 0600). Download and restore guide as for the other
+    engines; the download is the database file itself.
+  - The agent compiles in the SQLite library `modernc.org/sqlite` (pure Go, BSD-3-Clause, SQLite
+    itself public domain) and nine modules it needs (MIT, BSD-3-Clause). Their license texts are
+    vendored in `licenses/agent-deps/` and listed in `THIRD_PARTY_NOTICES.md` and
+    `THIRD_PARTY_NOTICES.txt`; `scripts/ci/check-go-deps.mjs` allows exactly these modules. The
+    agent binary grows by about 6 MB.
+
 - Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
   tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,
   containers, file shares) are sampled once a day, counted exactly like `GET /provider/billing`,
@@ -203,10 +229,10 @@ private repository.
 ### Upgrade Notes
 
 - Database migrations 0107 (databases module), 0108 (billing close), 0109 (provider webhooks,
-  the prices of each daily sample), 0110 (database health history), 0111 (database runs) and
-  0112 (database backup options), applied in this order after 0106 from 0.5.4. 0109 checks every
-  row of `webhook_deliveries` once when it adds the owner constraint; the table only keeps 30 days
-  of deliveries.
+  the prices of each daily sample), 0110 (database health history), 0111 (database runs), 0112
+  (database backup options) and 0113 (SQLite folders), applied in this order after 0106 from
+  0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
+  the table only keeps 30 days of deliveries.
 - The worker needs `RESTOW_MASTER_KEY` (it already does) to sign the provider webhooks'
   deliveries.
 

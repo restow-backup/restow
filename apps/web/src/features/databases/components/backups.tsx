@@ -42,8 +42,8 @@ import {
 } from "../hooks.js";
 import { problemKey } from "./add-connection-dialog.js";
 
-/** The engines with backups and restores (D3 PostgreSQL, D4 MySQL and MariaDB). */
-const BACKUP_ENGINES = new Set(["postgresql", "mysql", "mariadb"]);
+/** The engines with backups and restores (D3 PostgreSQL, D4 MySQL and MariaDB, D5 SQLite). */
+const BACKUP_ENGINES = new Set(["postgresql", "mysql", "mariadb", "sqlite"]);
 
 /**
  * A new database's name (docs/DATABASES.md 16 "D3" O3, "D4" M3): no control characters, no outer
@@ -53,6 +53,12 @@ export function restoreNameValid(name: string, engine = "postgresql"): boolean {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are refused
   if (name.length === 0 || name.trim() !== name || /[\u0000-\u001f\u007f]/.test(name)) {
     return false;
+  }
+  if (engine === "sqlite") {
+    // A file name beside the source or an absolute path; the server checks the rest (D5, S4).
+    return (
+      new TextEncoder().encode(name).length <= 4352 && !name.endsWith("/") && !name.endsWith("\\")
+    );
   }
   if (engine === "mysql" || engine === "mariadb") {
     const chars = [...name];
@@ -111,7 +117,9 @@ export function DatabaseBackupsCard({
             ? `${databaseName}-restore-guide.txt`
             : kind === "globals"
               ? globalsFile
-              : `${databaseName}.${mysql ? "sql" : "pgdump"}`,
+              : engine === "sqlite"
+                ? databaseName
+                : `${databaseName}.${mysql ? "sql" : "pgdump"}`,
       });
     } catch (error) {
       setDownloadError(error);
@@ -296,16 +304,25 @@ function RestoreDialog({
               </p>
             ) : null}
             <div className="space-y-2">
-              <Label htmlFor="restore-name">{t("backups.restoreName")}</Label>
+              <Label htmlFor="restore-name">
+                {t(engine === "sqlite" ? "backups.restoreFile" : "backups.restoreName")}
+              </Label>
               <Input
                 id="restore-name"
                 value={name}
-                placeholder={t("backups.restoreNamePlaceholder", { name: databaseName })}
+                placeholder={t(
+                  engine === "sqlite"
+                    ? "backups.restoreFilePlaceholder"
+                    : "backups.restoreNamePlaceholder",
+                  { name: databaseName },
+                )}
                 onChange={(event) => setName(event.target.value)}
                 aria-invalid={!valid}
               />
               <p className="text-xs text-muted-foreground">
-                {valid ? t("backups.restoreNameHint") : t("backups.restoreNameInvalid")}
+                {valid
+                  ? t(engine === "sqlite" ? "backups.restoreFileHint" : "backups.restoreNameHint")
+                  : t("backups.restoreNameInvalid")}
               </p>
             </div>
             {restore.isError ? (

@@ -46,6 +46,9 @@ type Deps struct {
 	// Trusted checks a program before it runs and returns the path to run
 	// (default TrustedTool: links resolved).
 	Trusted func(path string) (string, error)
+	// CopyDir is where an SQLite copy is made (default Restic.TmpDir, else the
+	// system's temporary folder): on disk, not in /dev/shm.
+	CopyDir string
 }
 
 const connectTimeout = 30 * time.Second
@@ -232,6 +235,10 @@ const staleAfter = 25 * time.Hour
 
 // Backup runs a backup run and returns its report.
 func Backup(ctx context.Context, spec *api.DBRunSpec, d Deps) api.DBRunFinish {
+	// SQLite needs neither relay nor programs: also on Windows (S4).
+	if spec.Connection.Engine == "sqlite" {
+		return backupSqlite(ctx, spec, d)
+	}
 	if refused, ok := refusePlatform(); ok {
 		return refused
 	}
@@ -428,6 +435,9 @@ func ValidName(name string) bool {
 
 // Restore plays a backup into a new database (O3) and returns its report.
 func Restore(ctx context.Context, spec *api.DBRunSpec, d Deps) api.DBRunFinish {
+	if spec.Connection.Engine == "sqlite" {
+		return restoreSqlite(ctx, spec, d)
+	}
 	if refused, ok := refusePlatform(); ok {
 		return refused
 	}

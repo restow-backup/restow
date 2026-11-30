@@ -228,6 +228,9 @@ describe("rights matrix (docs/DATABASES.md 3.2)", () => {
           device: "2049",
           createdAt: null,
           modifiedAt: null,
+          kind: "file",
+          files: [],
+          truncated: false,
         },
       })?.capabilities,
     ).toMatchObject({ backup: { state: "granted" }, pitr: { state: "not_applicable" } });

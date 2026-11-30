@@ -13,6 +13,8 @@
     "allowUnencrypted": false,
     "pinnedFingerprintSha256": "3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A",
     "instanceKey": "postgresql:7300000000000000042",
+    "path": null,
+    "pathPatterns": null,
     "selection": { "mode": "all", "names": [], "exclude": ["scratch"] }
   },
   "repository": {

@@ -3,6 +3,7 @@ import {
   compareDbInstance,
   DB_DEFAULT_INTERVAL_MINUTES,
   DB_RUNNER_OFFLINE_AFTER_MS,
+  DB_SQLITE_DEFAULT_PATTERNS,
   type DbEngine,
   type DbProbeResult,
   type DbProbeSpec,
@@ -533,6 +534,8 @@ export interface DatabaseConnectionDto {
   host: string | null;
   port: number | null;
   path: string | null;
+  /** SQLite (D5, S4): the patterns of a folder's files; null for one file. */
+  pathPatterns: string[] | null;
   executor: {
     kind: "agent" | "server";
     endpointId: string | null;
@@ -650,6 +653,7 @@ function connectionDto(
     host: connection.host,
     port: connection.port,
     path: connection.path,
+    pathPatterns: connection.pathPatterns ?? null,
     executor: {
       kind: connection.executorKind,
       endpointId: connection.executorEndpointId,
@@ -815,6 +819,8 @@ interface ProbeTarget {
   host: string | null;
   port: number | null;
   path: string | null;
+  /** SQLite (D5, S4): the path is a folder of files matching these; null for one file. */
+  pathPatterns: string[] | null;
   database: string | null;
   authMethod: "password" | "socket";
   allowUnencrypted: boolean;
@@ -890,6 +896,7 @@ async function startProbe(
     host: target.host,
     port: target.port,
     path: target.path,
+    ...(target.pathPatterns ? { pathPatterns: target.pathPatterns } : {}),
     database: target.database,
     authMethod: target.authMethod,
     allowUnencrypted: target.allowUnencrypted,
@@ -1120,6 +1127,9 @@ export async function testConnection(
     throw invalid("address", `The address is not valid (${parsed.reason}).`, P.address);
   }
   const address = parsed.address;
+  if (input.pathPatterns && address.kind !== "file") {
+    throw invalid("pathPatterns", "Patterns belong to an SQLite folder.", P.address);
+  }
   const endpoint =
     input.executor.kind === "agent"
       ? await withTenantTx(db, tenantId, (tx) =>
@@ -1143,6 +1153,7 @@ export async function testConnection(
       host: address.kind === "network" ? address.host : null,
       port: address.kind === "network" ? address.port : null,
       path: address.kind === "file" ? address.path : null,
+      pathPatterns: address.kind === "file" ? (input.pathPatterns ?? null) : null,
       database: address.kind === "network" ? address.database : null,
       authMethod: input.authMethod,
       allowUnencrypted: input.allowUnencrypted,
@@ -1189,6 +1200,7 @@ export async function testStoredConnection(
       host: connection.host,
       port: connection.port,
       path: connection.path,
+      pathPatterns: connection.pathPatterns ?? null,
       database: connection.loginDatabase,
       authMethod: connection.authMethod,
       allowUnencrypted: connection.allowUnencrypted,
@@ -1656,6 +1668,11 @@ export async function createConnection(
           host: spec.host,
           port: engine === "sqlite" ? null : (result.port ?? spec.port),
           path: spec.path,
+          // A folder keeps its patterns, the default ones when the test named none (D5, S4).
+          pathPatterns:
+            engine === "sqlite" && result.sqlite?.kind === "folder"
+              ? (spec.pathPatterns ?? [...DB_SQLITE_DEFAULT_PATTERNS])
+              : null,
           loginDatabase: spec.database,
           executorKind,
           executorEndpointId: endpoint?.id ?? null,

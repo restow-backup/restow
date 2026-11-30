@@ -137,7 +137,11 @@ type DBRunConnection struct {
 	AllowUnencrypted        bool    `json:"allowUnencrypted"`
 	PinnedFingerprintSHA256 *string `json:"pinnedFingerprintSha256"`
 	InstanceKey             *string `json:"instanceKey"`
-	Selection               struct {
+	// Path and PathPatterns are an SQLite connection's file, or its folder
+	// and the patterns of its files (D5, S4).
+	Path         *string  `json:"path"`
+	PathPatterns []string `json:"pathPatterns"`
+	Selection    struct {
 		Mode    string   `json:"mode"`
 		Names   []string `json:"names"`
 		Exclude []string `json:"exclude"`
@@ -159,6 +163,9 @@ type DBRunRestore struct {
 	FileName   string `json:"fileName"`
 	SHA256     string `json:"sha256"`
 	TargetName string `json:"targetName"`
+	// TargetFolder is where an SQLite restore writes its new file (D5, S4):
+	// an absolute folder; empty for the folder of the connection.
+	TargetFolder string `json:"targetFolder,omitempty"`
 	// EngineOptions are MySQL's and MariaDB's character set and collation of the source schema.
 	EngineOptions DBEngineOptions `json:"engineOptions"`
 }
@@ -187,12 +194,22 @@ type DBRunInstance struct {
 	ServerUUID       string `json:"serverUuid,omitempty"`
 	ServerID         string `json:"serverId,omitempty"`
 	Datadir          string `json:"datadir,omitempty"`
-	ServerVersion    string `json:"serverVersion"`
-	Databases        []struct {
+	// SQLite is the identity of an SQLite connection's file or folder (3.3).
+	SQLite        *DBSQLiteIdentity `json:"sqlite,omitempty"`
+	ServerVersion string            `json:"serverVersion"`
+	Databases     []struct {
 		Name string `json:"name"`
 		// OID is PostgreSQL's; MySQL and MariaDB schemas have none (nil).
 		OID *string `json:"oid"`
 	} `json:"databases"`
+}
+
+// DBSQLiteIdentity is an SQLite file's or folder's identity (3.3).
+type DBSQLiteIdentity struct {
+	Path      string  `json:"path"`
+	Device    *string `json:"device"`
+	Inode     *string `json:"inode"`
+	CreatedAt *string `json:"createdAt"`
 }
 
 // DBRunBackup is one snapshot a backup run wrote.
@@ -323,6 +340,9 @@ type DBProbeSpec struct {
 	// sign-in, when the server shows another one or no TLS. Health checks (D2)
 	// always carry it for a connection with a confirmed certificate.
 	PinnedFingerprintSHA256 *string `json:"pinnedFingerprintSha256,omitempty"`
+	// PathPatterns: Path is a folder of SQLite files whose names match one of
+	// these patterns (D5, S4); nil for a file.
+	PathPatterns []string `json:"pathPatterns,omitempty"`
 	// Purpose is "probe" (a connection test, also when empty) or "health"
 	// (the light health check of a stored connection, D2).
 	Purpose string `json:"purpose,omitempty"`
@@ -400,7 +420,7 @@ type DBSQLServerFacts struct {
 	Encryption *string `json:"encryption"`
 }
 
-// DBSQLiteFacts describe an SQLite file.
+// DBSQLiteFacts describe an SQLite file, or a folder of them (D5, S4).
 type DBSQLiteFacts struct {
 	Path       string  `json:"path"`
 	SizeBytes  int64   `json:"sizeBytes"`
@@ -408,6 +428,21 @@ type DBSQLiteFacts struct {
 	Inode      *string `json:"inode"`
 	Device     *string `json:"device"`
 	CreatedAt  *string `json:"createdAt"`
+	ModifiedAt *string `json:"modifiedAt"`
+	// Kind is "folder" for a folder (its identity above, its databases in
+	// Files); empty for one file.
+	Kind string `json:"kind,omitempty"`
+	// Files are the SQLite files of a folder that match the patterns, sorted
+	// by name, at most SQLiteFolderMax; Truncated says there were more.
+	Files     []DBSQLiteFile `json:"files,omitempty"`
+	Truncated bool           `json:"truncated,omitempty"`
+}
+
+// DBSQLiteFile is one SQLite file of a folder.
+type DBSQLiteFile struct {
+	Name       string  `json:"name"`
+	SizeBytes  int64   `json:"sizeBytes"`
+	Inode      *string `json:"inode"`
 	ModifiedAt *string `json:"modifiedAt"`
 }
 

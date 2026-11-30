@@ -3,9 +3,12 @@ import type { Readable } from "node:stream";
 import {
   DB_ERROR_CODES,
   dbDumpFileName,
+  dbInstanceKey,
   defaultMysqlRestoreName,
+  defaultSqliteRestoreName,
   hashSecret,
   openRepository,
+  parseSqliteRestoreTarget,
   type RepositoryAccess,
   resticBinary,
   resticCacheBase,
@@ -91,8 +94,8 @@ export function dumpFileNameOf(
   return dbDumpFileName(engine, kind, name);
 }
 
-/** The engines with backups and restores (D3 PostgreSQL, D4 MySQL and MariaDB). */
-const RUN_ENGINES = new Set(["postgresql", "mysql", "mariadb"]);
+/** The engines with backups and restores (D3 PostgreSQL, D4 MySQL and MariaDB, D5 SQLite). */
+const RUN_ENGINES = new Set(["postgresql", "mysql", "mariadb", "sqlite"]);
 
 function isMysqlFamily(engine: string): boolean {
   return engine === "mysql" || engine === "mariadb";
@@ -329,8 +332,11 @@ export const restoreRequestSchema = z
     backupId: z.string().uuid(),
     /** Another connection of the tenant (same engine); default: the database's own. */
     targetConnectionId: z.string().uuid().optional(),
-    /** The new database's name; default `<name>_restored_<UTC time>`. */
-    name: z.string().min(1).max(200).optional(),
+    /**
+     * The new database's name; default `<name>_restored_<UTC time>`. SQLite (D5, S4): a file name
+     * beside the source (default `<name>.restored-<UTC time><extension>`) or an absolute path.
+     */
+    name: z.string().min(1).max(4352).optional(),
   })
   .strict();
 export type RestoreRequest = z.infer<typeof restoreRequestSchema>;
@@ -383,12 +389,23 @@ export async function requestRestore(
     }
     await assertPlatformRuns(tx, target);
     const mysql = isMysqlFamily(target.engine);
+    const sqlite = target.engine === "sqlite";
     const name =
       input.name ??
-      (mysql
-        ? defaultMysqlRestoreName(database.name, now)
-        : defaultRestoreName(database.name, now));
-    if (!(mysql ? validMysqlSchemaName(name) : validRestoreName(name))) {
+      (sqlite
+        ? defaultSqliteRestoreName(database.name, now)
+        : mysql
+          ? defaultMysqlRestoreName(database.name, now)
+          : defaultRestoreName(database.name, now));
+    if (sqlite && !parseSqliteRestoreTarget(name)) {
+      throw new ProblemError(422, "Invalid file name", {
+        type: RUN_PROBLEMS.restoreName,
+        detail:
+          "The new file is a name of at most 255 bytes without a folder, or an absolute path to a folder of the agent's machine; never a network path.",
+        extensions: { field: "name" },
+      });
+    }
+    if (!sqlite && !(mysql ? validMysqlSchemaName(name) : validRestoreName(name))) {
       throw new ProblemError(422, "Invalid database name", {
         type: RUN_PROBLEMS.restoreName,
         detail: mysql
@@ -711,6 +728,9 @@ export async function restoreGuide(
       file,
     });
   }
+  if (connection.engine === "sqlite") {
+    return sqliteGuide({ database: database.name, connection: connection.name, backup, file });
+  }
   const target = shellQuote(defaultRestoreName(database.name, backup.finishedAt));
   return [
     `Restore guide for the database ${oneLine(database.name)} of the connection ${oneLine(connection.name)}`,
@@ -739,6 +759,37 @@ export async function restoreGuide(
 }
 
 /** The guide of MySQL and MariaDB (16 "D4" M3): the client's commands, without a secret. */
+/** The guide of an SQLite backup (D5, S4): the download is the database file itself. */
+export function sqliteGuide(input: {
+  database: string;
+  connection: string;
+  backup: Pick<DatabaseBackup, "finishedAt" | "sha256" | "serverVersion">;
+  file: string;
+}): string {
+  const { backup, file } = input;
+  const oneLine = (value: string) => JSON.stringify(value);
+  const target = shellQuote(defaultSqliteRestoreName(input.database, backup.finishedAt));
+  return [
+    `Restore guide for the SQLite file ${oneLine(input.database)} of the connection ${oneLine(input.connection)}`,
+    `Backup of ${backup.finishedAt.toISOString()} (${oneLine(backup.serverVersion ?? "SQLite")}, online backup API)`,
+    `File: ${file} (the database file itself), SHA-256 ${backup.sha256}`,
+    "",
+    "1. Check the file:",
+    `     sha256sum ${file}`,
+    "",
+    "2. Check that SQLite reads it (prints ok):",
+    `     sqlite3 ${file} 'PRAGMA integrity_check'`,
+    "",
+    "3. Put it beside the original under a new name, never over the original:",
+    `     cp ${file} ${target}`,
+    "",
+    "4. To use it in place of the original, stop the application first, keep the original with its",
+    "   -wal and -shm files, then move the restored file to the original's name and give it the",
+    "   original's owner and mode. Start the application again.",
+    "",
+  ].join("\n");
+}
+
 export function mysqlGuide(input: {
   engine: string;
   database: string;
@@ -821,6 +872,9 @@ export interface AgentRunSpec {
     allowUnencrypted: boolean;
     pinnedFingerprintSha256: string | null;
     instanceKey: string | null;
+    /** SQLite (D5, S4): the file, or the folder and the patterns of its files. */
+    path: string | null;
+    pathPatterns: string[] | null;
     selection: { mode: "all" | "selected"; names: string[]; exclude: string[] };
   };
   /**
@@ -838,10 +892,26 @@ export interface AgentRunSpec {
     fileName: string;
     sha256: string;
     targetName: string;
+    /** SQLite: the folder of the new file; absent for the folder of the connection. */
+    targetFolder?: string;
     /** MySQL and MariaDB: the source schema's character set and collation. */
     engineOptions: { characterSet?: string; collation?: string };
   } | null;
   maxDurationSeconds: number;
+}
+
+/** An SQLite restore's name splits into the file's folder and name (D5, S4). */
+function restoreTargetOf(
+  engine: string,
+  targetName: string,
+): { targetName: string; targetFolder?: string } {
+  if (engine !== "sqlite") {
+    return { targetName };
+  }
+  const target = parseSqliteRestoreTarget(targetName);
+  return target?.folder
+    ? { targetName: target.name, targetFolder: target.folder }
+    : { targetName: target?.name ?? targetName };
 }
 
 function runNotFound(): ProblemError {
@@ -983,6 +1053,8 @@ export async function agentFetchRun(
       allowUnencrypted: target.allowUnencrypted,
       pinnedFingerprintSha256: target.tlsFingerprint,
       instanceKey: target.instanceKey,
+      path: target.path,
+      pathPatterns: target.pathPatterns ?? null,
       selection: target.selection,
     },
     repository: access
@@ -998,7 +1070,7 @@ export async function agentFetchRun(
         ? {
             fileName: backup.fileName,
             sha256: backup.sha256,
-            targetName: run.targetName ?? "",
+            ...restoreTargetOf(target.engine, run.targetName ?? ""),
             engineOptions: backup.engineOptions ?? {},
           }
         : null,
@@ -1032,10 +1104,11 @@ async function finishAgentRun(
 const codeSchema = z.enum(DB_ERROR_CODES).catch("db_probe_failed");
 const backupReportSchema = z.object({
   kind: z.enum(["database", "globals"]),
-  name: z.string().max(128),
+  name: z.string().max(255),
+  // PostgreSQL's OID, an SQLite file's inode.
   oid: z
     .string()
-    .regex(/^\d{1,10}$/)
+    .regex(/^\d{1,24}$/)
     .nullable(),
   /** The full id: restic would read a prefix as any snapshot that starts with it. */
   snapshotId: z.string().regex(/^[0-9a-f]{64}$/),
@@ -1083,15 +1156,30 @@ export const agentRunFinishSchema = z.object({
         .regex(/^\d{1,10}$/)
         .optional(),
       datadir: z.string().min(1).max(1024).optional(),
+      /** SQLite (3.3, D5): the file's or folder's path, device, inode and birth time. */
+      sqlite: z
+        .object({
+          path: z.string().min(1).max(4096),
+          device: z
+            .string()
+            .regex(/^\d{1,24}$/)
+            .nullable(),
+          inode: z
+            .string()
+            .regex(/^\d{1,24}$/)
+            .nullable(),
+          createdAt: z.string().max(64).nullable(),
+        })
+        .optional(),
       serverVersion: z.string().max(256),
       databases: z
         .array(
           z.object({
-            name: z.string().max(128),
-            // PostgreSQL's OID; MySQL and MariaDB schemas have none.
+            name: z.string().max(255),
+            // PostgreSQL's OID, an SQLite file's inode; MySQL and MariaDB schemas have none.
             oid: z
               .string()
-              .regex(/^\d{1,10}$/)
+              .regex(/^\d{1,24}$/)
               .nullable(),
           }),
         )
@@ -1297,6 +1385,16 @@ function instanceKeyOf(
       return instance.serverId && instance.datadir
         ? `mariadb:${instance.serverId}:${instance.datadir}`
         : null;
+    case "sqlite":
+      return instance.sqlite
+        ? dbInstanceKey({
+            engine: "sqlite",
+            path: instance.sqlite.path,
+            device: instance.sqlite.device,
+            inode: instance.sqlite.inode,
+            createdAt: instance.sqlite.createdAt,
+          })
+        : null;
     default:
       return null;
   }
@@ -1365,7 +1463,7 @@ async function verifyAgentBackups(
       backup.fileName === dumpFileNameOf(backup.kind, backup.name, connection.engine) &&
       snapshot.paths.length === 1 &&
       snapshot.paths[0] === `/${backup.fileName}` &&
-      (globals || listed.has(backup.name)) &&
+      (globals ? connection.engine !== "sqlite" : listed.has(backup.name)) &&
       time.getTime() >= runStart.getTime() - SNAPSHOT_CLOCK_SKEW_MS &&
       time.getTime() <= now.getTime() + SNAPSHOT_CLOCK_SKEW_MS;
     if (!ok || time === null) {

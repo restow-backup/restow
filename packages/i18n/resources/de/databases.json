@@ -58,6 +58,8 @@
     "description": "Adresse, Benutzer und Kennwort genügen. Prüfen Sie die Verbindung; gespeichert wird erst danach.",
     "address": "Adresse",
     "addressHint": "Eine URL (postgresql://, mysql://, mariadb://, sqlserver://), host:port, nur der Host oder der Pfad einer SQLite-Datei. Benutzer und Kennwort in der URL werden in die Felder übernommen.",
+    "patterns": "Dateimuster (nur für einen Ordner)",
+    "patternsHint": "Ist die Adresse ein Ordner, sichert der Agent die SQLite-Dateien darin, deren Namen zu einem Muster passen, nicht rekursiv, höchstens 50. Leer: *.db, *.sqlite, *.sqlite3. Erkannt wird eine Datei am Dateikopf, nicht an der Endung.",
     "executor": "Ausführer",
     "executorHint": "Wer die Verbindung aufbaut: der {appName}-Server selbst (PostgreSQL, MySQL, MariaDB) oder ein Agent im Netz der Datenbank. SQLite und SQL Server brauchen einen Agenten auf ihrem Rechner.",
     "executorServer": "{appName}-Server",
@@ -255,6 +257,7 @@
     "db_restore_name_taken": "Name schon vergeben",
     "db_restore_failed": "Wiederherstellung fehlgeschlagen",
     "db_backup_mismatch": "Prüfsumme weicht ab",
+    "db_sqlite_busy": "Datei blieb gesperrt",
     "db_restore_unchecked": "Anweisung der Sicherung nicht prüfbar",
     "db_verify_no_space": "Kein Platz für die Prüfung",
     "db_verify_timeout": "Prüfung abgebrochen (Zeitlimit)",
@@ -269,7 +272,9 @@
     "db_too_large_to_verify": "Zu groß für die Prüfung",
     "db_run_overlap": "Lauf ausgelassen, der vorige lief noch",
     "db_run_slow": "Lauf dauert lange",
-    "db_unencrypted": "Unverschlüsselt"
+    "db_unencrypted": "Unverschlüsselt",
+    "db_sqlite_too_many_files": "Mehr als 50 passende Dateien im Ordner",
+    "db_too_large_for_sqlite_copy": "Zu groß für die Kopie (über 20 GiB)"
   },
   "problems": {
     "generic": "Das hat nicht geklappt. Versuchen Sie es noch einmal.",
@@ -393,6 +398,9 @@
     "restoreTarget": "Verbindung",
     "restoreName": "Name der neuen Datenbank",
     "restoreNamePlaceholder": "{name}_restored_<Zeit>",
+    "restoreFile": "Name oder Pfad der neuen Datei",
+    "restoreFilePlaceholder": "{name} mit .restored-<Zeit> vor der Endung",
+    "restoreFileHint": "Ein Dateiname legt die neue Datei neben die alte (bei einem Ordner in den Ordner der Verbindung), ein absoluter Pfad in einen vorhandenen Ordner des Agenten-Rechners. Eine vorhandene Datei wird nie überschrieben; die neue bekommt Besitzer und Rechte der alten.",
     "restoreNameHint": "Leer lassen für den Vorschlag. PostgreSQL: höchstens 63 Bytes; MySQL und MariaDB: höchstens 64 Zeichen; der Name darf noch nicht vergeben sein.",
     "restoreNameInvalid": "Der Name ist zu lang, enthält Steuerzeichen oder beginnt bzw. endet mit Leerzeichen.",
     "restoreStart": "Wiederherstellen",

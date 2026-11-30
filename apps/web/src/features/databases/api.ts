@@ -145,6 +145,8 @@ export interface DbConnection {
   host: string | null;
   port: number | null;
   path: string | null;
+  /** SQLite (D5): the patterns of a folder's files; null for one file. */
+  pathPatterns: string[] | null;
   executor: {
     kind: DbExecutorKind;
     endpointId: string | null;
@@ -230,6 +232,8 @@ export interface DbRunner {
 
 export interface TestConnectionInput {
   address: string;
+  /** SQLite (D5): the address is a folder; its files whose names match one of these. */
+  pathPatterns?: string[] | null;
   user?: string | null;
   password?: string | null;
   authMethod: DbAuthMethod;

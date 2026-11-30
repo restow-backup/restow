@@ -143,6 +143,7 @@ export function connectionFixture(over: Partial<DbConnection> = {}): DbConnectio
     host: "db.example.com",
     port: 5432,
     path: null,
+    pathPatterns: null,
     executor: { kind: "server", endpointId: null, hostname: null, online: null, lastSeenAt: null },
     authMethod: "password",
     credential: "set",

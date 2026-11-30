@@ -279,6 +279,7 @@ export async function agentFetchHealth(
           host: connection.host,
           port: connection.port,
           path: connection.path,
+          ...(connection.pathPatterns ? { pathPatterns: connection.pathPatterns } : {}),
           database: connection.loginDatabase,
           authMethod: connection.authMethod,
           user: credentials.user,

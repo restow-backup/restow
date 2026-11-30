@@ -6,6 +6,7 @@ import {
   DB_MAX_INTERVAL_MINUTES,
   DB_MIN_INTERVAL_MINUTES,
   DB_MODES,
+  dbSqlitePatternSchema,
 } from "@restow/core";
 import { z } from "zod";
 import { isValidTimeZone } from "../tenants/schemas.js";
@@ -39,6 +40,8 @@ export const testConnectionSchema = z
     authMethod: z.enum(DB_AUTH_METHODS).default("password"),
     executor: executorSchema,
     allowUnencrypted: z.boolean().default(false),
+    /** SQLite (D5, S4): the address is a folder; its files whose names match one of these. */
+    pathPatterns: z.array(dbSqlitePatternSchema).min(1).max(10).nullish(),
   })
   .strict();
 export type TestConnectionInput = z.infer<typeof testConnectionSchema>;

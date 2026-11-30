@@ -62,6 +62,13 @@ describe("the database contract shared with the agent (docs/DATABASES.md 9)", ()
     expect(sqlite && dbFoundDatabases(sqlite)).toEqual([
       { name: "data.db", identity: "1835021", sizeBytes: 2097152, accessible: true },
     ]);
+    // D5: a folder is one instance, its matching files its databases.
+    const folder = parseDbProbeResult(fixture("db-probe-result-sqlite-folder.json"));
+    expect(folder?.sqlite?.kind).toBe("folder");
+    expect(folder && dbFoundDatabases(folder)).toEqual([
+      { name: "app.db", identity: "1835021", sizeBytes: 2097152, accessible: true },
+      { name: "cache.sqlite", identity: "1835022", sizeBytes: 4096, accessible: true },
+    ]);
   });
 
   it("reads the inventory of a heartbeat", () => {

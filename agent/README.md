@@ -1,7 +1,8 @@
 # Restow endpoint agent
 
 The Restow agent backs up servers and client machines to a Restow instance. It is a
-small Go program (standard library only, no third-party Go dependencies) that drives
+small Go program (the standard library and, for SQLite backups, the pure-Go SQLite library;
+see Dependencies) that drives
 [restic](https://restic.net) and talks to the instance over HTTPS.
 
 - **One agent, two profiles.** `server` (daily backup, default 22:00) and `client`
@@ -993,17 +994,26 @@ agent out:
 
 ## Dependencies
 
-The agent uses the Go standard library only (BSD-3-Clause, part of the Go toolchain).
-There is no `go.sum` because there is nothing to fetch.
+The agent uses the Go standard library (BSD-3-Clause, part of the Go toolchain) and, from 0.6.0,
+the SQLite library `modernc.org/sqlite` (BSD-3-Clause; the SQLite C library it translates to Go is
+public domain) with the nine modules it needs (MIT and BSD-3-Clause), for the online backup of
+SQLite databases (docs/DATABASES.md 4.1). `go.mod` and `go.sum` pin them; their license texts are
+vendored in `licenses/agent-deps/` by `node scripts/restic-licenses.mjs vendor --agent`, and
+`scripts/ci/check-go-deps.mjs` fails as soon as the agent compiles any other module or another
+version. A new module needs its license checked against `scripts/ci/license-policy.json` first.
 
 | Component | License | How it is used |
 | --- | --- | --- |
+| [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) 1.63.0 with modernc.org/libc, memory and mathutil, golang.org/x/sys, and five small modules (`licenses/agent-deps/modules.json`) | BSD-3-Clause, MIT; SQLite public domain | Compiled into restow-agent (pure Go, no cgo): SQLite backups and restores |
 | [restic](https://github.com/restic/restic) 0.19.1 | BSD-2-Clause; the Go modules compiled into it (79 or 80 per target, 82 in all) are Apache-2.0, MIT, BSD-3-Clause, BSD-2-Clause and, for `github.com/hashicorp/golang-lru/v2`, MPL-2.0 (used unmodified) | External binary shipped next to the agent and executed with `RESTIC_*` environment variables |
 | [rest-server](https://github.com/restic/rest-server) 0.14.0 | BSD-2-Clause | Integration tests only, not shipped |
 | Go toolchain (`golang` image) | BSD-3-Clause | Build and tests only |
 | [ShellCheck](https://www.shellcheck.net) | GPL-3.0 | Linting only, run from its Docker image, not part of any build output |
 
-restic and every Go module compiled into it are listed in `THIRD_PARTY_NOTICES.md` (section
+The modules compiled into the agent are listed in `THIRD_PARTY_NOTICES.md` (section "Go modules
+compiled into restow-agent"), checked against the built binaries by
+`scripts/restic-licenses.mjs check --agent` in CI. restic and every Go module compiled into it are
+listed in the same file (section
 "Go modules compiled into the restic binary"; the license and NOTICE files, taken from each
 module at the version in the binary, are in `licenses/restic-deps/`, checked against the pinned
 binaries by `scripts/restic-licenses.mjs check` in CI). Their texts ship in the Restow image and on

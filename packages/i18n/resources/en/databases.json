@@ -58,6 +58,8 @@
     "description": "An address, a user and a password are enough. Test the connection; it is saved only after that.",
     "address": "Address",
     "addressHint": "A URL (postgresql://, mysql://, mariadb://, sqlserver://), host:port, only the host, or the path of an SQLite file. A user and password in the URL move into their fields.",
+    "patterns": "File patterns (for a folder only)",
+    "patternsHint": "When the address is a folder, the agent backs up the SQLite files in it whose names match a pattern, not recursive, at most 50. Empty: *.db, *.sqlite, *.sqlite3. A file is recognised by its header, not by its extension.",
     "executor": "Executor",
     "executorHint": "Who opens the connection: the {appName} server itself (PostgreSQL, MySQL, MariaDB) or an agent in the database's network. SQLite and SQL Server need an agent on their own machine.",
     "executorServer": "{appName} server",
@@ -255,6 +257,7 @@
     "db_restore_name_taken": "Name already taken",
     "db_restore_failed": "Restore failed",
     "db_backup_mismatch": "Checksum differs",
+    "db_sqlite_busy": "The file stayed locked",
     "db_restore_unchecked": "A statement of the backup could not be checked",
     "db_verify_no_space": "No space for the check",
     "db_verify_timeout": "Check stopped (time limit)",
@@ -269,7 +272,9 @@
     "db_too_large_to_verify": "Too large to check",
     "db_run_overlap": "Run skipped, the previous one was still running",
     "db_run_slow": "Run takes long",
-    "db_unencrypted": "Unencrypted"
+    "db_unencrypted": "Unencrypted",
+    "db_sqlite_too_many_files": "More than 50 matching files in the folder",
+    "db_too_large_for_sqlite_copy": "Too large to copy (over 20 GiB)"
   },
   "problems": {
     "generic": "That did not work. Try again.",
@@ -393,6 +398,9 @@
     "restoreTarget": "Connection",
     "restoreName": "Name of the new database",
     "restoreNamePlaceholder": "{name}_restored_<time>",
+    "restoreFile": "Name or path of the new file",
+    "restoreFilePlaceholder": "{name} with .restored-<time> before the extension",
+    "restoreFileHint": "A file name puts the new file beside the old one (for a folder: into the connection's folder), an absolute path into an existing folder of the agent's machine. An existing file is never overwritten; the new one gets the old one's owner and permissions.",
     "restoreNameHint": "Leave empty for the suggestion. PostgreSQL: at most 63 bytes; MySQL and MariaDB: at most 64 characters; the name must not be taken.",
     "restoreNameInvalid": "The name is too long, contains control characters or starts or ends with a blank.",
     "restoreStart": "Restore",

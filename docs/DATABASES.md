@@ -1,6 +1,7 @@
 # Datenbanken (Entwurf für 0.6.0)
 
-Stand: Stufen D1 bis D4 umgesetzt (Abschnitt 16), D5 bis D7 offen. Ziel ist Restow 0.6.0 für den Modus
+Stand: Stufen D1 bis D4 umgesetzt, von D5 der Teil SQLite (Abschnitt 16), der Umzug von SQL Server,
+D6 und D7 offen. Ziel ist Restow 0.6.0 für den Modus
 Sicherung, 0.6.x für Point-in-Time, 0.7.0 für die warme Kopie. Entscheidungen von Lucas Flores
 (November 2026):
 
@@ -1212,6 +1213,55 @@ Weiter wie im Entwurf: Die Tabellen `endpoint_sql_*` bleiben (9), die Modulseite
 eine gemeinsame Abfrage; die Prüfung von SQL Server (`sql_verify`, CHECKDB) bleibt bis D6 wie in
 0.5.0; die Routen `/api/v1/endpoints/:id/sql/*` bleiben bestehen, die Rechnerseite bekommt den
 Reiter "Datenbanken" mit den Verbindungen, deren Ausführer dieser Agent ist.
+
+### D5 SQLite (umgesetzt)
+
+- **Bibliothek** (4.1): `modernc.org/sqlite` 1.63.0 mit neun Modulen, die es braucht (BSD-3-Clause,
+  MIT; SQLite selbst ist gemeinfrei, SPDX `blessing`). Die Lizenztexte liegen in
+  `licenses/agent-deps/` (`node scripts/restic-licenses.mjs vendor --agent`), beide Hinweisdateien
+  nennen die Module, `scripts/ci/check-go-deps.mjs` lässt genau sie zu und
+  `scripts/restic-licenses.mjs check --agent` vergleicht sie in der CI mit den gebauten Agenten.
+  Der Agent wird etwa 6 MB größer; `restow-share` und `restow-pve` bleiben bei der
+  Standardbibliothek.
+- **Verbindung** (S4): `path` ist eine Datei oder ein Ordner; ein Ordner trägt `path_patterns`
+  (Migration 0113, 1 bis 10 Muster, Vorgabe `*.db`, `*.sqlite`, `*.sqlite3`, ohne Rücksicht auf
+  Groß- und Kleinschreibung). Die Prüfung eines Ordners meldet seine Identität (Pfad, Gerät, Inode,
+  Geburtszeit) und seine Dateien (`kind: "folder"`, `files`, `truncated` ab der 51.); eine Datei
+  zählt nur mit dem Kopf `SQLite format 3\0`, nie über einen Link (openat2 mit
+  `RESOLVE_NO_SYMLINKS` unter Linux). Die Datenbanken eines Ordners sind seine Dateien, ihre
+  Identität ist die Inode bzw. der Dateiindex unter Windows.
+- **Sicherung** (5.4): je Datei `sqlite3_backup_step(-1)`, also ein Lesevorgang für die ganze
+  Kopie, die Quelle nur lesend (`mode=ro`, `busy_timeout` 10 s, sonst `db_sqlite_busy`). Vor und
+  nach der Kopie muss unter dem Pfad dieselbe Datei liegen (Gerät und Inode), sonst
+  `db_instance_changed`. Die Kopie liegt in `restow-db-sqlite-*` im temporären Ordner des Agenten
+  (nicht in `/dev/shm`), Platz vorher geprüft (Größe plus 64 MiB, `db_no_space`), über 20 GiB
+  `db_too_large_for_sqlite_copy` (übersprungen, kein Fehler des Laufs). restic liest sie über
+  `db-stream` als `sqlite/<name>`, der Objektzähler kommt aus `sqlite_schema` der Kopie. Die
+  Version im Bericht ist die der Bibliothek (`SQLite 3.x`).
+- **Windows** (E7 gilt nicht): SQLite braucht weder Relais noch Programme; der Worker plant
+  SQLite-Läufe auch für einen Agenten unter Windows, und der Agent nimmt sie an.
+- **Restore** (S4, 7.1): Name ohne Ordner (neben die alte Datei bzw. in den Ordner der
+  Verbindung) oder absoluter Pfad (`/…`, `C:\…`; kein `..`, kein Netzpfad), Vorgabe
+  `<name>.restored-<UTC-Zeit><endung>`. Der Agent öffnet den Zielordner ohne Link und legt die
+  Datei mit `O_CREAT|O_EXCL|O_NOFOLLOW` relativ zum Ordner an (Windows: `O_EXCL`), vergleicht den
+  SHA-256, prüft mit `PRAGMA quick_check` und gibt ihr Besitzer und Rechte der alten Datei (sonst
+  den Besitzer des Ordners, 0600; unter Windows erbt sie die Rechte des Ordners). Scheitert
+  etwas, löscht er nur die Datei, die er angelegt hat (dieselbe Inode).
+- **Anleitung:** `sha256sum`, `sqlite3 … 'PRAGMA integrity_check'`, Kopie unter neuem Namen; das
+  Ersetzen der Originaldatei beschreibt sie als Schritt bei gestoppter Anwendung.
+
+### Abweichungen und Grenzen von D5 SQLite
+
+- **Gleiche Inode nach Löschen:** Wird eine Datei gelöscht und neu angelegt, kann das Dateisystem
+  dieselbe Inode vergeben; unter Linux ohne Geburtszeit sieht Restow das nicht als andere Datei.
+  Ersetzen durch Umbenennen (der übliche Weg) erkennt es.
+- **WAL ohne `-shm`:** Eine Datenbank im WAL-Modus, deren Anwendung nicht läuft und deren
+  `-shm`-Datei fehlt, kann SQLite nur lesend nicht immer öffnen; der Lauf meldet dann
+  `db_dump_failed` mit dem Text von SQLite. Restow legt im Ordner der Anwendung nie eine Datei an.
+- **Prüfung:** D6 bringt die Restore-Probe; bis dahin ist eine gesicherte SQLite-Datenbank
+  "ungeprüft".
+- **Agent unter Windows:** übersetzt und gegen die Abnahme des Servers geprüft, aber nicht auf einem
+  Windows-Rechner getestet.
 
 ### Nahtstellen für D3 bis D7
 

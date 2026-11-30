@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  compareWithVendored,
   DEPS_FORMAT,
   foreignModules,
   foreignPackages,
@@ -55,4 +56,32 @@ test("it checks the five shipped targets with the format strings it documents", 
   );
   assert.match(MODULE_FORMAT, /\.Main/);
   assert.match(DEPS_FORMAT, /\.Module/);
+});
+
+test("the agent compiles exactly the vendored modules, at their versions", () => {
+  const vendored = [
+    { path: "modernc.org/sqlite", version: "v1.63.0" },
+    { path: "golang.org/x/sys", version: "v0.49.0" },
+  ];
+  assert.deepEqual(
+    compareWithVendored(
+      {
+        "linux-amd64": ["modernc.org/sqlite@v1.63.0"],
+        "darwin-arm64": ["golang.org/x/sys@v0.49.0"],
+      },
+      vendored,
+    ),
+    [],
+  );
+  const problems = compareWithVendored(
+    { "linux-amd64": ["modernc.org/sqlite@v1.64.0", "github.com/example/thing@v1.0.0"] },
+    vendored,
+  );
+  assert.equal(problems.length, 3);
+  assert.match(problems[0], /modernc.org\/sqlite@v1.64.0 on linux-amd64, vendored is v1.63.0/);
+  assert.match(
+    problems[1],
+    /github.com\/example\/thing@v1.0.0 on linux-amd64, which is not vendored/,
+  );
+  assert.match(problems[2], /golang.org\/x\/sys v0.49.0 is vendored .* compiles it nowhere/);
 });

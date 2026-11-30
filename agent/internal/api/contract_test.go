@@ -97,6 +97,10 @@ func TestContractFixturesRoundTrip(t *testing.T) {
 		{"db-run-finish.json", func() any { return &DBRunFinish{} }, false},
 		// D4: a MySQL report (server_uuid, schemas without OID, character set).
 		{"db-run-finish-mysql.json", func() any { return &DBRunFinish{} }, false},
+		// D5: SQLite, a folder's files, a report under the folder's identity, a restore elsewhere.
+		{"db-probe-result-sqlite-folder.json", func() any { return &DBProbeResult{} }, false},
+		{"db-run-finish-sqlite.json", func() any { return &DBRunFinish{} }, false},
+		{"db-run-spec-sqlite-restore.json", func() any { return &DBRunSpec{} }, false},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {

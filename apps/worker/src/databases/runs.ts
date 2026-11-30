@@ -225,13 +225,15 @@ export async function databaseRunsPass(deps: DatabaseRunDeps): Promise<DatabaseR
         ) last ON true
        WHERE t.status = 'active'
          AND c.enabled
-         AND c.engine IN ('postgresql', 'mysql', 'mariadb')
+         AND c.engine IN ('postgresql', 'mysql', 'mariadb', 'sqlite')
          AND c.mode = 'backup'
-         -- An agent on Windows runs no PostgreSQL or MySQL backup yet (E7, db_platform_unsupported).
-         AND NOT EXISTS (SELECT 1 FROM endpoints e
-                          WHERE c.executor_kind = 'agent'
-                            AND e.id = c.executor_endpoint_id
-                            AND e.os = 'windows')
+         -- An agent on Windows runs no PostgreSQL or MySQL backup yet (E7, db_platform_unsupported);
+         -- SQLite it does (D5, S4).
+         AND (c.engine = 'sqlite'
+              OR NOT EXISTS (SELECT 1 FROM endpoints e
+                              WHERE c.executor_kind = 'agent'
+                                AND e.id = c.executor_endpoint_id
+                                AND e.os = 'windows'))
          AND (last.at IS NULL
               OR last.at <= ${now.toISOString()}::timestamptz - make_interval(
                    mins => greatest(${DB_BACKUP_MIN_INTERVAL_MINUTES}, (c.schedule ->> 'intervalMinutes')::int)))

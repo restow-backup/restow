@@ -344,9 +344,41 @@ func TestSQLiteOpensOnlyARegularFile(t *testing.T) {
 	if code(r) != CodeNotADatabase || r.SQLite != nil {
 		t.Fatalf("link: %+v %+v", r.Error, r.SQLite)
 	}
+	// A folder (D5, S4) lists its SQLite files; the link to one is no file of it.
 	r = Run(context.Background(), api.DBProbeSpec{Path: &dir, AuthMethod: AuthSocket, TimeoutSeconds: 5}, fast)
+	if r.Error != nil || r.SQLite == nil || r.SQLite.Kind != "folder" || len(r.SQLite.Files) != 1 || r.SQLite.Files[0].Name != "app.db" {
+		t.Fatalf("directory: %+v %+v", r.Error, r.SQLite)
+	}
+	dirLink := filepath.Join(t.TempDir(), "dir-link")
+	_ = os.Symlink(dir, dirLink)
+	r = Run(context.Background(), api.DBProbeSpec{Path: &dirLink, AuthMethod: AuthSocket, TimeoutSeconds: 5, PathPatterns: []string{"*.db"}}, fast)
+	if code(r) != CodeNotADatabase || r.SQLite != nil {
+		t.Fatalf("link to a folder: %+v %+v", r.Error, r.SQLite)
+	}
+	// Patterns name a folder: a file is refused.
+	r = Run(context.Background(), api.DBProbeSpec{Path: &db, AuthMethod: AuthSocket, TimeoutSeconds: 5, PathPatterns: []string{"*.db"}}, fast)
 	if code(r) != CodeNotADatabase {
-		t.Fatalf("directory: %+v", r.Error)
+		t.Fatalf("file with patterns: %+v", r.Error)
+	}
+}
+
+// claim: DB-009
+func TestSQLiteFolderKeepsAtMostFiftyFiles(t *testing.T) {
+	dir := t.TempDir()
+	header := make([]byte, 4096)
+	copy(header, sqliteMagic)
+	binary.BigEndian.PutUint16(header[16:18], 4096)
+	for i := 0; i < SQLiteFolderMax+3; i++ {
+		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("db%03d.sqlite3", i)), header, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	facts, err := ProbeSQLiteFolder(dir, nil)
+	if err != nil || len(facts.Files) != SQLiteFolderMax || !facts.Truncated || facts.Files[0].Name != "db000.sqlite3" {
+		t.Fatalf("%v %+v", err, facts)
+	}
+	if !SQLiteMatch("APP.DB", nil) || SQLiteMatch("app.db-wal", nil) || !SQLiteMatch("x.bin", []string{"*.bin"}) {
+		t.Fatal("patterns")
 	}
 }
 

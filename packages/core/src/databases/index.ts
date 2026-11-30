@@ -13,3 +13,4 @@ export * from "./rating.js";
 export * from "./relay.js";
 export * from "./rights.js";
 export * from "./sanitize.js";
+export * from "./sqlite.js";

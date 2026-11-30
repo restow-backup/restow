@@ -58,6 +58,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const OUT = fileURLToPath(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url));
 const AGENT_OUT = fileURLToPath(new URL("../agent/THIRD_PARTY_NOTICES.txt", import.meta.url));
 const RESTIC_MODULES = "licenses/restic-deps/modules.json";
+/** The Go modules compiled into restow-agent (0.6.0: the SQLite library, docs/DATABASES.md 4.1). */
+const AGENT_MODULES = "licenses/agent-deps/modules.json";
 
 /** A license text up to this many characters is split into copyright lines and body. */
 export const SHORT_TEXT_LIMIT = 3000;
@@ -423,7 +425,11 @@ const FULL_TEXT = { "Apache-2.0": /TERMS AND CONDITIONS FOR USE, REPRODUCTION/i 
  */
 export function readResticModules(
   manifest,
-  { readText = (file) => readFileSync(join(ROOT, "licenses/restic-deps", file), "utf8") } = {},
+  {
+    dir = "licenses/restic-deps",
+    group = "restic-module",
+    readText = (file) => readFileSync(join(ROOT, dir, file), "utf8"),
+  } = {},
 ) {
   return manifest.modules.map((module) => {
     const texts = [
@@ -447,7 +453,7 @@ export function readResticModules(
       cut: false,
       description: moduleSourceNote(module),
       component: false,
-      group: "restic-module",
+      group,
       standardFor,
     };
   });
@@ -603,6 +609,17 @@ const RESTIC_MODULES_INTRO = [
   "covered by the Mozilla Public License 2.0; its entry says where its source code is.",
 ];
 
+/** What the section of the modules in restow-agent says before the list (Markdown and text). */
+const AGENT_MODULES_INTRO = [
+  "restow-agent is a statically linked Go program as well. Besides the Go standard library",
+  "it contains these Go modules, at these versions (an entry that names targets is only in",
+  "the binaries of those targets): the SQLite library modernc.org/sqlite, which the agent",
+  "uses to copy SQLite databases, and what it needs. They are compiled in unmodified. Each",
+  "entry names the module's license, its copyright lines and its license texts, taken from",
+  "the module at that version (vendored in licenses/agent-deps/ by",
+  "scripts/restic-licenses.mjs vendor --agent).",
+];
+
 /** The Markdown of one package or component entry. */
 function renderEntry(entry, heading) {
   const title = entry.version ? `${entry.name} ${entry.version}` : entry.name;
@@ -650,6 +667,7 @@ function renderEntry(entry, heading) {
 export function renderDocument(model) {
   const components = model.packages.filter((entry) => entry.group === "component");
   const modules = model.packages.filter((entry) => entry.group === "restic-module");
+  const agentModules = model.packages.filter((entry) => entry.group === "agent-module");
   const packages = model.packages.filter((entry) => entry.group === "package");
   const lines = [
     "# Third-party notices",
@@ -691,6 +709,17 @@ export function renderDocument(model) {
       "",
     );
     for (const entry of modules) {
+      lines.push(renderEntry(entry, "###"));
+    }
+  }
+  if (agentModules.length > 0) {
+    lines.push(
+      `## Go modules compiled into restow-agent (${agentModules.length})`,
+      "",
+      ...AGENT_MODULES_INTRO,
+      "",
+    );
+    for (const entry of agentModules) {
       lines.push(renderEntry(entry, "###"));
     }
   }
@@ -764,6 +793,7 @@ export function renderAgentNotices(model) {
     .filter((entry) => entry.group === "component")
     .sort((a, b) => Number(b.name === "restow-agent") - Number(a.name === "restow-agent"));
   const modules = model.packages.filter((entry) => entry.group === "restic-module");
+  const agentModules = model.packages.filter((entry) => entry.group === "agent-module");
   const lines = [
     "Restow agent: license and third-party notices",
     "=============================================",
@@ -779,6 +809,14 @@ export function renderAgentNotices(model) {
   ];
   for (const entry of own) {
     lines.push(renderTextEntry(entry));
+  }
+  if (agentModules.length > 0) {
+    lines.push("", `Go modules compiled into restow-agent (${agentModules.length})`);
+    lines.push("=".repeat(lines[lines.length - 1].length), "");
+    lines.push(...wrap(AGENT_MODULES_INTRO.join(" ")), "");
+    for (const entry of agentModules) {
+      lines.push(renderTextEntry(entry));
+    }
   }
   lines.push("", `Go modules compiled into the restic binary (${modules.length})`);
   lines.push("=".repeat(lines[lines.length - 1].length), "");
@@ -808,8 +846,8 @@ function ownCopyright() {
   return { name, copyright };
 }
 
-/** The records of agent/THIRD_PARTY_NOTICES.txt: the agent, Go, restic and the modules in restic. */
-function agentRecords(moduleRecords) {
+/** The records of agent/THIRD_PARTY_NOTICES.txt: the agent, Go, its modules, restic and the modules in restic. */
+function agentRecords(moduleRecords, agentModuleRecords = []) {
   const { copyright } = ownCopyright();
   const all = components();
   const pick = (name) => readComponent(all.find((component) => component.name === name));
@@ -828,7 +866,9 @@ function agentRecords(moduleRecords) {
       statements: [copyright],
       cut: false,
       description:
-        "The Restow endpoint agent, https://github.com/restow-backup/restow (folder agent/). It is built with the Go standard library only.",
+        agentModuleRecords.length > 0
+          ? 'The Restow endpoint agent, https://github.com/restow-backup/restow (folder agent/). It is built with the Go standard library and the Go modules listed under "Go modules compiled into restow-agent".'
+          : "The Restow endpoint agent, https://github.com/restow-backup/restow (folder agent/). It is built with the Go standard library only.",
       component: true,
       group: "component",
     },
@@ -842,6 +882,7 @@ function agentRecords(moduleRecords) {
       description:
         "https://github.com/restic/restic. The unmodified release binary, installed next to restow-agent and run by it as a separate process. The Go modules compiled into it follow.",
     },
+    ...agentModuleRecords,
     ...moduleRecords,
   ];
 }
@@ -898,14 +939,25 @@ function main() {
     );
   }
   const moduleRecords = readResticModules(manifest);
-  const records = [...byLabel.values(), ...list.map(readComponent), ...moduleRecords];
+  const agentModuleRecords = existsSync(join(ROOT, AGENT_MODULES))
+    ? readResticModules(JSON.parse(readFileSync(join(ROOT, AGENT_MODULES), "utf8")), {
+        dir: "licenses/agent-deps",
+        group: "agent-module",
+      })
+    : [];
+  const records = [
+    ...byLabel.values(),
+    ...list.map(readComponent),
+    ...agentModuleRecords,
+    ...moduleRecords,
+  ];
   const model = buildModel(records);
   writeFileSync(OUT, renderDocument(model));
   const size = readFileSync(OUT).length;
   console.log(
-    `third-party-notices: ${byLabel.size} packages, ${list.length} other components, ${moduleRecords.length} Go modules in restic and ${model.texts.length} distinct texts written to THIRD_PARTY_NOTICES.md (${size} bytes)`,
+    `third-party-notices: ${byLabel.size} packages, ${list.length} other components, ${agentModuleRecords.length} Go modules in restow-agent, ${moduleRecords.length} Go modules in restic and ${model.texts.length} distinct texts written to THIRD_PARTY_NOTICES.md (${size} bytes)`,
   );
-  const agentModel = buildModel(agentRecords(moduleRecords));
+  const agentModel = buildModel(agentRecords(moduleRecords, agentModuleRecords));
   writeFileSync(AGENT_OUT, renderAgentNotices(agentModel));
   console.log(
     `third-party-notices: ${agentModel.packages.length} entries and ${agentModel.texts.length} distinct texts written to agent/THIRD_PARTY_NOTICES.txt (${readFileSync(AGENT_OUT).length} bytes)`,

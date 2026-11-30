@@ -85,6 +85,9 @@ export const databaseConnections = pgTable(
     host: text("host"),
     port: integer("port"),
     path: text("path"),
+    // SQLite (D5, S4): null when path is one file; the patterns of the files when path is a
+    // folder (not recursive, at most 50 files).
+    pathPatterns: text("path_patterns").array(),
     // PostgreSQL: the database to sign in to (from the URL); null = postgres.
     loginDatabase: text("login_database"),
     executorKind: text("executor_kind").$type<DatabaseExecutorKind>().notNull(),
@@ -153,6 +156,11 @@ export const databaseConnections = pgTable(
     check(
       "database_connections_address_ck",
       sql`CASE WHEN ${t.engine} = 'sqlite' THEN ${t.path} IS NOT NULL AND ${t.host} IS NULL ELSE ${t.host} IS NOT NULL AND ${t.path} IS NULL END`,
+    ),
+    // Patterns only for an SQLite folder: 1 to 10 of them.
+    check(
+      "database_connections_path_patterns_ck",
+      sql`${t.pathPatterns} IS NULL OR (${t.engine} = 'sqlite' AND cardinality(${t.pathPatterns}) BETWEEN 1 AND 10)`,
     ),
     check("database_connections_port_ck", sql`${t.port} IS NULL OR ${t.port} BETWEEN 1 AND 65535`),
     check(

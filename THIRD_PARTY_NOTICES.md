@@ -31,7 +31,7 @@ https://go.dev/LICENSE. Linked into restow-agent, the endpoint agent that is bui
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### MariaDB client programs 11.8
 
@@ -39,7 +39,7 @@ https://mariadb.org. mariadb-dump and mariadb of MariaDB 11.8 LTS, installed unm
 
 - License: GPL-2.0-only
 - Copyright: `Copyright (C) 1989, 1991 Free Software Foundation, Inc.,`
-- License text: [text 45](#text-45)
+- License text: [text 47](#text-47)
 
 ### MySQL client programs 8.4.13
 
@@ -187,7 +187,7 @@ https://dev.mysql.com. mysqldump, mysql and mysqlbinlog of MySQL 8.4 LTS with th
   - `Copyright (C) 1991, 1999 Free Software Foundation, Inc.`
   - `Copyright Holder, and derivatives of that collection of files`
   - `Copyright Holder, but only to the computing community at large`
-- License text: [text 88](#text-88)
+- License text: [text 92](#text-92)
 
 ### PostgreSQL client programs 18
 
@@ -195,7 +195,7 @@ https://www.postgresql.org. pg_dump, pg_dumpall and pg_restore of the newest maj
 
 - License: PostgreSQL
 - Copyright: no copyright line in the package; no author in package.json
-- License text: [text 112](#text-112)
+- License text: [text 116](#text-116)
 
 ### msgreader test files
 
@@ -205,7 +205,7 @@ https://github.com/HiraokaHyperTools/msgreader. The Outlook .msg files in packag
 - Copyright:
   - `Copyright 2019 HIRAOKA HYPERS TOOLS, Inc.`
   - `Copyright 2016 Yury Karpovich`
-- License text: [text 30](#text-30)
+- License text: [text 31](#text-31)
 
 ### restic 0.19.1
 
@@ -213,7 +213,7 @@ https://github.com/restic/restic. The backup engine of the endpoint agent and of
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) 2014, Alexander Neumann <alexander@bumpern.de>`
-- License text: [text 36](#text-36)
+- License text: [text 37](#text-37)
 
 ### shadcn/ui
 
@@ -335,7 +335,7 @@ Source: https://github.com/Backblaze/blazer (tag v0.7.2).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2016, the Blazer authors`
-- License text: [text 2](#text-2), [text 86](#text-86)
+- License text: [text 2](#text-2), [text 90](#text-90)
 
 ### github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.31.0
 
@@ -380,7 +380,7 @@ Source: https://github.com/anacrolix/fuse (tag v0.3.1). Only in the restic binar
   - `Copyright (c) 2009, 2011, 2012 The Go Authors.`
   - `Copyright (C) 2001-2007  Miklos Szeredi <miklos@szeredi.hu>`
   - `Copyright (C) 2001-2007 Miklos Szeredi. All rights reserved.`
-- License text: [text 75](#text-75)
+- License text: [text 79](#text-79)
 
 ### github.com/cenkalti/backoff/v4 v4.3.0
 
@@ -412,7 +412,7 @@ Source: https://github.com/dustin/go-humanize (tag v1.0.1).
 
 - License: MIT
 - Copyright: `Copyright (c) 2005-2008  Dustin Sallings <dustin@spy.net>`
-- License text: [text 102](#text-102)
+- License text: [text 41](#text-41)
 
 ### github.com/elithrar/simple-scrypt v1.4.1
 
@@ -428,7 +428,7 @@ Source: https://github.com/felixge/httpsnoop (tag v1.0.4).
 
 - License: MIT
 - Copyright: `Copyright (c) 2016 Felix Geisendörfer (felix@debuggable.com)`
-- License text: [text 56](#text-56)
+- License text: [text 58](#text-58)
 
 ### github.com/go-ini/ini v1.67.0
 
@@ -436,7 +436,7 @@ Source: https://github.com/go-ini/ini (tag v1.67.0).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2014 Unknwon`
-- License text: [text 68](#text-68)
+- License text: [text 72](#text-72)
 
 ### github.com/go-logr/logr v1.4.3
 
@@ -444,7 +444,7 @@ Source: https://github.com/go-logr/logr (tag v1.4.3).
 
 - License: Apache-2.0
 - Copyright: no copyright line in the module's license or NOTICE files
-- License text: [text 31](#text-31)
+- License text: [text 32](#text-32)
 
 ### github.com/go-logr/stdr v1.2.2
 
@@ -460,7 +460,7 @@ Source: https://github.com/go-ole/go-ole (tag v1.3.0). Only in the restic binary
 
 - License: MIT
 - Copyright: `Copyright © 2013-2017 Yasuhiro Matsumoto, <mattn.jp@gmail.com>`
-- License text: [text 125](#text-125)
+- License text: [text 132](#text-132)
 
 ### github.com/golang-jwt/jwt/v5 v5.3.1
 
@@ -486,7 +486,7 @@ Source: https://github.com/google/uuid (tag v1.6.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2009,2014 Google Inc. All rights reserved.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
 
 ### github.com/googleapis/enterprise-certificate-proxy v0.3.16
 
@@ -502,7 +502,7 @@ Source: https://github.com/googleapis/gax-go (tag v2.22.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2016, Google Inc.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
 
 ### github.com/hashicorp/golang-lru/v2 v2.0.7
 
@@ -510,7 +510,7 @@ Covered by the Mozilla Public License 2.0. restic contains this module unmodifie
 
 - License: MPL-2.0
 - Copyright: `Copyright (c) 2014 HashiCorp, Inc.`
-- License text: [text 74](#text-74)
+- License text: [text 78](#text-78)
 
 ### github.com/inconshreveable/mousetrap v1.1.0
 
@@ -518,7 +518,7 @@ Source: https://github.com/inconshreveable/mousetrap (tag v1.1.0). Only in the r
 
 - License: Apache-2.0
 - Copyright: `Copyright 2022 Alan Shreve (@inconshreveable)`
-- License text: [text 48](#text-48)
+- License text: [text 50](#text-50)
 
 ### github.com/klauspost/compress v1.18.6
 
@@ -532,7 +532,7 @@ Source: https://github.com/klauspost/compress (tag v1.18.6).
   - `Copyright (c) 2015 Klaus Post`
   - `Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.`
   - `Copyright 2016 The filepathx Authors`
-- License text: [text 73](#text-73)
+- License text: [text 77](#text-77)
 
 ### github.com/klauspost/cpuid/v2 v2.2.11
 
@@ -548,7 +548,7 @@ Source: https://github.com/klauspost/crc32 (tag v1.3.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2012 The Go Authors. All rights reserved.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
 
 ### github.com/kr/fs v0.1.0
 
@@ -556,7 +556,7 @@ Source: the Go module github.com/kr/fs v0.1.0.
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2012 The Go Authors. All rights reserved.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
 
 ### github.com/kylelemons/godebug v1.1.0
 
@@ -580,7 +580,7 @@ Source: the Go module github.com/minio/md5-simd v1.1.2.
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright (c) 2009 The Go Authors. All rights reserved.`
-- License text: [text 2](#text-2), [text 15](#text-15)
+- License text: [text 2](#text-2), [text 9](#text-9)
 
 ### github.com/minio/minio-go/v7 v7.1.0
 
@@ -589,7 +589,7 @@ Source: https://github.com/minio/minio-go (tag v7.1.0).
 - License: Apache-2.0
 - Copyright: no copyright line in the module's license or NOTICE files
 - License text: [text 2](#text-2)
-- Notice file: [text 101](#text-101)
+- Notice file: [text 106](#text-106)
 
 ### github.com/ncw/swift/v2 v2.0.5
 
@@ -597,7 +597,7 @@ Source: https://github.com/ncw/swift (tag v2.0.5).
 
 - License: MIT
 - Copyright: `Copyright (C) 2012 by Nick Craig-Wood http://www.craig-wood.com/nick/`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### github.com/peterbourgon/unixtransport v0.0.7
 
@@ -621,7 +621,7 @@ Source: https://github.com/pkg/browser.
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) 2014, Dave Cheney <dave@cheney.net>`
-- License text: [text 41](#text-41)
+- License text: [text 43](#text-43)
 
 ### github.com/pkg/errors v0.9.1
 
@@ -629,7 +629,7 @@ Source: the Go module github.com/pkg/errors v0.9.1.
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) 2015, Dave Cheney <dave@cheney.net>`
-- License text: [text 41](#text-41)
+- License text: [text 43](#text-43)
 
 ### github.com/pkg/sftp v1.13.10
 
@@ -637,7 +637,7 @@ Source: https://github.com/pkg/sftp (tag v1.13.10).
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) 2013, Dave Cheney`
-- License text: [text 116](#text-116)
+- License text: [text 122](#text-122)
 
 ### github.com/pkg/xattr v0.4.12
 
@@ -647,7 +647,7 @@ Source: https://github.com/pkg/xattr (tag v0.4.12). Only in the restic binary fo
 - Copyright:
   - `Copyright (c) 2012 Dave Cheney. All rights reserved.`
   - `Copyright (c) 2014 Kuba Podgórski. All rights reserved.`
-- License text: [text 113](#text-113)
+- License text: [text 117](#text-117)
 
 ### github.com/restic/chunker v0.4.0
 
@@ -655,7 +655,7 @@ Source: the Go module github.com/restic/chunker v0.4.0.
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) 2014, Alexander Neumann <alexander@bumpern.de>`
-- License text: [text 114](#text-114)
+- License text: [text 118](#text-118)
 
 ### github.com/rs/xid v1.6.0
 
@@ -663,7 +663,7 @@ Source: https://github.com/rs/xid (tag v1.6.0).
 
 - License: MIT
 - Copyright: `Copyright (c) 2015 Olivier Poitrey <rs@dailymotion.com>`
-- License text: [text 105](#text-105)
+- License text: [text 109](#text-109)
 
 ### github.com/russross/blackfriday/v2 v2.1.0
 
@@ -671,7 +671,7 @@ Source: the Go module github.com/russross/blackfriday/v2 v2.1.0.
 
 - License: BSD-2-Clause
 - Copyright: `Copyright © 2011 Russ Ross`
-- License text: [text 72](#text-72)
+- License text: [text 76](#text-76)
 
 ### github.com/spf13/cobra v1.10.2
 
@@ -679,7 +679,7 @@ Source: https://github.com/spf13/cobra (tag v1.10.2).
 
 - License: Apache-2.0
 - Copyright: no copyright line in the module's license or NOTICE files
-- License text: [text 51](#text-51)
+- License text: [text 53](#text-53)
 
 ### github.com/spf13/pflag v1.0.10
 
@@ -689,7 +689,7 @@ Source: https://github.com/spf13/pflag (tag v1.0.10).
 - Copyright:
   - `Copyright (c) 2012 Alex Ogier. All rights reserved.`
   - `Copyright (c) 2012 The Go Authors. All rights reserved.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
 
 ### github.com/tinylib/msgp v1.6.1
 
@@ -697,7 +697,7 @@ Source: https://github.com/tinylib/msgp (tag v1.6.1).
 
 - License: MIT
 - Copyright: `Copyright (c) 2014 Philip Hofer`
-- License text: [text 111](#text-111)
+- License text: [text 115](#text-115)
 
 ### github.com/zeebo/xxh3 v1.1.0
 
@@ -707,7 +707,7 @@ Source: https://github.com/zeebo/xxh3 (tag v1.1.0).
 - Copyright:
   - `Copyright (c) 2012-2014, Yann Collet`
   - `Copyright (c) 2019, Jeff Wendling`
-- License text: [text 70](#text-70)
+- License text: [text 74](#text-74)
 
 ### go.opentelemetry.io/auto/sdk v1.2.1
 
@@ -723,7 +723,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go-contrib (tag detector
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.67.0
 
@@ -731,7 +731,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go-contrib (tag instrume
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.67.0
 
@@ -739,7 +739,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go-contrib (tag instrume
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/otel v1.43.0
 
@@ -747,7 +747,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go (tag v1.43.0).
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/otel/metric v1.43.0
 
@@ -755,7 +755,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go (tag metric/v1.43.0, 
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/otel/sdk v1.43.0
 
@@ -763,7 +763,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go (tag sdk/v1.43.0, fol
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/otel/sdk/metric v1.43.0
 
@@ -771,7 +771,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go (tag sdk/metric/v1.43
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.opentelemetry.io/otel/trace v1.43.0
 
@@ -779,7 +779,7 @@ Source: https://github.com/open-telemetry/opentelemetry-go (tag trace/v1.43.0, f
 
 - License: Apache-2.0 AND BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 14](#text-14)
+- License text: [text 15](#text-15)
 
 ### go.uber.org/automaxprocs v1.6.0
 
@@ -787,7 +787,7 @@ Source: https://github.com/uber-go/automaxprocs (tag v1.6.0).
 
 - License: MIT
 - Copyright: `Copyright (c) 2017 Uber Technologies, Inc.`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### go.yaml.in/yaml/v3 v3.0.4
 
@@ -799,8 +799,8 @@ Source: https://github.com/yaml/go-yaml (tag v3.0.4).
   - `Copyright (c) 2006-2011 Kirill Simonov`
   - `Copyright (c) 2011-2019 Canonical Ltd`
   - `Copyright 2011-2016 Canonical Ltd.`
-- License text: [text 2](#text-2), [text 127](#text-127)
-- Notice file: [text 76](#text-76)
+- License text: [text 2](#text-2), [text 134](#text-134)
+- Notice file: [text 80](#text-80)
 
 ### golang.org/x/crypto v0.52.0
 
@@ -808,7 +808,7 @@ Source: https://go.googlesource.com/crypto (tag v0.52.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/net v0.55.0
 
@@ -816,7 +816,7 @@ Source: https://go.googlesource.com/net (tag v0.55.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/oauth2 v0.36.0
 
@@ -824,7 +824,7 @@ Source: https://go.googlesource.com/oauth2 (tag v0.36.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/sync v0.20.0
 
@@ -832,7 +832,7 @@ Source: https://go.googlesource.com/sync (tag v0.20.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/sys v0.45.0
 
@@ -840,7 +840,7 @@ Source: https://go.googlesource.com/sys (tag v0.45.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/term v0.43.0
 
@@ -848,7 +848,7 @@ Source: https://go.googlesource.com/term (tag v0.43.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/text v0.37.0
 
@@ -856,7 +856,7 @@ Source: https://go.googlesource.com/text (tag v0.37.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### golang.org/x/time v0.15.0
 
@@ -864,7 +864,7 @@ Source: https://go.googlesource.com/time (tag v0.15.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2009 The Go Authors.`
-- License text: [text 11](#text-11)
+- License text: [text 12](#text-12)
 
 ### google.golang.org/api v0.282.0
 
@@ -872,7 +872,7 @@ Source: https://github.com/googleapis/google-api-go-client (tag v0.282.0).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2011 Google Inc. All rights reserved.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
 
 ### google.golang.org/genproto v0.0.0-20260319201613-d00831a3d3e7
 
@@ -905,7 +905,7 @@ Source: https://github.com/grpc/grpc-go (tag v1.81.1).
 - License: Apache-2.0
 - Copyright: `Copyright 2014 gRPC authors.`
 - License text: [text 2](#text-2)
-- Notice file: [text 77](#text-77)
+- Notice file: [text 81](#text-81)
 
 ### google.golang.org/protobuf v1.36.11
 
@@ -913,7 +913,151 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2018 The Go Authors. All rights reserved.`
-- License text: [text 15](#text-15)
+- License text: [text 9](#text-9)
+
+## Go modules compiled into restow-agent (10)
+
+restow-agent is a statically linked Go program as well. Besides the Go standard library
+it contains these Go modules, at these versions (an entry that names targets is only in
+the binaries of those targets): the SQLite library modernc.org/sqlite, which the agent
+uses to copy SQLite databases, and what it needs. They are compiled in unmodified. Each
+entry names the module's license, its copyright lines and its license texts, taken from
+the module at that version (vendored in licenses/agent-deps/ by
+scripts/restic-licenses.mjs vendor --agent).
+
+### github.com/dustin/go-humanize v1.1.0
+
+Source: https://github.com/dustin/go-humanize (tag v1.1.0).
+
+- License: MIT
+- Copyright: `Copyright (c) 2005-2008  Dustin Sallings <dustin@spy.net>`
+- License text: [text 41](#text-41)
+
+### github.com/google/uuid v1.6.0
+
+Source: https://github.com/google/uuid (tag v1.6.0). Only in the restic binary for darwin-amd64, darwin-arm64, linux-amd64, linux-arm64.
+
+- License: BSD-3-Clause
+- Copyright: `Copyright (c) 2009,2014 Google Inc. All rights reserved.`
+- License text: [text 9](#text-9)
+
+### github.com/mattn/go-isatty v0.0.24
+
+Source: https://github.com/mattn/go-isatty (tag v0.0.24). Only in the restic binary for darwin-amd64, darwin-arm64, windows-amd64.
+
+- License: MIT
+- Copyright: `Copyright (c) Yasuhiro MATSUMOTO <mattn.jp@gmail.com>`
+- License text: [text 105](#text-105)
+
+### github.com/ncruces/go-strftime v1.1.0
+
+Source: https://github.com/ncruces/go-strftime (tag v1.1.0). Only in the restic binary for darwin-amd64, darwin-arm64, windows-amd64.
+
+- License: MIT
+- Copyright: `Copyright (c) 2022 Nuno Cruces`
+- License text: [text 1](#text-1)
+
+### github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+
+Source: https://github.com/remyoudompheng/bigfft.
+
+- License: BSD-3-Clause
+- Copyright: `Copyright (c) 2012 The Go Authors. All rights reserved.`
+- License text: [text 9](#text-9)
+
+### golang.org/x/sys v0.49.0
+
+Source: https://go.googlesource.com/sys (tag v0.49.0).
+
+- License: BSD-3-Clause
+- Copyright: `Copyright 2009 The Go Authors.`
+- License text: [text 12](#text-12)
+
+### modernc.org/libc v1.80.1
+
+Source: https://gitlab.com/cznic/libc (tag v1.80.1).
+
+- License: BSD-3-Clause AND MIT
+- Copyright:
+  - `Copyright (c) 2017 The Libc Authors. All rights reserved.`
+  - `Copyright (c) 2009 The Go Authors. All rights reserved.`
+  - `Copyright © 2005-2020 Rich Felker, et al.`
+  - `Copyright © 1993,2004 Sun Microsystems or`
+  - `Copyright © 2003-2011 David Schultz or`
+  - `Copyright © 2003-2009 Steven G. Kargl or`
+  - `Copyright © 2003-2009 Bruce D. Evans or`
+  - `Copyright © 2008 Stephen L. Moshier or`
+  - `Copyright © 2017-2018 Arm Limited`
+  - `Copyright © 1999-2019, Arm Limited.`
+  - `Copyright © 1994 David Burren. It is licensed under a BSD license.`
+  - `Copyright (c) 2012 Dominik Honnef`
+  - `Copyright (c) 2003-2025 Eelco Dolstra and the Nixpkgs/NixOS contributors`
+- License text: [text 30](#text-30), [text 61](#text-61)
+
+### modernc.org/mathutil v1.7.1
+
+Source: https://gitlab.com/cznic/mathutil (tag v1.7.1).
+
+- License: BSD-3-Clause
+- Copyright: `Copyright (c) 2014 The mathutil Authors. All rights reserved.`
+- License text: [text 30](#text-30)
+
+### modernc.org/memory v1.12.1
+
+Source: https://gitlab.com/cznic/memory (tag v1.12.1).
+
+- License: BSD-3-Clause
+- Copyright:
+  - `Copyright (c) 2017 The Memory Authors. All rights reserved.`
+  - `Copyright (c) 2009 The Go Authors. All rights reserved.`
+  - `Copyright (c) 2011, Evan Shaw <edsrzf@gmail.com>`
+- License text: [text 9](#text-9), [text 30](#text-30), [text 120](#text-120), [text 136](#text-136)
+
+### modernc.org/sqlite v1.63.0
+
+Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
+
+- License: BSD-3-Clause AND blessing
+- Copyright:
+  - `Copyright (c) 2017 The Sqlite Authors. All rights reserved.`
+  - `Copyright (c) 2005-2008  Dustin Sallings <dustin@spy.net>`
+  - `Copyright (c) 2009,2014 Google Inc. All rights reserved.`
+  - `Copyright (c) 2015 The Go Authors. All rights reserved.`
+  - `Copyright (c) 2012 The Go Authors. All rights reserved.`
+  - `Copyright (c) 2009 The Go Authors. All rights reserved.`
+  - `Copyright 2009 The Go Authors.`
+  - `Copyright (c) 2014 The CC Authors. All rights reserved.`
+  - `Copyright (c) 2017 The CCGO Authors. All rights reserved.`
+  - `Copyright (c) 2014 The fileutil Authors. All rights reserved.`
+  - `Copyright (c) 2017 The Libc Authors. All rights reserved.`
+  - `Copyright (c) 2014 The mathutil Authors. All rights reserved.`
+  - `Copyright (c) 2014 The mersenne Authors. All rights reserved.`
+  - `Copyright (c) 2017 The Memory Authors. All rights reserved.`
+  - `Copyright (c) 2019 The Opt Authors. All rights reserved.`
+  - `Copyright (c) 2014 The sortutil Authors. All rights reserved.`
+  - `Copyright (c) 2014 The strutil Authors. All rights reserved.`
+  - `Copyright (c) 2011, Evan Shaw <edsrzf@gmail.com>`
+  - `Copyright (c) 2022 Nuno Cruces`
+  - `Copyright (c) 2024 Alex Garcia`
+  - `Copyright 2009-2017 Andrea Leofreddi <a.leofreddi@vleo.net>. All rights reserved.`
+  - `Copyright (c) 2011 CZ.NIC z.s.p.o. All rights reserved.`
+  - `Copyright (c) 2015 Chzyer`
+  - `Copyright (c) 2014 HashiCorp, Inc.`
+  - `Copyright (c) Yasuhiro MATSUMOTO <mattn.jp@gmail.com>`
+  - `Copyright (c) 2016 The GC Authors. All rights reserved.`
+  - `Copyright (c) 2025 The goabi0 Authors. All rights reserved.`
+  - `Copyright © 2005-2020 Rich Felker, et al.`
+  - `Copyright © 1993,2004 Sun Microsystems or`
+  - `Copyright © 2003-2011 David Schultz or`
+  - `Copyright © 2003-2009 Steven G. Kargl or`
+  - `Copyright © 2003-2009 Bruce D. Evans or`
+  - `Copyright © 2008 Stephen L. Moshier or`
+  - `Copyright © 2017-2018 Arm Limited`
+  - `Copyright © 1999-2019, Arm Limited.`
+  - `Copyright © 1994 David Burren. It is licensed under a BSD license.`
+  - `Copyright (c) 2012 Dominik Honnef`
+  - `Copyright (c) 2003-2025 Eelco Dolstra and the Nixpkgs/NixOS contributors`
+- License text: [text 1](#text-1), [text 60](#text-60), [text 119](#text-119), [text 124](#text-124)
 
 ## Packages (490)
 
@@ -927,19 +1071,19 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 52](#text-52)
+- License text: [text 54](#text-54)
 
 ### @aws-sdk/core 3.981.1
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 67](#text-67)
+- License text: [text 71](#text-71)
 
 ### @aws-sdk/credential-provider-env 3.972.85
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @aws-sdk/credential-provider-http 3.972.87
 
@@ -951,7 +1095,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @aws-sdk/credential-provider-login 3.972.93
 
@@ -963,7 +1107,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @aws-sdk/credential-provider-process 3.972.85
 
@@ -1005,25 +1149,25 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @aws-sdk/types 3.975.1
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @aws-sdk/xml-builder 3.972.43
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @aws/lambda-invoke-store 0.3.0
 
 - License: Apache-2.0
 - Copyright: no copyright line in the package; author in package.json: Amazon Web Services
-- License text: [text 46](#text-46)
+- License text: [text 48](#text-48)
 
 ### @babel/runtime 7.29.7
 
@@ -1035,49 +1179,49 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/drizzle-adapter 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/kysely-adapter 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/memory-adapter 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/mongo-adapter 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/passkey 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/prisma-adapter 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/telemetry 1.7.27
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### @better-auth/utils 0.5.1
 
@@ -1095,7 +1239,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright © 2024 Sasha Koss`
-- License text: [text 97](#text-97)
+- License text: [text 101](#text-101)
 
 ### @drizzle-team/brocli 0.10.2
 
@@ -1146,7 +1290,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ThinItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ExtraLight.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ExtraLightItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Light.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-LightItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Regular.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Italic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Medium.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-MediumItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-SemiBold.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-SemiBoldItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Bold.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-BoldItalic.ttf: Copyright 2017 IBM Corp. All rights reserved.`
   - `Copyright Holder. This restriction only applies to the primary font name as`
   - `Copyright Holder(s) and the Author(s) or with their explicit written`
-- License text: [text 78](#text-78)
+- License text: [text 82](#text-82)
 
 ### @fontsource/inter-tight 5.3.0
 
@@ -1155,7 +1299,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight) InterTight-Italic[wght].ttf: Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)`
   - `Copyright Holder. This restriction only applies to the primary font name as`
   - `Copyright Holder(s) and the Author(s) or with their explicit written`
-- License text: [text 79](#text-79)
+- License text: [text 83](#text-83)
 
 ### @formatjs/ecma402-abstract 2.3.6
 
@@ -1203,7 +1347,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BlueOak-1.0.0
 - Copyright: no copyright line in the package; no author in package.json
-- License text: [text 32](#text-32)
+- License text: [text 33](#text-33)
 
 ### @jridgewell/resolve-uri 3.1.2
 
@@ -1227,7 +1371,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) 2019, kenjiuno`
-- License text: [text 36](#text-36)
+- License text: [text 37](#text-37)
 
 ### @kenjiuno/msgreader 1.29.0
 
@@ -1235,7 +1379,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright:
   - `Copyright 2019 HIRAOKA HYPERS TOOLS, Inc.`
   - `Copyright 2016 Yury Karpovich`
-- License text: [text 30](#text-30)
+- License text: [text 31](#text-31)
 
 ### @levischuck/tiny-cbor 0.2.11
 
@@ -1835,13 +1979,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2020 Matthew Miller`
-- License text: [text 38](#text-38)
+- License text: [text 39](#text-39)
 
 ### @simplewebauthn/server 13.3.3
 
 - License: MIT
 - Copyright: `Copyright (c) 2020 Matthew Miller`
-- License text: [text 38](#text-38)
+- License text: [text 39](#text-39)
 
 ### @smithy/core 3.41.0
 
@@ -1853,25 +1997,25 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @smithy/fetch-http-handler 5.8.1
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @smithy/node-http-handler 4.14.2
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @smithy/signature-v4 5.7.5
 
 - License: Apache-2.0
 - Copyright: `Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.`
-- License text: [text 9](#text-9)
+- License text: [text 10](#text-10)
 
 ### @smithy/types 4.20.0
 
@@ -1895,7 +2039,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2024 SWC contributors.`
-- License text: [text 53](#text-53)
+- License text: [text 55](#text-55)
 
 ### @tanstack/history 1.162.5
 
@@ -2087,13 +2231,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: (MIT OR EUPL-1.1+)
 - Copyright: `Copyright (c) 2011-2019, 2024 Andris Reinman and Zone Media OÜ`
-- License text: [text 1](#text-1), [text 37](#text-37)
+- License text: [text 1](#text-1), [text 38](#text-38)
 
 ### @zone-eu/mailsplit 5.4.31
 
 - License: (MIT OR EUPL-1.1+)
 - Copyright: `Copyright (c) 2011-2019, 2024 Andris Reinman and Zone Media OÜ`
-- License text: [text 1](#text-1), [text 37](#text-37)
+- License text: [text 1](#text-1), [text 38](#text-38)
 
 ### abort-controller 3.0.0
 
@@ -2125,7 +2269,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright:
   - `Copyright (c) 2014, GMO GlobalSign`
   - `Copyright (c) 2015-2022, Peculiar Ventures`
-- License text: [text 69](#text-69)
+- License text: [text 73](#text-73)
 
 ### assertion-error 2.0.1
 
@@ -2137,13 +2281,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2010-2018 Caolan McMahon`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### atomic-sleep 1.0.0
 
 - License: MIT
 - Copyright: `Copyright (c) 2020 David Mark Clements`
-- License text: [text 124](#text-124)
+- License text: [text 131](#text-131)
 
 ### b4a 1.9.0
 
@@ -2155,7 +2299,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: no copyright line in the package; no author in package.json
-- License text: [text 61](#text-61)
+- License text: [text 65](#text-65)
 
 ### bare-events 2.9.2
 
@@ -2176,7 +2320,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright 2023 Holepunch Inc`
   - `Copyright Joyent, Inc. and other Node contributors.`
 - License text: [text 2](#text-2)
-- Notice file: [text 80](#text-80)
+- Notice file: [text 84](#text-84)
 
 ### bare-stream 2.13.4
 
@@ -2206,7 +2350,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2024 - present, Bereket Engida`
-- License text: [text 13](#text-13)
+- License text: [text 14](#text-14)
 
 ### better-call 1.4.6
 
@@ -2224,13 +2368,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright 2015, Dustin Diaz (the "Original Author")`
-- License text: [text 94](#text-94)
+- License text: [text 98](#text-98)
 
 ### brace-expansion 5.0.12
 
 - License: MIT
 - Copyright: `Copyright Julian Gruber <julian@juliangruber.com>`
-- License text: [text 99](#text-99)
+- License text: [text 103](#text-103)
 
 ### brotli 1.3.3
 
@@ -2248,7 +2392,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2013-2024 Brian J. Brennan`
-- License text: [text 122](#text-122)
+- License text: [text 129](#text-129)
 
 ### buffer-from 1.1.2
 
@@ -2260,7 +2404,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright © 2017 Aditya Yadav, http://netroy.in`
-- License text: [text 126](#text-126)
+- License text: [text 133](#text-133)
 
 ### chai 6.3.0
 
@@ -2272,13 +2416,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2022 Joe Bell`
-- License text: [text 50](#text-50)
+- License text: [text 52](#text-52)
 
 ### clone 2.1.2
 
 - License: MIT
 - Copyright: `Copyright © 2011-2015 Paul Vorbach <paul@vorba.ch>`
-- License text: [text 107](#text-107)
+- License text: [text 111](#text-111)
 
 ### clsx 2.1.1
 
@@ -2302,7 +2446,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2015 Dmitry Ivanov`
-- License text: [text 44](#text-44)
+- License text: [text 46](#text-46)
 
 ### color-string 2.1.4
 
@@ -2314,7 +2458,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>`
-- License text: [text 33](#text-33)
+- License text: [text 34](#text-34)
 
 ### compress-commons 7.0.1
 
@@ -2329,7 +2473,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com>`
   - `Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>`
   - `Copyright (c) 2015 Nathan Friedly <nathan@nfriedly.com> (http://nfriedly.com/)`
-- License text: [text 93](#text-93)
+- License text: [text 97](#text-97)
 
 ### core-util-is 1.0.3
 
@@ -2341,7 +2485,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright (C) 2014-present   SheetJS LLC`
-- License text: [text 49](#text-49)
+- License text: [text 51](#text-51)
 
 ### crc32-stream 7.0.1
 
@@ -2359,7 +2503,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2017-2018 Fredrik Nicol`
-- License text: [text 104](#text-104)
+- License text: [text 108](#text-108)
 
 ### d3-array 3.2.4
 
@@ -2379,7 +2523,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright:
   - `Copyright 2010-2021 Mike Bostock`
   - `Copyright 2001 Robert Penner`
-- License text: [text 115](#text-115)
+- License text: [text 121](#text-121)
 
 ### d3-format 3.1.2
 
@@ -2447,25 +2591,25 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright:
   - `Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca>`
   - `Copyright (c) 2018-2021 Josh Junon`
-- License text: [text 64](#text-64)
+- License text: [text 68](#text-68)
 
 ### decimal.js 10.6.0
 
 - License: MIT
 - Copyright: `Copyright (c) 2025 Michael Mclaughlin`
-- License text: [text 120](#text-120)
+- License text: [text 127](#text-127)
 
 ### decimal.js-light 2.5.1
 
 - License: MIT
 - Copyright: `Copyright (c) 2020 Michael Mclaughlin`
-- License text: [text 119](#text-119)
+- License text: [text 126](#text-126)
 
 ### deepmerge-ts 8.0.2
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2021, Rebecca Stevens`
-- License text: [text 71](#text-71)
+- License text: [text 75](#text-75)
 
 ### defu 6.1.7
 
@@ -2477,7 +2621,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: no copyright line in the package; author in package.json: Lovell Fuller
-- License text: [text 31](#text-31)
+- License text: [text 32](#text-32)
 
 ### detect-node-es 1.1.0
 
@@ -2495,49 +2639,49 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2014 The cheeriojs contributors`
-- License text: [text 85](#text-85)
+- License text: [text 89](#text-89)
 
 ### dom-serializer 3.1.1
 
 - License: MIT
 - Copyright: `Copyright © 2022 The Cheerio contributors`
-- License text: [text 108](#text-108)
+- License text: [text 112](#text-112)
 
 ### domelementtype 2.3.0
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### domelementtype 3.0.0
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### domhandler 5.0.3
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### domhandler 6.0.1
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### domutils 3.2.2
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### domutils 4.0.2
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### drizzle-kit 0.31.11
 
@@ -2569,25 +2713,25 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright:
   - `Copyright (c) 2012-present polygonplanet`
   - `Copyright (c) Microsoft Corporation.`
-- License text: [text 95](#text-95)
+- License text: [text 99](#text-99)
 
 ### entities 4.5.0
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### entities 7.0.1
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### entities 8.1.0
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 12](#text-12)
+- License text: [text 13](#text-13)
 
 ### env-paths 3.0.0
 
@@ -2599,7 +2743,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (C) 2018-2022 Guy Bedford`
-- License text: [text 100](#text-100)
+- License text: [text 104](#text-104)
 
 ### es-toolkit 1.52.0
 
@@ -2608,7 +2752,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright (c) 2024 Viva Republica, Inc.`
   - `Copyright OpenJS Foundation and other contributors <https://openjsf.org/>`
 - License text: [text 1](#text-1)
-- Notice file: [text 128](#text-128)
+- Notice file: [text 135](#text-135)
 
 ### esbuild 0.25.12
 
@@ -2650,7 +2794,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright Joyent, Inc. and other Node contributors.`
-- License text: [text 89](#text-89)
+- License text: [text 93](#text-93)
 
 ### events-universal 1.0.1
 
@@ -2662,7 +2806,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2024 Misha Kaletsky`
-- License text: [text 54](#text-54)
+- License text: [text 56](#text-56)
 
 ### fast-deep-equal 3.1.3
 
@@ -2754,7 +2898,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: no copyright line in the package; author in package.json: Malte Legenhausen
-- License text: [text 98](#text-98)
+- License text: [text 102](#text-102)
 
 ### htmlparser2 10.1.0
 
@@ -2772,7 +2916,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright (c) 2021, Yevhen Tiurin <yevhentiurin@gmail.com>`
-- License text: [text 83](#text-83)
+- License text: [text 87](#text-87)
 
 ### i18next 26.7.2
 
@@ -2802,7 +2946,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright 2008 Fair Oaks Labs, Inc.`
-- License text: [text 117](#text-117)
+- License text: [text 123](#text-123)
 
 ### imapflow 1.7.8
 
@@ -2820,7 +2964,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright (c) Isaac Z. Schlueter`
-- License text: [text 118](#text-118)
+- License text: [text 125](#text-125)
 
 ### internmap 2.0.3
 
@@ -2832,13 +2976,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2023, Oath Inc.`
-- License text: [text 87](#text-87)
+- License text: [text 91](#text-91)
 
 ### ip-address 10.7.5
 
 - License: MIT
 - Copyright: `Copyright (C) 2011 by Beau Gunderson`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### is-plain-object 5.1.0
 
@@ -2856,7 +3000,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: no copyright line in the package; no author in package.json
-- License text: [text 90](#text-90)
+- License text: [text 94](#text-94)
 
 ### isarray 1.0.0
 
@@ -2868,13 +3012,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Unlicense
 - Copyright: no copyright line in the package; no author in package.json
-- License text: [text 58](#text-58)
+- License text: [text 62](#text-62)
 
 ### isexe 3.1.5
 
 - License: BlueOak-1.0.0
 - Copyright: no copyright line in the package; author in package.json: Isaac Z. Schlueter
-- License text: [text 32](#text-32)
+- License text: [text 33](#text-33)
 
 ### jay-peg 1.1.1
 
@@ -2928,43 +3072,43 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2014-2017 Andris Reinman`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### libbase64 1.4.1
 
 - License: MIT
 - Copyright: `Copyright (c) 2014-2017 Andris Reinman`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### libmime 5.4.3
 
 - License: MIT
 - Copyright: `Copyright (c) 2014-2016 Andris Reinman`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### libmime 5.6.5
 
 - License: MIT
 - Copyright: `Copyright (c) 2014-2016 Andris Reinman`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### libqp 2.1.1
 
 - License: MIT
 - Copyright: `Copyright (c) 2014-2022 Andris Reinman`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### libqp 3.0.2
 
 - License: MIT
 - Copyright: `Copyright (c) 2014-2022 Andris Reinman`
-- License text: [text 10](#text-10)
+- License text: [text 11](#text-11)
 
 ### lightningcss 1.33.0
 
 - License: MPL-2.0
 - Copyright: no copyright line in the package; no author in package.json
-- License text: [text 55](#text-55)
+- License text: [text 57](#text-57)
 
 ### linebreak 1.1.0
 
@@ -2990,7 +3134,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright:
   - `Copyright (c) 2026 Lucide Icons and Contributors`
   - `Copyright (c) 2013-present Cole Bemis`
-- License text: [text 81](#text-81)
+- License text: [text 85](#text-85)
 
 ### luxon 3.7.2
 
@@ -3020,7 +3164,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BlueOak-1.0.0
 - Copyright: no copyright line in the package; author in package.json: Isaac Z. Schlueter
-- License text: [text 57](#text-57)
+- License text: [text 59](#text-59)
 
 ### ms 2.1.3
 
@@ -3059,7 +3203,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright © 2008-2013 Dmitry Baranovskiy (http://raphaeljs.com)`
   - `Copyright © 2008-2013 Sencha Labs (http://sencha.com)`
   - `Copyright © 2013 Jake Rosoman <jkroso@gmail.com>`
-- License text: [text 43](#text-43)
+- License text: [text 45](#text-45)
 
 ### object-assign 4.1.1
 
@@ -3086,7 +3230,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (C) 2014-2016 by Vitaly Puzrin`
-- License text: [text 63](#text-63)
+- License text: [text 67](#text-67)
 
 ### parse-srcset 1.0.2
 
@@ -3098,7 +3242,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2013 Jake Rosoman <jkroso@gmail.com>`
-- License text: [text 43](#text-43)
+- License text: [text 45](#text-45)
 
 ### parseley 0.13.1
 
@@ -3110,7 +3254,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2014 Devon Govett`
-- License text: [text 91](#text-91)
+- License text: [text 95](#text-95)
 
 ### peberminta 0.10.0
 
@@ -3122,7 +3266,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2014 Andrew Kelley`
-- License text: [text 123](#text-123)
+- License text: [text 130](#text-130)
 
 ### pg 8.23.1
 
@@ -3152,7 +3296,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright © 2017, Charmander <~@charmander.me>`
-- License text: [text 110](#text-110)
+- License text: [text 114](#text-114)
 
 ### pg-pool 3.14.0
 
@@ -3182,7 +3326,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov`
-- License text: [text 82](#text-82)
+- License text: [text 86](#text-86)
 
 ### picomatch 4.0.7
 
@@ -3254,13 +3398,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2013 Roman Shtylman <shtylman@gmail.com>`
-- License text: [text 33](#text-33)
+- License text: [text 34](#text-34)
 
 ### process-nextick-args 2.0.1
 
 - License: MIT
 - Copyright: `Copyright (c) 2015 Calvin Metcalf`
-- License text: [text 103](#text-103)
+- License text: [text 107](#text-107)
 
 ### process-warning 5.1.0
 
@@ -3290,13 +3434,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2016-2019, Peculiar Ventures`
-- License text: [text 92](#text-92)
+- License text: [text 96](#text-96)
 
 ### queue 6.0.2
 
 - License: MIT
 - Copyright: `Copyright (c) 2014 Jesse Tane <jesse.tane@gmail.com>`
-- License text: [text 44](#text-44)
+- License text: [text 46](#text-46)
 
 ### quick-format-unescaped 4.0.4
 
@@ -3402,7 +3546,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright 2020 Yann Armelin`
-- License text: [text 47](#text-47)
+- License text: [text 49](#text-49)
 
 ### real-require 0.2.0
 
@@ -3438,8 +3582,8 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: `Copyright (c) Microsoft Corporation. All rights reserved.`
-- License text: [text 35](#text-35)
-- Notice file: [text 66](#text-66)
+- License text: [text 36](#text-36)
+- Notice file: [text 70](#text-70)
 
 ### require-from-string 2.0.2
 
@@ -3469,7 +3613,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2024-present VoidZero Inc. & Contributors`
-- License text: [text 96](#text-96)
+- License text: [text 100](#text-100)
 
 ### rou3 0.9.2
 
@@ -3529,7 +3673,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright (c) Isaac Z. Schlueter and Contributors`
-- License text: [text 42](#text-42)
+- License text: [text 44](#text-44)
 
 ### serialize-error 8.1.0
 
@@ -3541,13 +3685,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: no copyright line in the package; author in package.json: Alexis Munsayac
-- License text: [text 39](#text-39)
+- License text: [text 40](#text-40)
 
 ### seroval-plugins 1.7.5
 
 - License: MIT
 - Copyright: no copyright line in the package; author in package.json: Alexis Munsayac
-- License text: [text 39](#text-39)
+- License text: [text 40](#text-40)
 
 ### set-cookie-parser 3.2.3
 
@@ -3559,7 +3703,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2013 James Halliday (mail@substack.net)`
-- License text: [text 121](#text-121)
+- License text: [text 128](#text-128)
 
 ### smart-buffer 4.2.0
 
@@ -3595,13 +3739,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2009-2011, Mozilla Foundation and contributors`
-- License text: [text 40](#text-40)
+- License text: [text 42](#text-42)
 
 ### source-map-js 1.2.4
 
 - License: BSD-3-Clause
 - Copyright: `Copyright (c) 2009-2011, Mozilla Foundation and contributors`
-- License text: [text 40](#text-40)
+- License text: [text 42](#text-42)
 
 ### source-map-support 0.5.21
 
@@ -3613,7 +3757,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright (c) 2014-2018, Matteo Collina <hello@matteocollina.com>`
-- License text: [text 109](#text-109)
+- License text: [text 113](#text-113)
 
 ### std-env 4.3.0
 
@@ -3647,7 +3791,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `` Copyright (c) `2017`, `Colin Meinke` ``
-- License text: [text 84](#text-84)
+- License text: [text 88](#text-88)
 
 ### tailwindcss 4.3.5
 
@@ -3726,21 +3870,21 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - License: 0BSD
 - Copyright: `Copyright (c) Microsoft Corporation.`
 - License text: [text 29](#text-29)
-- Notice file: [text 65](#text-65)
+- Notice file: [text 69](#text-69)
 
 ### tslib 2.8.1
 
 - License: 0BSD
 - Copyright: `Copyright (c) Microsoft Corporation.`
 - License text: [text 29](#text-29)
-- Notice file: [text 34](#text-34)
+- Notice file: [text 35](#text-35)
 
 ### tslib 2.9.1
 
 - License: 0BSD
 - Copyright: `Copyright (c) Microsoft Corporation.`
 - License text: [text 29](#text-29)
-- Notice file: [text 34](#text-34)
+- Notice file: [text 35](#text-35)
 
 ### tsx 4.23.15
 
@@ -3770,7 +3914,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: Apache-2.0
 - Copyright: no copyright line in the package; author in package.json: Microsoft Corp.
-- License text: [text 35](#text-35)
+- License text: [text 36](#text-36)
 
 ### uc.micro 3.0.0
 
@@ -3824,7 +3968,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2014 Nathan Rajlich <nathan@tootallnate.net>`
-- License text: [text 62](#text-62)
+- License text: [text 66](#text-66)
 
 ### vaul 1.1.2
 
@@ -3842,13 +3986,13 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: MIT
 - Copyright: `Copyright (c) 2019-present, VoidZero Inc. and Vite contributors`
-- License text: [text 59](#text-59) (the part of the file that reprints the licenses of the package's own bundled dependencies is left out)
+- License text: [text 63](#text-63) (the part of the file that reprints the licenses of the package's own bundled dependencies is left out)
 
 ### vitest 5.1.1
 
 - License: MIT
 - Copyright: `Copyright (c) 2021-Present VoidZero Inc. and Vitest contributors`
-- License text: [text 60](#text-60) (the part of the file that reprints the licenses of the package's own bundled dependencies is left out)
+- License text: [text 64](#text-64) (the part of the file that reprints the licenses of the package's own bundled dependencies is left out)
 
 ### whatwg-mimetype 3.0.0
 
@@ -3860,7 +4004,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 
 - License: ISC
 - Copyright: `Copyright (c) Isaac Z. Schlueter and Contributors`
-- License text: [text 42](#text-42)
+- License text: [text 44](#text-44)
 
 ### why-is-node-running 3.2.1
 
@@ -3875,7 +4019,7 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
   - `Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>`
   - `Copyright (c) 2013 Arnout Kazemier and contributors`
   - `Copyright (c) 2016 Luigi Pinca and contributors`
-- License text: [text 106](#text-106)
+- License text: [text 110](#text-110)
 
 ### xtend 4.0.2
 
@@ -3913,11 +4057,11 @@ Source: https://go.googlesource.com/protobuf (tag v1.36.11).
 - Copyright: `Copyright (c) 2025 Colin McDonnell`
 - License text: [text 1](#text-1)
 
-## License texts (128)
+## License texts (136)
 
 ### Text 1
 
-Used by 204 entries.
+Used by 206 entries.
 
 ```text
 MIT License
@@ -4273,6 +4417,38 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### Text 9
 
+Used by 11 entries.
+
+```text
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### Text 10
+
 Used by 10 entries.
 
 ```text
@@ -4479,7 +4655,7 @@ Apache License
    limitations under the License.
 ```
 
-### Text 10
+### Text 11
 
 Used by 10 entries.
 
@@ -4503,9 +4679,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### Text 11
+### Text 12
 
-Used by 9 entries.
+Used by 10 entries.
 
 ```text
 Redistribution and use in source and binary forms, with or without
@@ -4535,7 +4711,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 12
+### Text 13
 
 Used by 9 entries.
 
@@ -4550,7 +4726,7 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 13
+### Text 14
 
 Used by 9 entries.
 
@@ -4576,7 +4752,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 14
+### Text 15
 
 Used by 8 entries.
 
@@ -4798,38 +4974,6 @@ copyright notice, this list of conditions and the following disclaimer
 in the documentation and/or other materials provided with the
 distribution.
    * Neither the name of Google LLC nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-### Text 15
-
-Used by 8 entries.
-
-```text
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
 contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
 
@@ -5583,6 +5727,38 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ### Text 30
 
+Used by 3 entries.
+
+```text
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the names of the authors nor the names of the
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### Text 31
+
 Used by 2 entries.
 
 ```text
@@ -5790,7 +5966,7 @@ Used by 2 entries.
    limitations under the License.
 ```
 
-### Text 31
+### Text 32
 
 Used by 2 entries.
 
@@ -5998,7 +6174,7 @@ Used by 2 entries.
    limitations under the License.
 ```
 
-### Text 32
+### Text 33
 
 Used by 2 entries.
 
@@ -6060,7 +6236,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ```
 
-### Text 33
+### Text 34
 
 Used by 2 entries.
 
@@ -6087,7 +6263,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 34
+### Text 35
 
 Used by 2 entries.
 
@@ -6108,7 +6284,7 @@ PERFORMANCE OF THIS SOFTWARE.
 ***************************************************************************** */
 ```
 
-### Text 35
+### Text 36
 
 Used by 2 entries.
 
@@ -6170,7 +6346,7 @@ If the Work includes a "NOTICE" text file as part of its distribution, then any 
 END OF TERMS AND CONDITIONS
 ```
 
-### Text 36
+### Text 37
 
 Used by 2 entries.
 
@@ -6199,7 +6375,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 37
+### Text 38
 
 Used by 2 entries.
 
@@ -6359,7 +6535,7 @@ Euroopa Komisjon võib käesolevat lisa ajakohastada loetletud litsentside hilis
 Kõigi muude käesoleva liite muudatuste või täienduste jaoks on vaja koostada EUPLi uus versioon.
 ```
 
-### Text 38
+### Text 39
 
 Used by 2 entries.
 
@@ -6382,7 +6558,7 @@ OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 39
+### Text 40
 
 Used by 2 entries.
 
@@ -6396,7 +6572,33 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 40
+### Text 41
+
+Used by 2 entries.
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+<http://www.opensource.org/licenses/mit-license.php>
+```
+
+### Text 42
 
 Used by 2 entries.
 
@@ -6427,7 +6629,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 41
+### Text 43
 
 Used by 2 entries.
 
@@ -6454,7 +6656,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 42
+### Text 44
 
 Used by 2 entries.
 
@@ -6474,7 +6676,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### Text 43
+### Text 45
 
 Used by 2 entries.
 
@@ -6501,7 +6703,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 44
+### Text 46
 
 Used by 2 entries.
 
@@ -6515,7 +6717,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 45
+### Text 47
 
 Used by 1 entry.
 
@@ -6861,7 +7063,7 @@ library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 ```
 
-### Text 46
+### Text 48
 
 Used by 1 entry.
 
@@ -7042,7 +7244,7 @@ Used by 1 entry.
       of your accepting any such warranty or additional liability.
 ```
 
-### Text 47
+### Text 49
 
 Used by 1 entry.
 
@@ -7250,7 +7452,7 @@ Used by 1 entry.
    limitations under the License.
 ```
 
-### Text 48
+### Text 50
 
 Used by 1 entry.
 
@@ -7458,7 +7660,7 @@ Used by 1 entry.
    limitations under the License.
 ```
 
-### Text 49
+### Text 51
 
 Used by 1 entry.
 
@@ -7666,7 +7868,7 @@ Used by 1 entry.
    limitations under the License.
 ```
 
-### Text 50
+### Text 52
 
 Used by 1 entry.
 
@@ -7863,7 +8065,7 @@ Used by 1 entry.
    limitations under the License.
 ```
 
-### Text 51
+### Text 53
 
 Used by 1 entry.
 
@@ -8044,7 +8246,7 @@ Used by 1 entry.
       of your accepting any such warranty or additional liability.
 ```
 
-### Text 52
+### Text 54
 
 Used by 1 entry.
 
@@ -8252,7 +8454,7 @@ Used by 1 entry.
    limitations under the License.
 ```
 
-### Text 53
+### Text 55
 
 Used by 1 entry.
 
@@ -8460,7 +8662,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### Text 54
+### Text 56
 
 Used by 1 entry.
 
@@ -8658,7 +8860,7 @@ Used by 1 entry.
    END OF TERMS AND CONDITIONS
 ```
 
-### Text 55
+### Text 57
 
 Used by 1 entry.
 
@@ -9038,7 +9240,7 @@ This Source Code Form is "Incompatible With Secondary Licenses", as
 defined by the Mozilla Public License, v. 2.0.
 ```
 
-### Text 56
+### Text 58
 
 Used by 1 entry.
 
@@ -9062,7 +9264,7 @@ Used by 1 entry.
  THE SOFTWARE.
 ```
 
-### Text 57
+### Text 59
 
 Used by 1 entry.
 
@@ -9124,7 +9326,1940 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim._**
 ```
 
-### Text 58
+### Text 60
+
+Used by 1 entry.
+
+````text
+# Third-Party Licenses
+
+`modernc.org/sqlite` is BSD-3-Clause; that license is in [LICENSE](LICENSE) and it is
+not repeated here. This file accounts for everything else -- every other body of code,
+of any origin, that reaches you through this repository.
+
+The list is **transitively flattened**. It is not the direct dependencies of
+`go.mod`: it is the whole module graph, `go list -m all`, plus the third-party C that
+was transpiled into Go and committed here, plus the upstream notices that dependencies
+carry in turn -- musl libc, for one, reaches you through `modernc.org/libc` and appears
+below on its own account. Each component is classified by what it actually does to a
+program that imports this driver, because "a dependency" and "code in your binary"
+are not the same question:
+
+- [1. Components linked into your program](#1-components-linked-into-your-program)
+- [2. Components used only by the test suite](#2-components-used-only-by-the-test-suite)
+- [3. Components in the module graph, not compiled into anything](#3-components-in-the-module-graph-not-compiled-into-anything)
+- [4. Third-party material in the repository, outside any build](#4-third-party-material-in-the-repository-outside-any-build)
+- [Appendix A: license texts](#appendix-a-license-texts)
+- [Appendix B: inherited third-party notices](#appendix-b-inherited-third-party-notices)
+
+Every license text referenced by the tables is reproduced in full in Appendix A. Where
+several components share one text, it appears once, with every copyright notice that
+came with it merged in place -- nothing is summarized, truncated or linked away.
+
+<!--
+Generated by licensegen. Do not edit by hand: run `make licenses`.
+The output is deterministic and carries no timestamp, so a diff here means the tree's
+third-party content really changed.
+-->
+
+## 1. Components linked into your program
+
+Everything below ends up in a binary that imports `modernc.org/sqlite`. This is the
+section that matters when you redistribute software built on this driver: the notices
+and license texts it points at are the ones you have to carry with you.
+
+| Component | Version | License | Reached via | Text |
+| --- | --- | --- | --- | --- |
+| [github.com/dustin/go-humanize](https://pkg.go.dev/github.com/dustin/go-humanize) | v1.1.0 | MIT | modernc.org/libc, `go.mod` | [L1](#L1) |
+| [github.com/google/uuid](https://pkg.go.dev/github.com/google/uuid) | v1.6.0 | BSD-3-Clause | modernc.org/libc, `go.mod` | [L2](#L2) |
+| [github.com/remyoudompheng/bigfft](https://pkg.go.dev/github.com/remyoudompheng/bigfft) | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | modernc.org/fileutil, modernc.org/libc, modernc.org/mathutil, modernc.org/memory, `go.mod` | [L2](#L2) |
+| [Go](https://github.com/golang/go) | -- | BSD-3-Clause | modernc.org/libc | [N1](#N1) |
+| [go-netdb](https://github.com/dominikh/go-netdb) | -- | MIT | modernc.org/libc | [N1](#N1) |
+| [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | v0.49.0 | BSD-3-Clause | github.com/google/pprof, github.com/mattn/go-isatty, modernc.org/libc, modernc.org/memory, `go.mod` | [L3](#L3) |
+| [modernc.org/libc](https://pkg.go.dev/modernc.org/libc) | v1.80.1 | BSD-3-Clause | `go.mod` | [L4](#L4) |
+| [modernc.org/mathutil](https://pkg.go.dev/modernc.org/mathutil) | v1.7.1 | BSD-3-Clause | modernc.org/fileutil, modernc.org/libc, modernc.org/memory, `go.mod` | [L4](#L4) |
+| [modernc.org/memory](https://pkg.go.dev/modernc.org/memory) | v1.12.1 | BSD-3-Clause, attribution reference | modernc.org/libc, `go.mod` | [L4](#L4), [L2](#L2), [L5](#L5), [L6](#L6) |
+| [musl libc](https://musl.libc.org/) | -- | MIT | modernc.org/libc | [N1](#N1) |
+| [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs) | -- | MIT | modernc.org/libc | [N1](#N1) |
+| [SQLite](https://sqlite.org/) | 3.54.1 | public domain | transpiled into `lib/` | [L7](#L7) |
+| [sqlite-vec](https://github.com/asg017/sqlite-vec) | v0.1.9 | MIT | transpiled into `vec/` | [L8](#L8) |
+| [SQLite `test_demovfs.c`](https://www.sqlite.org/src/doc/trunk/src/test_demovfs.c) | -- | public domain | `vfs/c/vfs.c`, transpiled into `vfs/` | [L7](#L7) |
+
+- **SQLite** -- The SQLite C amalgamation, translated to Go by `modernc.org/ccgo`. Local copy of the upstream dedication: `LICENSE-SQLITE`.
+- **sqlite-vec** -- Vector-search extension, linked only when `modernc.org/sqlite/vec` is imported. Local copy: `LICENSE-SQLITE_VEC`.
+- **SQLite `test_demovfs.c`** -- Starting point of the Go-fs VFS bridge, linked only when `modernc.org/sqlite/vfs` is imported. Carries SQLite's own copyright disclaimer.
+
+## 2. Components used only by the test suite
+
+Compiled into this repository's own tests only. It is not part of the library and does
+not reach a program that imports `modernc.org/sqlite`.
+
+| Component | Version | License | Reached via | Text |
+| --- | --- | --- | --- | --- |
+| [github.com/google/pprof](https://pkg.go.dev/github.com/google/pprof) | v0.0.0-20261016150608-1facf8f91b50 | Apache-2.0, BSD-3-Clause | `go.mod` | [L9](#L9), [L10](#L10) |
+| [modernc.org/fileutil](https://pkg.go.dev/modernc.org/fileutil) | v1.4.0 | BSD-3-Clause | modernc.org/libc, `go.mod` | [L4](#L4), [L11](#L11) |
+
+## 3. Components in the module graph, not compiled into anything
+
+Reachable in the module graph -- `go list -m all` reports them, and the Go module proxy
+will fetch them -- but no package of theirs is compiled into the library or into its
+tests. They are listed for completeness, because tools that read `go.sum` or an SBOM
+generated from the module graph will report them. Note in particular that the only
+copyleft-adjacent license anywhere in this project, MPL-2.0, appears here and only here.
+`modernc.org/ccgo` and `modernc.org/cc` are in this section because `modernc.org/libc`
+requires them; they are separately the transpilers that produced the Go code in `lib/`
+and `vec/`, but that happens in the sibling `libsqlite3` repository, not in any build of
+this one.
+
+| Component | Version | License | Reached via | Text |
+| --- | --- | --- | --- | --- |
+| [github.com/chzyer/readline](https://pkg.go.dev/github.com/chzyer/readline) | v1.5.1 | MIT | github.com/google/pprof | [L12](#L12) |
+| [github.com/hashicorp/golang-lru/v2](https://pkg.go.dev/github.com/hashicorp/golang-lru/v2) | v2.0.7 | MPL-2.0, BSD-3-Clause | modernc.org/libc | [L13](#L13), [L14](#L14) |
+| [github.com/ianlancetaylor/demangle](https://pkg.go.dev/github.com/ianlancetaylor/demangle) | v0.0.0-20250417193237-f615e6bd150b | BSD-3-Clause | github.com/google/pprof | [L2](#L2) |
+| [github.com/mattn/go-isatty](https://pkg.go.dev/github.com/mattn/go-isatty) | v0.0.24 | MIT | modernc.org/libc, `go.mod` | [L15](#L15) |
+| [github.com/ncruces/go-strftime](https://pkg.go.dev/github.com/ncruces/go-strftime) | v1.1.0 | MIT | modernc.org/libc, `go.mod` | [L8](#L8) |
+| [golang.org/x/mod](https://pkg.go.dev/golang.org/x/mod) | v0.42.0 | BSD-3-Clause | modernc.org/libc | [L3](#L3) |
+| [golang.org/x/sync](https://pkg.go.dev/golang.org/x/sync) | v0.24.0 | BSD-3-Clause | modernc.org/libc | [L3](#L3) |
+| [golang.org/x/tools](https://pkg.go.dev/golang.org/x/tools) | v0.52.0 | BSD-3-Clause | modernc.org/libc | [L3](#L3) |
+| [modernc.org/cc/v4](https://pkg.go.dev/modernc.org/cc/v4) | v4.30.6-0.20261101114202-1b9d1a076f6b | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+| [modernc.org/ccgo/v4](https://pkg.go.dev/modernc.org/ccgo/v4) | v4.38.1 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+| [modernc.org/gc/v2](https://pkg.go.dev/modernc.org/gc/v2) | v2.6.5 | BSD-3-Clause | modernc.org/libc | [L16](#L16) |
+| [modernc.org/gc/v3](https://pkg.go.dev/modernc.org/gc/v3) | v3.2.0 | BSD-3-Clause | modernc.org/libc | [L16](#L16) |
+| [modernc.org/goabi0](https://pkg.go.dev/modernc.org/goabi0) | v0.2.0 | BSD-3-Clause | modernc.org/libc | [L17](#L17) |
+| [modernc.org/opt](https://pkg.go.dev/modernc.org/opt) | v0.2.0 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+| [modernc.org/sortutil](https://pkg.go.dev/modernc.org/sortutil) | v1.2.1 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+| [modernc.org/strutil](https://pkg.go.dev/modernc.org/strutil) | v1.2.1 | BSD-3-Clause | modernc.org/libc | [L4](#L4) |
+| [modernc.org/token](https://pkg.go.dev/modernc.org/token) | v1.1.0 | BSD-3-Clause | modernc.org/libc | [L2](#L2) |
+
+## 4. Third-party material in the repository, outside any build
+
+Present in a clone or a source tarball of this repository, compiled into nothing. Listed
+so that a redistribution of the source tree is covered as well as a redistribution of a
+binary.
+
+| Material | Location | Origin | License | Text |
+| --- | --- | --- | --- | --- |
+| SQLite TCL test suite | `testdata/tcl/`, `testdata/overlay/`, `testdata/mptest.c` | [SQLite](https://sqlite.org/) | public domain | [L7](#L7) |
+| Sponsor logos and word marks | `sponsors/` | the respective sponsors | -- | -- |
+
+The sponsor logos and word marks in `sponsors/` are the trademarks of their owners. They
+are reproduced to acknowledge sponsorship, are not licensed under this project's
+license, and confer no right to use those marks.
+
+`vendor_libs/` is a second, self-contained Go module holding the regeneration tool
+invoked by `make vendor`. Its own dependencies are a subset of the modules already
+listed above.
+
+## Appendix A: license texts
+
+Verbatim. The only editing is the merging of copyright notices where one text is shared
+by several components; where a component's text is unique, it is byte-for-byte the file
+shipped upstream.
+
+<a id="L1"></a>
+
+### L1: MIT
+
+Applies to:
+
+- github.com/dustin/go-humanize -- Copyright (c) 2005-2008  Dustin Sallings <dustin@spy.net>
+
+```text
+Copyright (c) 2005-2008  Dustin Sallings <dustin@spy.net>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+<http://www.opensource.org/licenses/mit-license.php>
+```
+
+<a id="L2"></a>
+
+### L2: BSD-3-Clause
+
+Applies to:
+
+- github.com/google/uuid -- Copyright (c) 2009,2014 Google Inc. All rights reserved.
+- github.com/ianlancetaylor/demangle -- Copyright (c) 2015 The Go Authors. All rights reserved.
+- github.com/remyoudompheng/bigfft -- Copyright (c) 2012 The Go Authors. All rights reserved.
+- modernc.org/memory (`LICENSE-GO`) -- Copyright (c) 2009 The Go Authors. All rights reserved.
+- modernc.org/token -- Copyright (c) 2009 The Go Authors. All rights reserved.
+
+```text
+Copyright (c) 2009,2014 Google Inc. All rights reserved.
+Copyright (c) 2015 The Go Authors. All rights reserved.
+Copyright (c) 2012 The Go Authors. All rights reserved.
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+<a id="L3"></a>
+
+### L3: BSD-3-Clause
+
+Applies to:
+
+- golang.org/x/mod -- Copyright 2009 The Go Authors.
+- golang.org/x/sync -- Copyright 2009 The Go Authors.
+- golang.org/x/sys -- Copyright 2009 The Go Authors.
+- golang.org/x/tools -- Copyright 2009 The Go Authors.
+
+```text
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+<a id="L4"></a>
+
+### L4: BSD-3-Clause
+
+Applies to:
+
+- modernc.org/cc/v4 -- Copyright (c) 2014 The CC Authors. All rights reserved.
+- modernc.org/ccgo/v4 -- Copyright (c) 2017 The CCGO Authors. All rights reserved.
+- modernc.org/fileutil -- Copyright (c) 2014 The fileutil Authors. All rights reserved.
+- modernc.org/libc -- Copyright (c) 2017 The Libc Authors. All rights reserved.
+- modernc.org/mathutil -- Copyright (c) 2014 The mathutil Authors. All rights reserved.
+- modernc.org/mathutil (`mersenne/LICENSE`) -- Copyright (c) 2014 The mersenne Authors. All rights reserved.
+- modernc.org/memory -- Copyright (c) 2017 The Memory Authors. All rights reserved.
+- modernc.org/opt -- Copyright (c) 2019 The Opt Authors. All rights reserved.
+- modernc.org/sortutil -- Copyright (c) 2014 The sortutil Authors. All rights reserved.
+- modernc.org/strutil -- Copyright (c) 2014 The strutil Authors. All rights reserved.
+
+```text
+Copyright (c) 2014 The CC Authors. All rights reserved.
+Copyright (c) 2017 The CCGO Authors. All rights reserved.
+Copyright (c) 2014 The fileutil Authors. All rights reserved.
+Copyright (c) 2017 The Libc Authors. All rights reserved.
+Copyright (c) 2014 The mathutil Authors. All rights reserved.
+Copyright (c) 2014 The mersenne Authors. All rights reserved.
+Copyright (c) 2017 The Memory Authors. All rights reserved.
+Copyright (c) 2019 The Opt Authors. All rights reserved.
+Copyright (c) 2014 The sortutil Authors. All rights reserved.
+Copyright (c) 2014 The strutil Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the names of the authors nor the names of the
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+<a id="L5"></a>
+
+### L5: attribution reference
+
+Applies to:
+
+- modernc.org/memory (`LICENSE-LOGO`)
+
+```text
+https://commons.wikimedia.org/wiki/File:Memory_infra_logo.png
+```
+
+<a id="L6"></a>
+
+### L6: BSD-3-Clause
+
+Applies to:
+
+- modernc.org/memory (`LICENSE-MMAP-GO`) -- Copyright (c) 2011, Evan Shaw <edsrzf@gmail.com> All rights reserved.
+
+```text
+Copyright (c) 2011, Evan Shaw <edsrzf@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the copyright holder nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+<a id="L7"></a>
+
+### L7: public domain
+
+Applies to:
+
+- SQLite 3.54.1 (`LICENSE-SQLITE`)
+- SQLite `test_demovfs.c`
+- SQLite test suite (`testdata/`)
+
+```text
+SQLite Is Public Domain
+
+All of the code and documentation in SQLite has been dedicated to the public
+domain by the authors. All code authors, and representatives of the companies
+they work for, have signed affidavits dedicating their contributions to the
+public domain and originals of those signed affidavits are stored in a firesafe
+at the main offices of Hwaci. Anyone is free to copy, modify, publish, use,
+compile, sell, or distribute the original SQLite code, either in source code
+form or as a compiled binary, for any purpose, commercial or non-commercial,
+and by any means.
+
+The previous paragraph applies to the deliverable code and documentation in
+SQLite - those parts of the SQLite library that you actually bundle and ship
+with a larger application. Some scripts used as part of the build process (for
+example the "configure" scripts generated by autoconf) might fall under other
+open-source licenses. Nothing from these build scripts ever reaches the final
+deliverable SQLite library, however, and so the licenses associated with those
+scripts should not be a factor in assessing your rights to copy and use the
+SQLite library.
+
+All of the deliverable code in SQLite has been written from scratch. No code
+has been taken from other projects or from the open internet. Every line of
+code can be traced back to its original author, and all of those authors have
+public domain dedications on file. So the SQLite code base is clean and is
+uncontaminated with licensed code from other projects.
+```
+
+<a id="L8"></a>
+
+### L8: MIT
+
+Applies to:
+
+- github.com/ncruces/go-strftime -- Copyright (c) 2022 Nuno Cruces
+- sqlite-vec v0.1.9 (`LICENSE-SQLITE_VEC`) -- Copyright (c) 2024 Alex Garcia
+
+```text
+MIT License
+
+Copyright (c) 2022 Nuno Cruces
+Copyright (c) 2024 Alex Garcia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+<a id="L9"></a>
+
+### L9: Apache-2.0
+
+Applies to:
+
+- github.com/google/pprof --    Copyright [yyyy] [name of copyright owner]
+
+```text
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+```
+
+<a id="L10"></a>
+
+### L10: BSD-3-Clause
+
+Applies to:
+
+- github.com/google/pprof (`third_party/svgpan/LICENSE`) -- Copyright 2009-2017 Andrea Leofreddi <a.leofreddi@vleo.net>. All rights reserved.
+
+```text
+Copyright 2009-2017 Andrea Leofreddi <a.leofreddi@vleo.net>. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are
+permitted provided that the following conditions are met:
+
+   1. Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+   2. Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+   3. Neither the name of the copyright holder nor the names of its
+      contributors may be used to endorse or promote products derived from
+      this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY COPYRIGHT HOLDERS AND CONTRIBUTORS ``AS IS'' AND ANY EXPRESS
+OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL COPYRIGHT HOLDERS OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The views and conclusions contained in the software and documentation are those of the
+authors and should not be interpreted as representing official policies, either expressed
+or implied, of Andrea Leofreddi.
+```
+
+<a id="L11"></a>
+
+### L11: BSD-3-Clause
+
+Applies to:
+
+- modernc.org/fileutil (`falloc/LICENSE`) -- Copyright (c) 2011 CZ.NIC z.s.p.o. All rights reserved.
+- modernc.org/fileutil (`hdb/LICENSE`) -- Copyright (c) 2011 CZ.NIC z.s.p.o. All rights reserved.
+- modernc.org/fileutil (`storage/LICENSE`) -- Copyright (c) 2011 CZ.NIC z.s.p.o. All rights reserved.
+
+```text
+Copyright (c) 2011 CZ.NIC z.s.p.o. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of CZ.NIC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+<a id="L12"></a>
+
+### L12: MIT
+
+Applies to:
+
+- github.com/chzyer/readline -- Copyright (c) 2015 Chzyer
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2015 Chzyer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+<a id="L13"></a>
+
+### L13: MPL-2.0
+
+Applies to:
+
+- github.com/hashicorp/golang-lru/v2 -- Copyright (c) 2014 HashiCorp, Inc.
+
+```text
+Copyright (c) 2014 HashiCorp, Inc.
+
+Mozilla Public License, version 2.0
+
+1. Definitions
+
+1.1. "Contributor"
+
+     means each individual or legal entity that creates, contributes to the
+     creation of, or owns Covered Software.
+
+1.2. "Contributor Version"
+
+     means the combination of the Contributions of others (if any) used by a
+     Contributor and that particular Contributor's Contribution.
+
+1.3. "Contribution"
+
+     means Covered Software of a particular Contributor.
+
+1.4. "Covered Software"
+
+     means Source Code Form to which the initial Contributor has attached the
+     notice in Exhibit A, the Executable Form of such Source Code Form, and
+     Modifications of such Source Code Form, in each case including portions
+     thereof.
+
+1.5. "Incompatible With Secondary Licenses"
+     means
+
+     a. that the initial Contributor has attached the notice described in
+        Exhibit B to the Covered Software; or
+
+     b. that the Covered Software was made available under the terms of
+        version 1.1 or earlier of the License, but not also under the terms of
+        a Secondary License.
+
+1.6. "Executable Form"
+
+     means any form of the work other than Source Code Form.
+
+1.7. "Larger Work"
+
+     means a work that combines Covered Software with other material, in a
+     separate file or files, that is not Covered Software.
+
+1.8. "License"
+
+     means this document.
+
+1.9. "Licensable"
+
+     means having the right to grant, to the maximum extent possible, whether
+     at the time of the initial grant or subsequently, any and all of the
+     rights conveyed by this License.
+
+1.10. "Modifications"
+
+     means any of the following:
+
+     a. any file in Source Code Form that results from an addition to,
+        deletion from, or modification of the contents of Covered Software; or
+
+     b. any new file in Source Code Form that contains any Covered Software.
+
+1.11. "Patent Claims" of a Contributor
+
+      means any patent claim(s), including without limitation, method,
+      process, and apparatus claims, in any patent Licensable by such
+      Contributor that would be infringed, but for the grant of the License,
+      by the making, using, selling, offering for sale, having made, import,
+      or transfer of either its Contributions or its Contributor Version.
+
+1.12. "Secondary License"
+
+      means either the GNU General Public License, Version 2.0, the GNU Lesser
+      General Public License, Version 2.1, the GNU Affero General Public
+      License, Version 3.0, or any later versions of those licenses.
+
+1.13. "Source Code Form"
+
+      means the form of the work preferred for making modifications.
+
+1.14. "You" (or "Your")
+
+      means an individual or a legal entity exercising rights under this
+      License. For legal entities, "You" includes any entity that controls, is
+      controlled by, or is under common control with You. For purposes of this
+      definition, "control" means (a) the power, direct or indirect, to cause
+      the direction or management of such entity, whether by contract or
+      otherwise, or (b) ownership of more than fifty percent (50%) of the
+      outstanding shares or beneficial ownership of such entity.
+
+
+2. License Grants and Conditions
+
+2.1. Grants
+
+     Each Contributor hereby grants You a world-wide, royalty-free,
+     non-exclusive license:
+
+     a. under intellectual property rights (other than patent or trademark)
+        Licensable by such Contributor to use, reproduce, make available,
+        modify, display, perform, distribute, and otherwise exploit its
+        Contributions, either on an unmodified basis, with Modifications, or
+        as part of a Larger Work; and
+
+     b. under Patent Claims of such Contributor to make, use, sell, offer for
+        sale, have made, import, and otherwise transfer either its
+        Contributions or its Contributor Version.
+
+2.2. Effective Date
+
+     The licenses granted in Section 2.1 with respect to any Contribution
+     become effective for each Contribution on the date the Contributor first
+     distributes such Contribution.
+
+2.3. Limitations on Grant Scope
+
+     The licenses granted in this Section 2 are the only rights granted under
+     this License. No additional rights or licenses will be implied from the
+     distribution or licensing of Covered Software under this License.
+     Notwithstanding Section 2.1(b) above, no patent license is granted by a
+     Contributor:
+
+     a. for any code that a Contributor has removed from Covered Software; or
+
+     b. for infringements caused by: (i) Your and any other third party's
+        modifications of Covered Software, or (ii) the combination of its
+        Contributions with other software (except as part of its Contributor
+        Version); or
+
+     c. under Patent Claims infringed by Covered Software in the absence of
+        its Contributions.
+
+     This License does not grant any rights in the trademarks, service marks,
+     or logos of any Contributor (except as may be necessary to comply with
+     the notice requirements in Section 3.4).
+
+2.4. Subsequent Licenses
+
+     No Contributor makes additional grants as a result of Your choice to
+     distribute the Covered Software under a subsequent version of this
+     License (see Section 10.2) or under the terms of a Secondary License (if
+     permitted under the terms of Section 3.3).
+
+2.5. Representation
+
+     Each Contributor represents that the Contributor believes its
+     Contributions are its original creation(s) or it has sufficient rights to
+     grant the rights to its Contributions conveyed by this License.
+
+2.6. Fair Use
+
+     This License is not intended to limit any rights You have under
+     applicable copyright doctrines of fair use, fair dealing, or other
+     equivalents.
+
+2.7. Conditions
+
+     Sections 3.1, 3.2, 3.3, and 3.4 are conditions of the licenses granted in
+     Section 2.1.
+
+
+3. Responsibilities
+
+3.1. Distribution of Source Form
+
+     All distribution of Covered Software in Source Code Form, including any
+     Modifications that You create or to which You contribute, must be under
+     the terms of this License. You must inform recipients that the Source
+     Code Form of the Covered Software is governed by the terms of this
+     License, and how they can obtain a copy of this License. You may not
+     attempt to alter or restrict the recipients' rights in the Source Code
+     Form.
+
+3.2. Distribution of Executable Form
+
+     If You distribute Covered Software in Executable Form then:
+
+     a. such Covered Software must also be made available in Source Code Form,
+        as described in Section 3.1, and You must inform recipients of the
+        Executable Form how they can obtain a copy of such Source Code Form by
+        reasonable means in a timely manner, at a charge no more than the cost
+        of distribution to the recipient; and
+
+     b. You may distribute such Executable Form under the terms of this
+        License, or sublicense it under different terms, provided that the
+        license for the Executable Form does not attempt to limit or alter the
+        recipients' rights in the Source Code Form under this License.
+
+3.3. Distribution of a Larger Work
+
+     You may create and distribute a Larger Work under terms of Your choice,
+     provided that You also comply with the requirements of this License for
+     the Covered Software. If the Larger Work is a combination of Covered
+     Software with a work governed by one or more Secondary Licenses, and the
+     Covered Software is not Incompatible With Secondary Licenses, this
+     License permits You to additionally distribute such Covered Software
+     under the terms of such Secondary License(s), so that the recipient of
+     the Larger Work may, at their option, further distribute the Covered
+     Software under the terms of either this License or such Secondary
+     License(s).
+
+3.4. Notices
+
+     You may not remove or alter the substance of any license notices
+     (including copyright notices, patent notices, disclaimers of warranty, or
+     limitations of liability) contained within the Source Code Form of the
+     Covered Software, except that You may alter any license notices to the
+     extent required to remedy known factual inaccuracies.
+
+3.5. Application of Additional Terms
+
+     You may choose to offer, and to charge a fee for, warranty, support,
+     indemnity or liability obligations to one or more recipients of Covered
+     Software. However, You may do so only on Your own behalf, and not on
+     behalf of any Contributor. You must make it absolutely clear that any
+     such warranty, support, indemnity, or liability obligation is offered by
+     You alone, and You hereby agree to indemnify every Contributor for any
+     liability incurred by such Contributor as a result of warranty, support,
+     indemnity or liability terms You offer. You may include additional
+     disclaimers of warranty and limitations of liability specific to any
+     jurisdiction.
+
+4. Inability to Comply Due to Statute or Regulation
+
+   If it is impossible for You to comply with any of the terms of this License
+   with respect to some or all of the Covered Software due to statute,
+   judicial order, or regulation then You must: (a) comply with the terms of
+   this License to the maximum extent possible; and (b) describe the
+   limitations and the code they affect. Such description must be placed in a
+   text file included with all distributions of the Covered Software under
+   this License. Except to the extent prohibited by statute or regulation,
+   such description must be sufficiently detailed for a recipient of ordinary
+   skill to be able to understand it.
+
+5. Termination
+
+5.1. The rights granted under this License will terminate automatically if You
+     fail to comply with any of its terms. However, if You become compliant,
+     then the rights granted under this License from a particular Contributor
+     are reinstated (a) provisionally, unless and until such Contributor
+     explicitly and finally terminates Your grants, and (b) on an ongoing
+     basis, if such Contributor fails to notify You of the non-compliance by
+     some reasonable means prior to 60 days after You have come back into
+     compliance. Moreover, Your grants from a particular Contributor are
+     reinstated on an ongoing basis if such Contributor notifies You of the
+     non-compliance by some reasonable means, this is the first time You have
+     received notice of non-compliance with this License from such
+     Contributor, and You become compliant prior to 30 days after Your receipt
+     of the notice.
+
+5.2. If You initiate litigation against any entity by asserting a patent
+     infringement claim (excluding declaratory judgment actions,
+     counter-claims, and cross-claims) alleging that a Contributor Version
+     directly or indirectly infringes any patent, then the rights granted to
+     You by any and all Contributors for the Covered Software under Section
+     2.1 of this License shall terminate.
+
+5.3. In the event of termination under Sections 5.1 or 5.2 above, all end user
+     license agreements (excluding distributors and resellers) which have been
+     validly granted by You or Your distributors under this License prior to
+     termination shall survive termination.
+
+6. Disclaimer of Warranty
+
+   Covered Software is provided under this License on an "as is" basis,
+   without warranty of any kind, either expressed, implied, or statutory,
+   including, without limitation, warranties that the Covered Software is free
+   of defects, merchantable, fit for a particular purpose or non-infringing.
+   The entire risk as to the quality and performance of the Covered Software
+   is with You. Should any Covered Software prove defective in any respect,
+   You (not any Contributor) assume the cost of any necessary servicing,
+   repair, or correction. This disclaimer of warranty constitutes an essential
+   part of this License. No use of  any Covered Software is authorized under
+   this License except under this disclaimer.
+
+7. Limitation of Liability
+
+   Under no circumstances and under no legal theory, whether tort (including
+   negligence), contract, or otherwise, shall any Contributor, or anyone who
+   distributes Covered Software as permitted above, be liable to You for any
+   direct, indirect, special, incidental, or consequential damages of any
+   character including, without limitation, damages for lost profits, loss of
+   goodwill, work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses, even if such party shall have been
+   informed of the possibility of such damages. This limitation of liability
+   shall not apply to liability for death or personal injury resulting from
+   such party's negligence to the extent applicable law prohibits such
+   limitation. Some jurisdictions do not allow the exclusion or limitation of
+   incidental or consequential damages, so this exclusion and limitation may
+   not apply to You.
+
+8. Litigation
+
+   Any litigation relating to this License may be brought only in the courts
+   of a jurisdiction where the defendant maintains its principal place of
+   business and such litigation shall be governed by laws of that
+   jurisdiction, without reference to its conflict-of-law provisions. Nothing
+   in this Section shall prevent a party's ability to bring cross-claims or
+   counter-claims.
+
+9. Miscellaneous
+
+   This License represents the complete agreement concerning the subject
+   matter hereof. If any provision of this License is held to be
+   unenforceable, such provision shall be reformed only to the extent
+   necessary to make it enforceable. Any law or regulation which provides that
+   the language of a contract shall be construed against the drafter shall not
+   be used to construe this License against a Contributor.
+
+
+10. Versions of the License
+
+10.1. New Versions
+
+      Mozilla Foundation is the license steward. Except as provided in Section
+      10.3, no one other than the license steward has the right to modify or
+      publish new versions of this License. Each version will be given a
+      distinguishing version number.
+
+10.2. Effect of New Versions
+
+      You may distribute the Covered Software under the terms of the version
+      of the License under which You originally received the Covered Software,
+      or under the terms of any subsequent version published by the license
+      steward.
+
+10.3. Modified Versions
+
+      If you create software not governed by this License, and you want to
+      create a new license for such software, you may create and use a
+      modified version of this License if you rename the license and remove
+      any references to the name of the license steward (except to note that
+      such modified license differs from this License).
+
+10.4. Distributing Source Code Form that is Incompatible With Secondary
+      Licenses If You choose to distribute Source Code Form that is
+      Incompatible With Secondary Licenses under the terms of this version of
+      the License, the notice described in Exhibit B of this License must be
+      attached.
+
+Exhibit A - Source Code Form License Notice
+
+      This Source Code Form is subject to the
+      terms of the Mozilla Public License, v.
+      2.0. If a copy of the MPL was not
+      distributed with this file, You can
+      obtain one at
+      http://mozilla.org/MPL/2.0/.
+
+If it is not possible or desirable to put the notice in a particular file,
+then You may include the notice in a location (such as a LICENSE file in a
+relevant directory) where a recipient would be likely to look for such a
+notice.
+
+You may add additional accurate notices of copyright ownership.
+
+Exhibit B - "Incompatible With Secondary Licenses" Notice
+
+      This Source Code Form is "Incompatible
+      With Secondary Licenses", as defined by
+      the Mozilla Public License, v. 2.0.
+```
+
+<a id="L14"></a>
+
+### L14: BSD-3-Clause
+
+Applies to:
+
+- github.com/hashicorp/golang-lru/v2 (`simplelru/LICENSE_list`) -- Copyright (c) 2009 The Go Authors. All rights reserved.
+
+```text
+This license applies to simplelru/list.go
+
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+<a id="L15"></a>
+
+### L15: MIT
+
+Applies to:
+
+- github.com/mattn/go-isatty -- Copyright (c) Yasuhiro MATSUMOTO <mattn.jp@gmail.com>
+
+```text
+Copyright (c) Yasuhiro MATSUMOTO <mattn.jp@gmail.com>
+
+MIT License (Expat)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+<a id="L16"></a>
+
+### L16: BSD-3-Clause
+
+Applies to:
+
+- modernc.org/gc/v2 -- Copyright (c) 2016 The GC Authors. All rights reserved.
+- modernc.org/gc/v3 -- Copyright (c) 2016 The GC Authors. All rights reserved.
+
+```text
+-------------------------------------------------------------------------------
+Copyright (c) 2016 The GC Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the names of the authors nor the names of the
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-------------------------------------------------------------------------------
+
+Code in this repository contains or may contain
+
+	- copied original code from
+	- code based on original code from
+	- code inspired by original code in
+
+    "The Go Programming Language" project at https://go.googlesource.com/go/.
+
+Copy of the license of the original code follows below
+
+-------------------------------------------------------------------------------
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-------------------------------------------------------------------------------
+```
+
+<a id="L17"></a>
+
+### L17: BSD-3-Clause
+
+Applies to:
+
+- modernc.org/goabi0 -- Copyright (c) 2025 The goabi0 Authors. All rights reserved.
+
+```text
+Copyright (c) 2025 The goabi0 Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Appendix B: inherited third-party notices
+
+These documents are the transitive tail: notices that a dependency carries for code of
+its own that came from somewhere else. They are reproduced verbatim, with only the
+Markdown heading levels shifted so they nest inside this file.
+
+<a id="N1"></a>
+
+### N1: `LICENSE-3RD-PARTY.md` from modernc.org/libc
+
+Covers: Go (BSD-3-Clause), musl libc (MIT), go-netdb (MIT), NixOS/nixpkgs (MIT).
+
+---
+
+#### Third-Party Software Notices
+
+This repository contains code and assets acquired from third-party sources.
+While the main project is licensed under the BSD-3 License, the components
+listed below are subject to their own specific license terms and copyright
+notices.
+
+The following is a list of third-party software included in this repository,
+their locations, and their respective licenses.
+
+
+----
+
+##### Go
+
+* **URL:** https://github.com/golang/go
+----
+
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----
+
+##### musl libc
+
+* **URL:** https://musl.libc.org/
+
+----
+
+musl as a whole is licensed under the following standard MIT license:
+
+----------------------------------------------------------------------
+Copyright © 2005-2020 Rich Felker, et al.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+----------------------------------------------------------------------
+
+Authors/contributors include:
+
+A. Wilcox
+Ada Worcester
+Alex Dowad
+Alex Suykov
+Alexander Monakov
+Andre McCurdy
+Andrew Kelley
+Anthony G. Basile
+Aric Belsito
+Arvid Picciani
+Bartosz Brachaczek
+Benjamin Peterson
+Bobby Bingham
+Boris Brezillon
+Brent Cook
+Chris Spiegel
+Clément Vasseur
+Daniel Micay
+Daniel Sabogal
+Daurnimator
+David Carlier
+David Edelsohn
+Denys Vlasenko
+Dmitry Ivanov
+Dmitry V. Levin
+Drew DeVault
+Emil Renner Berthing
+Fangrui Song
+Felix Fietkau
+Felix Janda
+Gianluca Anzolin
+Hauke Mehrtens
+He X
+Hiltjo Posthuma
+Isaac Dunham
+Jaydeep Patil
+Jens Gustedt
+Jeremy Huntwork
+Jo-Philipp Wich
+Joakim Sindholt
+John Spencer
+Julien Ramseier
+Justin Cormack
+Kaarle Ritvanen
+Khem Raj
+Kylie McClain
+Leah Neukirchen
+Luca Barbato
+Luka Perkov
+M Farkas-Dyck (Strake)
+Mahesh Bodapati
+Markus Wichmann
+Masanori Ogino
+Michael Clark
+Michael Forney
+Mikhail Kremnyov
+Natanael Copa
+Nicholas J. Kain
+orc
+Pascal Cuoq
+Patrick Oppenlander
+Petr Hosek
+Petr Skocik
+Pierre Carrier
+Reini Urban
+Rich Felker
+Richard Pennington
+Ryan Fairfax
+Samuel Holland
+Segev Finer
+Shiz
+sin
+Solar Designer
+Stefan Kristiansson
+Stefan O'Rear
+Szabolcs Nagy
+Timo Teräs
+Trutz Behn
+Valentin Ochs
+Will Dietz
+William Haddon
+William Pitcock
+
+Portions of this software are derived from third-party works licensed
+under terms compatible with the above MIT license:
+
+The TRE regular expression implementation (src/regex/reg* and
+src/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed
+under a 2-clause BSD license (license text in the source files). The
+included version has been heavily modified by Rich Felker in 2012, in
+the interests of size, simplicity, and namespace cleanliness.
+
+Much of the math library code (src/math/* and src/complex/*) is
+Copyright © 1993,2004 Sun Microsystems or
+Copyright © 2003-2011 David Schultz or
+Copyright © 2003-2009 Steven G. Kargl or
+Copyright © 2003-2009 Bruce D. Evans or
+Copyright © 2008 Stephen L. Moshier or
+Copyright © 2017-2018 Arm Limited
+and labelled as such in comments in the individual source files. All
+have been licensed under extremely permissive terms.
+
+The ARM memcpy code (src/string/arm/memcpy.S) is Copyright © 2008
+The Android Open Source Project and is licensed under a two-clause BSD
+license. It was taken from Bionic libc, used on Android.
+
+The AArch64 memcpy and memset code (src/string/aarch64/*) are
+Copyright © 1999-2019, Arm Limited.
+
+The implementation of DES for crypt (src/crypt/crypt_des.c) is
+Copyright © 1994 David Burren. It is licensed under a BSD license.
+
+The implementation of blowfish crypt (src/crypt/crypt_blowfish.c) was
+originally written by Solar Designer and placed into the public
+domain. The code also comes with a fallback permissive license for use
+in jurisdictions that may not recognize the public domain.
+
+The smoothsort implementation (src/stdlib/qsort.c) is Copyright © 2011
+Valentin Ochs and is licensed under an MIT-style license.
+
+The x86_64 port was written by Nicholas J. Kain and is licensed under
+the standard MIT terms.
+
+The mips and microblaze ports were originally written by Richard
+Pennington for use in the ellcc project. The original code was adapted
+by Rich Felker for build system and code conventions during upstream
+integration. It is licensed under the standard MIT terms.
+
+The mips64 port was contributed by Imagination Technologies and is
+licensed under the standard MIT terms.
+
+The powerpc port was also originally written by Richard Pennington,
+and later supplemented and integrated by John Spencer. It is licensed
+under the standard MIT terms.
+
+All other files which have no copyright comments are original works
+produced specifically for use as part of this library, written either
+by Rich Felker, the main author of the library, or by one or more
+contibutors listed above. Details on authorship of individual files
+can be found in the git version control history of the project. The
+omission of copyright and license comments in each file is in the
+interest of source tree size.
+
+In addition, permission is hereby granted for all public header files
+(include/* and arch/*/bits/*) and crt files intended to be linked into
+applications (crt/*, ldso/dlstart.c, and arch/*/crt_arch.h) to omit
+the copyright notice and permission notice otherwise required by the
+license, and to use these files without any requirement of
+attribution. These files include substantial contributions from:
+
+Bobby Bingham
+John Spencer
+Nicholas J. Kain
+Rich Felker
+Richard Pennington
+Stefan Kristiansson
+Szabolcs Nagy
+
+all of whom have explicitly granted such permission.
+
+This file previously contained text expressing a belief that most of
+the files covered by the above exception were sufficiently trivial not
+to be subject to copyright, resulting in confusion over whether it
+negated the permissions granted in the license. In the spirit of
+permissive licensing, and of not having licensing issues being an
+obstacle to adoption, that text has been removed.
+
+----
+
+##### go-netdb
+
+* **URL:** https://github.com/dominikh/go-netdb
+
+----
+
+Copyright (c) 2012 Dominik Honnef
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----
+
+##### NixOS/nixpkgs
+
+* **URL:** https://github.com/NixOS/nixpkgs
+
+----
+
+Copyright (c) 2003-2025 Eelco Dolstra and the Nixpkgs/NixOS contributors
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+---
+````
+
+### Text 61
+
+Used by 1 entry.
+
+```text
+# Third-Party Software Notices
+
+This repository contains code and assets acquired from third-party sources.
+While the main project is licensed under the BSD-3 License, the components
+listed below are subject to their own specific license terms and copyright
+notices.
+
+The following is a list of third-party software included in this repository,
+their locations, and their respective licenses.
+
+
+----
+
+## Go
+
+* **URL:** https://github.com/golang/go
+----
+
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+----
+
+## musl libc
+
+* **URL:** https://musl.libc.org/
+
+----
+
+musl as a whole is licensed under the following standard MIT license:
+
+----------------------------------------------------------------------
+Copyright © 2005-2020 Rich Felker, et al.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+----------------------------------------------------------------------
+
+Authors/contributors include:
+
+A. Wilcox
+Ada Worcester
+Alex Dowad
+Alex Suykov
+Alexander Monakov
+Andre McCurdy
+Andrew Kelley
+Anthony G. Basile
+Aric Belsito
+Arvid Picciani
+Bartosz Brachaczek
+Benjamin Peterson
+Bobby Bingham
+Boris Brezillon
+Brent Cook
+Chris Spiegel
+Clément Vasseur
+Daniel Micay
+Daniel Sabogal
+Daurnimator
+David Carlier
+David Edelsohn
+Denys Vlasenko
+Dmitry Ivanov
+Dmitry V. Levin
+Drew DeVault
+Emil Renner Berthing
+Fangrui Song
+Felix Fietkau
+Felix Janda
+Gianluca Anzolin
+Hauke Mehrtens
+He X
+Hiltjo Posthuma
+Isaac Dunham
+Jaydeep Patil
+Jens Gustedt
+Jeremy Huntwork
+Jo-Philipp Wich
+Joakim Sindholt
+John Spencer
+Julien Ramseier
+Justin Cormack
+Kaarle Ritvanen
+Khem Raj
+Kylie McClain
+Leah Neukirchen
+Luca Barbato
+Luka Perkov
+M Farkas-Dyck (Strake)
+Mahesh Bodapati
+Markus Wichmann
+Masanori Ogino
+Michael Clark
+Michael Forney
+Mikhail Kremnyov
+Natanael Copa
+Nicholas J. Kain
+orc
+Pascal Cuoq
+Patrick Oppenlander
+Petr Hosek
+Petr Skocik
+Pierre Carrier
+Reini Urban
+Rich Felker
+Richard Pennington
+Ryan Fairfax
+Samuel Holland
+Segev Finer
+Shiz
+sin
+Solar Designer
+Stefan Kristiansson
+Stefan O'Rear
+Szabolcs Nagy
+Timo Teräs
+Trutz Behn
+Valentin Ochs
+Will Dietz
+William Haddon
+William Pitcock
+
+Portions of this software are derived from third-party works licensed
+under terms compatible with the above MIT license:
+
+The TRE regular expression implementation (src/regex/reg* and
+src/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed
+under a 2-clause BSD license (license text in the source files). The
+included version has been heavily modified by Rich Felker in 2012, in
+the interests of size, simplicity, and namespace cleanliness.
+
+Much of the math library code (src/math/* and src/complex/*) is
+Copyright © 1993,2004 Sun Microsystems or
+Copyright © 2003-2011 David Schultz or
+Copyright © 2003-2009 Steven G. Kargl or
+Copyright © 2003-2009 Bruce D. Evans or
+Copyright © 2008 Stephen L. Moshier or
+Copyright © 2017-2018 Arm Limited
+and labelled as such in comments in the individual source files. All
+have been licensed under extremely permissive terms.
+
+The ARM memcpy code (src/string/arm/memcpy.S) is Copyright © 2008
+The Android Open Source Project and is licensed under a two-clause BSD
+license. It was taken from Bionic libc, used on Android.
+
+The AArch64 memcpy and memset code (src/string/aarch64/*) are
+Copyright © 1999-2019, Arm Limited.
+
+The implementation of DES for crypt (src/crypt/crypt_des.c) is
+Copyright © 1994 David Burren. It is licensed under a BSD license.
+
+The implementation of blowfish crypt (src/crypt/crypt_blowfish.c) was
+originally written by Solar Designer and placed into the public
+domain. The code also comes with a fallback permissive license for use
+in jurisdictions that may not recognize the public domain.
+
+The smoothsort implementation (src/stdlib/qsort.c) is Copyright © 2011
+Valentin Ochs and is licensed under an MIT-style license.
+
+The x86_64 port was written by Nicholas J. Kain and is licensed under
+the standard MIT terms.
+
+The mips and microblaze ports were originally written by Richard
+Pennington for use in the ellcc project. The original code was adapted
+by Rich Felker for build system and code conventions during upstream
+integration. It is licensed under the standard MIT terms.
+
+The mips64 port was contributed by Imagination Technologies and is
+licensed under the standard MIT terms.
+
+The powerpc port was also originally written by Richard Pennington,
+and later supplemented and integrated by John Spencer. It is licensed
+under the standard MIT terms.
+
+All other files which have no copyright comments are original works
+produced specifically for use as part of this library, written either
+by Rich Felker, the main author of the library, or by one or more
+contibutors listed above. Details on authorship of individual files
+can be found in the git version control history of the project. The
+omission of copyright and license comments in each file is in the
+interest of source tree size.
+
+In addition, permission is hereby granted for all public header files
+(include/* and arch/*/bits/*) and crt files intended to be linked into
+applications (crt/*, ldso/dlstart.c, and arch/*/crt_arch.h) to omit
+the copyright notice and permission notice otherwise required by the
+license, and to use these files without any requirement of
+attribution. These files include substantial contributions from:
+
+Bobby Bingham
+John Spencer
+Nicholas J. Kain
+Rich Felker
+Richard Pennington
+Stefan Kristiansson
+Szabolcs Nagy
+
+all of whom have explicitly granted such permission.
+
+This file previously contained text expressing a belief that most of
+the files covered by the above exception were sufficiently trivial not
+to be subject to copyright, resulting in confusion over whether it
+negated the permissions granted in the license. In the spirit of
+permissive licensing, and of not having licensing issues being an
+obstacle to adoption, that text has been removed.
+
+----
+
+## go-netdb
+
+* **URL:** https://github.com/dominikh/go-netdb
+
+----
+
+Copyright (c) 2012 Dominik Honnef
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----
+
+## NixOS/nixpkgs
+
+* **URL:** https://github.com/NixOS/nixpkgs
+
+----
+
+Copyright (c) 2003-2025 Eelco Dolstra and the Nixpkgs/NixOS contributors
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### Text 62
 
 Used by 1 entry.
 
@@ -9157,7 +11292,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 ```
 
-### Text 59
+### Text 63
 
 Used by 1 entry.
 
@@ -9186,7 +11321,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 60
+### Text 64
 
 Used by 1 entry.
 
@@ -9215,7 +11350,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 61
+### Text 65
 
 Used by 1 entry.
 
@@ -9245,7 +11380,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 62
+### Text 66
 
 Used by 1 entry.
 
@@ -9274,7 +11409,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 63
+### Text 67
 
 Used by 1 entry.
 
@@ -9300,7 +11435,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### Text 64
+### Text 68
 
 Used by 1 entry.
 
@@ -9323,7 +11458,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 65
+### Text 69
 
 Used by 1 entry.
 
@@ -9344,7 +11479,7 @@ PERFORMANCE OF THIS SOFTWARE.
 ***************************************************************************** */
 ```
 
-### Text 66
+### Text 70
 
 Used by 1 entry.
 
@@ -9365,7 +11500,7 @@ and limitations under the License.
 ***************************************************************************** */
 ```
 
-### Text 67
+### Text 71
 
 Used by 1 entry.
 
@@ -9573,7 +11708,7 @@ Apache License
    limitations under the License.
 ```
 
-### Text 68
+### Text 72
 
 Used by 1 entry.
 
@@ -9771,7 +11906,7 @@ third-party archives.
    limitations under the License.
 ```
 
-### Text 69
+### Text 73
 
 Used by 1 entry.
 
@@ -9804,7 +11939,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 70
+### Text 74
 
 Used by 1 entry.
 
@@ -9835,7 +11970,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 71
+### Text 75
 
 Used by 1 entry.
 
@@ -9868,7 +12003,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 72
+### Text 76
 
 Used by 1 entry.
 
@@ -9903,7 +12038,7 @@ Blackfriday is distributed under the Simplified BSD License:
 > POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 73
+### Text 77
 
 Used by 1 entry.
 
@@ -10214,7 +12349,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 74
+### Text 78
 
 Used by 1 entry.
 
@@ -10585,7 +12720,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
       the Mozilla Public License, v. 2.0.
 ```
 
-### Text 75
+### Text 79
 
 Used by 1 entry.
 
@@ -10686,7 +12821,7 @@ File fuse_kernel.go:
 */
 ```
 
-### Text 76
+### Text 80
 
 Used by 1 entry.
 
@@ -10706,7 +12841,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### Text 77
+### Text 81
 
 Used by 1 entry.
 
@@ -10726,7 +12861,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### Text 78
+### Text 82
 
 Used by 1 entry.
 
@@ -10826,7 +12961,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### Text 79
+### Text 83
 
 Used by 1 entry.
 
@@ -10926,7 +13061,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-### Text 80
+### Text 84
 
 Used by 1 entry.
 
@@ -10961,7 +13096,7 @@ The above copyright notice and this permission notice shall be included
 in all copies or substantial portions of the Software.
 ```
 
-### Text 81
+### Text 85
 
 Used by 1 entry.
 
@@ -11011,7 +13146,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 82
+### Text 86
 
 Used by 1 entry.
 
@@ -11031,7 +13166,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### Text 83
+### Text 87
 
 Used by 1 entry.
 
@@ -11051,7 +13186,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### Text 84
+### Text 88
 
 Used by 1 entry.
 
@@ -11072,7 +13207,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### Text 85
+### Text 89
 
 Used by 1 entry.
 
@@ -11088,7 +13223,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 86
+### Text 90
 
 Used by 1 entry.
 
@@ -11106,7 +13241,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### Text 87
+### Text 91
 
 Used by 1 entry.
 
@@ -11144,7 +13279,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 88
+### Text 92
 
 Used by 1 entry.
 
@@ -16579,7 +18714,7 @@ Written Offer for Source Code
        offers spare parts or customer support for that product model.
 ````
 
-### Text 89
+### Text 93
 
 Used by 1 entry.
 
@@ -16606,7 +18741,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 90
+### Text 94
 
 Used by 1 entry.
 
@@ -16632,7 +18767,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### Text 91
+### Text 95
 
 Used by 1 entry.
 
@@ -16646,7 +18781,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 92
+### Text 96
 
 Used by 1 entry.
 
@@ -16674,7 +18809,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 93
+### Text 97
 
 Used by 1 entry.
 
@@ -16706,7 +18841,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 94
+### Text 98
 
 Used by 1 entry.
 
@@ -16748,7 +18883,7 @@ programs and associated documentation files created by the
 Original Author, when distributed with the Software.
 ```
 
-### Text 95
+### Text 99
 
 Used by 1 entry.
 
@@ -16796,7 +18931,7 @@ The contributors credited in the upstream package are:
 The MIT License terms stated above apply equally to these files.
 ```
 
-### Text 96
+### Text 100
 
 Used by 1 entry.
 
@@ -16826,7 +18961,7 @@ end of terms and conditions
 The licenses of externally maintained libraries from which parts of the Software is derived are listed [here](https://github.com/rolldown/rolldown/blob/main/THIRD-PARTY-LICENSE).
 ```
 
-### Text 97
+### Text 101
 
 Used by 1 entry.
 
@@ -16840,7 +18975,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 98
+### Text 102
 
 Used by 1 entry.
 
@@ -16872,7 +19007,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 99
+### Text 103
 
 Used by 1 entry.
 
@@ -16900,7 +19035,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 100
+### Text 104
 
 Used by 1 entry.
 
@@ -16915,7 +19050,21 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 101
+### Text 105
+
+Used by 1 entry.
+
+```text
+MIT License (Expat)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### Text 106
 
 Used by 1 entry.
 
@@ -16931,33 +19080,7 @@ code for these subcomponents is subject to the terms and conditions
 of Apache License Version 2.0
 ```
 
-### Text 102
-
-Used by 1 entry.
-
-```text
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-<http://www.opensource.org/licenses/mit-license.php>
-```
-
-### Text 103
+### Text 107
 
 Used by 1 entry.
 
@@ -16981,7 +19104,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.**
 ```
 
-### Text 104
+### Text 108
 
 Used by 1 entry.
 
@@ -17005,7 +19128,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 105
+### Text 109
 
 Used by 1 entry.
 
@@ -17029,7 +19152,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### Text 106
+### Text 110
 
 Used by 1 entry.
 
@@ -17052,7 +19175,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 107
+### Text 111
 
 Used by 1 entry.
 
@@ -17075,7 +19198,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 108
+### Text 112
 
 Used by 1 entry.
 
@@ -17087,7 +19210,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 109
+### Text 113
 
 Used by 1 entry.
 
@@ -17105,7 +19228,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### Text 110
+### Text 114
 
 Used by 1 entry.
 
@@ -17123,7 +19246,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### Text 111
+### Text 115
 
 Used by 1 entry.
 
@@ -17137,7 +19260,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 112
+### Text 116
 
 Used by 1 entry.
 
@@ -17167,7 +19290,7 @@ ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATIONS TO
 PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 ```
 
-### Text 113
+### Text 117
 
 Used by 1 entry.
 
@@ -17196,7 +19319,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 114
+### Text 118
 
 Used by 1 entry.
 
@@ -17223,7 +19346,66 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 115
+### Text 119
+
+Used by 1 entry.
+
+```text
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### Text 120
+
+Used by 1 entry.
+
+```text
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the copyright holder nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### Text 121
 
 Used by 1 entry.
 
@@ -17254,7 +19436,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 116
+### Text 122
 
 Used by 1 entry.
 
@@ -17267,7 +19449,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 117
+### Text 123
 
 Used by 1 entry.
 
@@ -17283,7 +19465,39 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Text 118
+### Text 124
+
+Used by 1 entry.
+
+```text
+SQLite Is Public Domain
+
+All of the code and documentation in SQLite has been dedicated to the public
+domain by the authors. All code authors, and representatives of the companies
+they work for, have signed affidavits dedicating their contributions to the
+public domain and originals of those signed affidavits are stored in a firesafe
+at the main offices of Hwaci. Anyone is free to copy, modify, publish, use,
+compile, sell, or distribute the original SQLite code, either in source code
+form or as a compiled binary, for any purpose, commercial or non-commercial,
+and by any means.
+
+The previous paragraph applies to the deliverable code and documentation in
+SQLite - those parts of the SQLite library that you actually bundle and ship
+with a larger application. Some scripts used as part of the build process (for
+example the "configure" scripts generated by autoconf) might fall under other
+open-source licenses. Nothing from these build scripts ever reaches the final
+deliverable SQLite library, however, and so the licenses associated with those
+scripts should not be a factor in assessing your rights to copy and use the
+SQLite library.
+
+All of the deliverable code in SQLite has been written from scratch. No code
+has been taken from other projects or from the open internet. Every line of
+code can be traced back to its original author, and all of those authors have
+public domain dedications on file. So the SQLite code base is clean and is
+uncontaminated with licensed code from other projects.
+```
+
+### Text 125
 
 Used by 1 entry.
 
@@ -17303,7 +19517,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### Text 119
+### Text 126
 
 Used by 1 entry.
 
@@ -17330,7 +19544,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 120
+### Text 127
 
 Used by 1 entry.
 
@@ -17357,7 +19571,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 121
+### Text 128
 
 Used by 1 entry.
 
@@ -17386,7 +19600,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 122
+### Text 129
 
 Used by 1 entry.
 
@@ -17410,7 +19624,7 @@ FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TOR
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 123
+### Text 130
 
 Used by 1 entry.
 
@@ -17438,7 +19652,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 124
+### Text 131
 
 Used by 1 entry.
 
@@ -17464,7 +19678,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 125
+### Text 132
 
 Used by 1 entry.
 
@@ -17490,7 +19704,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Text 126
+### Text 133
 
 Used by 1 entry.
 
@@ -17504,7 +19718,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Text 127
+### Text 134
 
 Used by 1 entry.
 
@@ -17555,7 +19769,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### Text 128
+### Text 135
 
 Used by 1 entry.
 
@@ -17599,4 +19813,12 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+### Text 136
+
+Used by 1 entry.
+
+```text
+https://commons.wikimedia.org/wiki/File:Memory_infra_logo.png
 ```

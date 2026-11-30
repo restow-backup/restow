@@ -691,6 +691,13 @@ jobs:
         if: steps.detect.outputs.present == 'true' && hashFiles('scripts/restic-licenses.mjs') != ''
         run: node scripts/restic-licenses.mjs check "$RUNNER_TEMP"/agent-dist/*/restic*
 
+      - name: The Go modules inside restow-agent are the ones whose licenses are vendored
+        # The same for the agent's own binaries (0.6.0: the SQLite library and what it needs,
+        # licenses/agent-deps/modules.json, docs/DATABASES.md 4.1); a change of agent/go.mod
+        # needs `node scripts/restic-licenses.mjs vendor --agent` first.
+        if: steps.detect.outputs.present == 'true' && hashFiles('licenses/agent-deps/modules.json') != ''
+        run: node scripts/restic-licenses.mjs check --agent "$RUNNER_TEMP"/agent-dist/*/restow-agent*
+
       - name: restic.exe still prints the snapshot errors the agent recognises
         # The Windows agent learns that a shadow copy failed only from these texts in
         # restic's JSON output (restic still exits 0, docs/WINDOWS-AGENT.md, section 17.3).

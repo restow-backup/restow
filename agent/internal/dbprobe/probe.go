@@ -325,9 +325,21 @@ func Run(ctx context.Context, spec api.DBProbeSpec, o Options) api.DBProbeResult
 func run(ctx context.Context, spec api.DBProbeSpec, o Options, res *api.DBProbeResult, started time.Time) error {
 	if deref(spec.Engine) == EngineSQLite || spec.Path != nil {
 		res.Engine = str(EngineSQLite)
-		facts, err := probeSQLite(deref(spec.Path))
+		var facts *api.DBSQLiteFacts
+		var err error
+		if spec.PathPatterns != nil {
+			facts, err = ProbeSQLiteFolder(deref(spec.Path), spec.PathPatterns)
+		} else {
+			facts, err = probeSQLite(deref(spec.Path))
+			if errors.Is(err, errNotRegular) {
+				// A folder named without patterns: its files with the default patterns.
+				if info, serr := os.Lstat(deref(spec.Path)); serr == nil && info.IsDir() {
+					facts, err = ProbeSQLiteFolder(deref(spec.Path), nil)
+				}
+			}
+		}
 		if err != nil {
-			if errors.Is(err, errNotSQLite) || errors.Is(err, errNotRegular) {
+			if errors.Is(err, errNotSQLite) || errors.Is(err, errNotRegular) || errors.Is(err, errNotFolder) {
 				res.Engine = nil
 				return fail(CodeNotADatabase, "%s", err.Error())
 			}

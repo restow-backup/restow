@@ -115,6 +115,10 @@ export function dbDumpFileName(engine: string, kind: "database" | "globals", nam
   if (engine === "postgresql") {
     return kind === "globals" ? "postgresql/globals.sql" : `postgresql/${safe}.pgdump`;
   }
+  if (engine === "sqlite") {
+    // The copy itself, under the file's own name (D5, S4).
+    return `sqlite/${safe}`;
+  }
   return kind === "globals" ? `${engine}/users.sql` : `${engine}/${safe}.sql`;
 }
 

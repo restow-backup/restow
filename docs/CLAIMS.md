@@ -1275,6 +1275,14 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Tests: apps/worker/src/databases/runs.pg.test.ts, apps/api/src/features/databases/runs.pg.test.ts, apps/web/src/features/databases/database-page.dom.test.tsx, packages/core/src/databases/relay.test.ts, agent/internal/dbrun/trust_test.go, agent/internal/dbprobe/pinned_test.go, agent/internal/api/dump_internal_test.go, apps/worker/src/databases/mysql-runs.pg.test.ts, packages/core/src/databases/mysql-tools.test.ts, agent/internal/dbrun/scanner_test.go, apps/api/src/features/databases/runs-guide.test.ts
 - Belegt gegen: beides (PostgreSQL 16 echt mit TLS, pg_restore 16, restic 0.19.1 echt, Job test in ci.yml; ein Name mit `\'` und eine Rolle mit `standard_conforming_strings = off`; MySQL 8.4 und 8.0, MariaDB 11.8 und 10.6 echt mit TLS, ein Benutzer ohne das Recht, Definer zu setzen, ein Binärlog ohne `log_bin_trust_function_creators`, ein einmaliges Ereignis bei eingeschaltetem `event_scheduler`, das in der Quelle läuft und in der Kopie nie; der DEFINER-Filter gegen feindliche und über 64 KiB lange Zeilen als Einheitentest)
 - Stand: belegt
+
+### DB-009
+- Aussage: Eine SQLite-Datei oder die SQLite-Dateien eines Ordners, deren Namen zu den Mustern passen (nicht rekursiv, höchstens 50, erkannt am Dateikopf), sichert der Agent auf ihrem Rechner, auch unter Windows, mit der Online-Backup-API von SQLite in einem Lesevorgang: Die Kopie enthält, was ein anderer Prozess bis dahin geschrieben hat, auch was nur im WAL steht. Die Quelle öffnet er nur lesend und nie über einen Link, sie muss vor und nach der Kopie dieselbe Datei sein, und die Kopie liegt nur bis zum Ende des Laufs im Ordner des Agenten. Ein Restore schreibt immer eine neue Datei neben die alte oder in einen absoluten Ordner des Rechners, nie über eine vorhandene Datei und nie durch einen Link, vergleicht den SHA-256 mit der Sicherung und lässt bei einem Fehler nichts zurück. Der Server trägt die Kopien nur unter der Identität der Datei oder des Ordners ein.
+- Fundstelle: docs/DATABASES.md (Abschnitte 4.1, 5.4, 16 "D5")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/dbrun/sqlite_run_test.go, agent/internal/dbprobe/limits_test.go, apps/api/src/features/databases/runs-sqlite.pg.test.ts, packages/core/src/databases/sqlite.test.ts
+- Belegt gegen: beides (SQLite 3 echt über modernc.org/sqlite im WAL-Modus mit offener Verbindung und ohne Checkpoint, restic 0.19.1 echt, ein Ordner mit einer Datei, die nur so heißt, einem Link und einer SQLite-Datei mit anderer Endung, eine ersetzte Datei, ein Link am Zielort; die Abnahme des Servers gegen restic 0.19.1 und Postgres mit einem Agenten unter Windows als Datensatz, der Agent selbst unter Windows nur übersetzt)
+- Stand: belegt
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System

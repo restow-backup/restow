@@ -121,6 +121,14 @@ export function dbFoundDatabases(result: DbProbeResult): DbFoundDatabase[] {
         accessible: true,
       }));
   }
+  if (engine === "sqlite" && result.sqlite?.kind === "folder") {
+    return result.sqlite.files.map((file) => ({
+      name: file.name,
+      identity: file.inode,
+      sizeBytes: file.sizeBytes,
+      accessible: true,
+    }));
+  }
   if (engine === "sqlite" && result.sqlite) {
     const base = result.sqlite.path.split(/[\\/]/).pop() || result.sqlite.path;
     return [

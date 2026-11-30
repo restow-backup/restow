@@ -792,6 +792,13 @@
       "when": 1795015067109,
       "tag": "0112_database_backup_options",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796034082050,
+      "tag": "0113_sqlite_folders",
+      "breakpoints": true
     }
   ]
 }

@@ -78,6 +78,7 @@ export function AddConnectionDialog({ open, onOpenChange, prefill }: AddConnecti
   const create = useCreateConnection();
 
   const [address, setAddress] = React.useState("");
+  const [patterns, setPatterns] = React.useState("");
   const [user, setUser] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [executor, setExecutor] = React.useState<string>(SERVER);
@@ -98,6 +99,7 @@ export function AddConnectionDialog({ open, onOpenChange, prefill }: AddConnecti
       return;
     }
     setAddress(prefill?.address ?? "");
+    setPatterns("");
     setUser("");
     setPassword("");
     setExecutor(prefill?.endpointId ?? SERVER);
@@ -111,6 +113,11 @@ export function AddConnectionDialog({ open, onOpenChange, prefill }: AddConnecti
     resetCreate();
   }, [open, prefill, resetTest, resetCreate]);
 
+  const fileAddress = isFileAddress(address);
+  const patternList = patterns
+    .split(/[,;\s]+/)
+    .map((pattern) => pattern.trim())
+    .filter(Boolean);
   const runner = runners.data?.runners.find((candidate) => candidate.endpointId === executor);
   const socketPossible = runner?.os === "linux";
   const result = probe.data ?? null;
@@ -138,6 +145,7 @@ export function AddConnectionDialog({ open, onOpenChange, prefill }: AddConnecti
     test.mutate(
       {
         address: split.address,
+        pathPatterns: fileAddress && patternList.length > 0 ? patternList : null,
         user: authMethod === "password" ? user.trim() || split.user : null,
         password: authMethod === "password" ? password || split.password : null,
         authMethod,
@@ -191,6 +199,18 @@ export function AddConnectionDialog({ open, onOpenChange, prefill }: AddConnecti
               onBlur={onAddressBlur}
             />
           </Field>
+          {fileAddress ? (
+            <Field id="db-patterns" label={t("add.patterns")} hint={t("add.patternsHint")}>
+              <Input
+                id="db-patterns"
+                value={patterns}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="*.db, *.sqlite, *.sqlite3"
+                onChange={(event) => setPatterns(event.target.value)}
+              />
+            </Field>
+          ) : null}
           <Field id="db-executor" label={t("add.executor")} hint={t("add.executorHint")}>
             <NativeSelect
               id="db-executor"
@@ -375,4 +395,10 @@ export function AddConnectionDialog({ open, onOpenChange, prefill }: AddConnecti
       </DialogContent>
     </Dialog>
   );
+}
+
+/** An SQLite path (a file or a folder) rather than a network address (core `parseDbAddress`). */
+function isFileAddress(address: string): boolean {
+  const text = address.trim();
+  return text.startsWith("/") || /^[A-Za-z]:[\\/]/.test(text) || /^(sqlite|file):/i.test(text);
 }

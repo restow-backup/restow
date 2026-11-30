@@ -34,6 +34,8 @@ describe("the contract of a database run with the agent (docs/DATABASES.md 9) [D
         "instanceKey",
         "loginDatabase",
         "password",
+        "path",
+        "pathPatterns",
         "pinnedFingerprintSha256",
         "port",
         "selection",
@@ -75,6 +77,21 @@ describe("the contract of a database run with the agent (docs/DATABASES.md 9) [D
     expect(mysql.backups[0]?.engineOptions).toEqual({
       characterSet: "utf8mb4",
       collation: "utf8mb4_0900_ai_ci",
+    });
+    // D5: SQLite reports the folder's identity, a file's inode as its OID.
+    const sqlite = agentRunFinishSchema.parse(fixture("db-run-finish-sqlite.json"));
+    expect(sqlite.instance?.sqlite).toMatchObject({ path: "/var/lib/app/data", inode: "1835008" });
+    expect(sqlite.backups).toMatchObject([
+      { name: "app.db", oid: "1835021", fileName: "sqlite/app.db" },
+    ]);
+    const restore = fixture("db-run-spec-sqlite-restore.json") as unknown as AgentRunSpec;
+    expect(restore.connection).toMatchObject({
+      engine: "sqlite",
+      pathPatterns: ["*.db", "*.sqlite"],
+    });
+    expect(restore.restore).toMatchObject({
+      targetName: "app-copy.db",
+      targetFolder: "D:\\Restore",
     });
   });
 });

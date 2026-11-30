@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DB_ENGINES, DB_ERROR_CODES, DB_MAX_DATABASES } from "./model.js";
+import { DB_ENGINES, DB_ERROR_CODES, DB_MAX_DATABASES, DB_SQLITE_FOLDER_MAX } from "./model.js";
 
 /**
  * What an executor found when it tested a connection (docs/DATABASES.md 3): facts only, the
@@ -107,6 +107,27 @@ export const dbSqliteFactsSchema = z.object({
   /** Birth time where the system has one (macOS, Windows); null on Linux. */
   createdAt: optionalText(64),
   modifiedAt: optionalText(64),
+  /** "folder": the path is a folder of SQLite files (D5, S4); its identity above. */
+  kind: z.enum(["file", "folder"]).catch("file").default("file"),
+  /** A folder's SQLite files that match its patterns, by name, at most DB_SQLITE_FOLDER_MAX. */
+  files: z
+    .array(
+      z.object({
+        name: text(255),
+        sizeBytes: z.number().int().min(0),
+        inode: z
+          .string()
+          .regex(/^\d{1,24}$/)
+          .nullable()
+          .catch(null),
+        modifiedAt: optionalText(64),
+      }),
+    )
+    .max(DB_SQLITE_FOLDER_MAX)
+    .catch([])
+    .default([]),
+  /** The folder holds more matching files than a connection keeps. */
+  truncated: z.boolean().catch(false).default(false),
 });
 export type DbSqliteFacts = z.infer<typeof dbSqliteFactsSchema>;
 
@@ -194,6 +215,19 @@ export function parseDbProbeResult(value: unknown): DbProbeResult | null {
 }
 
 /** What the executor gets for one probe (credentials only in the one-time fetch, 4.3). */
+/**
+ * One pattern of an SQLite folder's files (D5, S4): a file name with `*`, `?` and `[...]`, no
+ * folder in it, at most 64 characters.
+ */
+export const dbSqlitePatternSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are refused
+  .refine((value) => !/[/\\\x00-\x1f\x7f]/.test(value) && value !== "." && value !== "..", {
+    message: "A pattern is a file name without a folder.",
+  });
+
 export const dbProbeSpecSchema = z.object({
   probeId: z.string().uuid(),
   /** The engine the connection has (a stored one) or the URL names; null: detect. */
@@ -225,6 +259,8 @@ export const dbProbeSpecSchema = z.object({
   purpose: z.enum(["probe", "health"]).optional(),
   /** Health checks: read the size of each database too (at most once an hour, 8). */
   sizes: z.boolean().optional(),
+  /** SQLite (D5, S4): `path` is a folder; its files whose names match one of these. */
+  pathPatterns: z.array(dbSqlitePatternSchema).min(1).max(10).nullable().optional(),
 });
 export type DbProbeSpec = z.infer<typeof dbProbeSpecSchema>;
 

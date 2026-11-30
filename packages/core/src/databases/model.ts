@@ -58,6 +58,15 @@ export const DB_BACKUP_USER = "restow_backup";
 /** At most this many databases are read from one instance by a probe. */
 export const DB_MAX_DATABASES = 1000;
 
+/** How many files of an SQLite folder a connection keeps (D5, S4). */
+export const DB_SQLITE_FOLDER_MAX = 50;
+
+/** An SQLite folder's patterns when the connection names none (D5, S4). */
+export const DB_SQLITE_DEFAULT_PATTERNS: readonly string[] = ["*.db", "*.sqlite", "*.sqlite3"];
+
+/** The largest SQLite file the agent copies (5.4): 20 GiB. */
+export const DB_SQLITE_MAX_BYTES = 20 * 1024 ** 3;
+
 /** The inventory of an agent (3.4): at most 64 KiB in the heartbeat, at most every 6 hours. */
 export const DB_INVENTORY_MAX_BYTES = 64 * 1024;
 export const DB_INVENTORY_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -88,6 +97,8 @@ export const DB_ERROR_CODES = [
   "db_restore_name_taken",
   "db_restore_failed",
   "db_backup_mismatch",
+  /** An SQLite file stayed locked by its application for the whole wait (D5). */
+  "db_sqlite_busy",
   /** A statement header of a MySQL dump the restore's filter could not check (16 "D4" M3). */
   "db_restore_unchecked",
   "db_verify_no_space",
@@ -110,6 +121,10 @@ export const DB_NOTICE_CODES = [
   "db_run_overlap",
   "db_run_slow",
   "db_unencrypted",
+  /** An SQLite folder holds more matching files than a connection keeps (D5, S4). */
+  "db_sqlite_too_many_files",
+  /** An SQLite file larger than the agent copies (5.4). */
+  "db_too_large_for_sqlite_copy",
 ] as const;
 export type DbNoticeCode = (typeof DB_NOTICE_CODES)[number];
 
