@@ -246,6 +246,16 @@ describe("signs of ransomware in a restore view", () => {
     expect(notice.textContent).toContain("The repository takes 5");
     expect(notice.textContent).toContain("every 14 days");
     expect(notice.textContent).toContain("storage quotas and their warnings still apply");
+    // Why it is held: the restore point with its findings, and a way to its details.
+    const reasons = notice.querySelector('[data-slot="retention-hold-reasons"]') as HTMLElement;
+    expect(reasons.textContent).toContain("Restore point of");
+    expect(reasons.querySelectorAll('[data-slot="suspicion-findings"] li')).toHaveLength(2);
+    expect(reasons.textContent).toContain("HOW_TO_DECRYPT.txt");
+    await click(buttonByText(reasons, "Show the reasons"));
+    await flush(2);
+    expect(slot("suspicion-dialog")).not.toBeNull();
+    await click(buttonByText(slot("suspicion-dialog") as HTMLElement, "Close"));
+    await flush(2);
     // A warning, never green: a paused retention is nothing to be proud of.
     expect(notice.querySelector('[data-tone="success"]')).toBeNull();
 

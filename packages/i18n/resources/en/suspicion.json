@@ -132,6 +132,8 @@
     "points": "{count, plural, one {# suspicious restore point holds it.} other {# suspicious restore points hold it.}}",
     "storage": "The repository takes {size} now.",
     "reminder": "Unresolved holds are announced again {days, plural, one {every day} other {every # days}}.",
+    "reason": "Restore point of {time}:",
+    "moreReasons": "{count, plural, one {and # more restore point} other {and # more restore points}}; their reasons are with the restore points.",
     "badge": "Retention paused",
     "badgeHint": "A suspicious restore point is not resolved: retention deletes nothing of this object.",
     "release": "Release hold",
