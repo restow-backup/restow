@@ -331,7 +331,7 @@
     "failed": "The sync could not be started.",
     "mailboxLimit": {
       "title": "{count, plural, one {One mailbox is} other {# mailboxes are}} not backed up: the licence's mailbox limit is reached.",
-      "description": "Everything already protected keeps running. With a larger licence key the next sync takes the waiting mailboxes in. Shared mailboxes and resources do not count towards the limit."
+      "description": "Everything already protected keeps running. With a larger licence key the next sync takes the waiting mailboxes in. Shared mailboxes and resources do not count towards the limit. Ask for a quote for a larger key at license@restowbackup.com."
     }
   },
   "sources": {

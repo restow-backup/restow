@@ -111,6 +111,9 @@ Keys from 0.6.0 on may carry limits; keys issued before, and every pre-sale key,
 | Business | Up to 250 mailboxes (`mailbox_limit`); a larger key on request. |
 | Service Provider | Up to 25 customer tenants (`tenant_limit`); a larger key on request. |
 
+A larger key is quoted by mail: license@restowbackup.com (invoice and bank transfer; the
+refusal at the limit names this address).
+
 - **What counts as a mailbox:** an actively protected Microsoft 365 mailbox or IMAP account
   (Gmail and Google Workspace included) whose account can sign in. Shared mailboxes,
   resource mailboxes (rooms, equipment) and blocked accounts cannot sign in and do not count,

@@ -14,8 +14,9 @@ import { withTenantTx } from "./tenant-context.js";
 
 export const LICENSE_LIMIT_PROBLEM = "urn:restow:problem:license-limit";
 
-/** Where a larger licence is asked for (the pricing page names the contact for a quote). */
-export const LICENSE_QUOTE_URL = "https://restowbackup.com/pricing";
+/** Where a quote for a larger licence is asked for: by mail to the licence desk. */
+export const LICENSE_QUOTE_EMAIL = "license@restowbackup.com";
+export const LICENSE_QUOTE_URL = `mailto:${LICENSE_QUOTE_EMAIL}?subject=${encodeURIComponent("Restow licence: quote for a larger key")}`;
 
 export type LicenseLimitKind = "mailboxes" | "tenants";
 
@@ -29,8 +30,8 @@ export function licenseLimitReached(
     type: LICENSE_LIMIT_PROBLEM,
     detail:
       kind === "mailboxes"
-        ? `The licence key covers ${limit} mailboxes, and ${inUse} are protected. Existing backups keep running; for more mailboxes ask for a quote.`
-        : `The licence key covers ${limit} customer tenants, and ${inUse} exist. Existing tenants keep running; for more tenants ask for a quote.`,
+        ? `The licence key covers ${limit} mailboxes, and ${inUse} are protected. Existing backups keep running; for more mailboxes ask for a quote at ${LICENSE_QUOTE_EMAIL}.`
+        : `The licence key covers ${limit} customer tenants, and ${inUse} exist. Existing tenants keep running; for more tenants ask for a quote at ${LICENSE_QUOTE_EMAIL}.`,
     extensions: { kind, limit, inUse, quoteUrl: LICENSE_QUOTE_URL },
   });
 }
