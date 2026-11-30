@@ -386,7 +386,7 @@ describe.skipIf(!testDatabaseAdminUrl)("SQL Server's native backup in the module
     }
   });
 
-  it("runs a connection with its own schedule and SQL login into the machine's repository [DB-010]", async () => {
+  it("runs a connection with its own schedule and SQL login into the machine's repository [DB-011]", async () => {
     const box = await machine(["SQLEXPRESS"]);
     const servers = await job([box.id], {});
     await tenantTx(appDb, fixture.tenantId, (tx) =>

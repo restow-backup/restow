@@ -354,7 +354,7 @@ describe.skipIf(!adminUrl || !tlsUrl)("database runs of the Restow server [DB-00
     }
   });
 
-  it("plans SQL Server with its own schedule for an agent from 0.6.0 only, never one with the job (D5)", async () => {
+  it("plans SQL Server with its own schedule for an agent from 0.6.0 only, never one with the job [DB-011]", async () => {
     const machine = async (hostname: string, capabilities: string[]) =>
       (
         await q<{ id: string }>(

@@ -1291,6 +1291,14 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Belegt gegen: beides (Postgres echt mit Job, Mitgliedern, Rechnern mit und ohne Inventur, dem Heartbeat des Vertrags mit Inventur über die Agent-Route und dem Schritt beim Start mit der Rolle der Installation; die Umrechnung als Einheitentest)
 - Stand: belegt
 
+### DB-011
+- Aussage: Eine SQL-Server-Verbindung kann den Sicherungsjob ihres Rechners einmal und endgültig für einen eigenen Zeitplan verlassen, wenn der Agent des Rechners 0.6.0 oder neuer ist; ihre Läufe schreiben ins Repository des Rechners und erscheinen dort wie die Läufe mit dem Job. Nur mit eigenem Zeitplan meldet sie sich auf Wunsch mit einem SQL-Login an; dessen Zugangsdaten gelangen nie in die Konfiguration des Rechners, sondern nur in den einmaligen Abruf eines Laufs. Ein Agent älter als 0.6.0 bekommt keinen solchen Lauf.
+- Fundstelle: docs/DATABASES.md (Abschnitt 16 "D5 SQL Server"), docs/BAREMETAL-WINDOWS.md (5.1.2)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/api/src/features/databases/sqlserver.pg.test.ts, apps/worker/src/databases/runs.pg.test.ts
+- Belegt gegen: Simulator (Postgres echt mit Rechner, Job, Verbindung, Lauf und Sicherungen des Rechners; der Agent mit aufgezeichneten Antworten des Skripts statt eines echten SQL Server, agent/internal/core/sql_test.go)
+- Stand: belegt
+
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System
