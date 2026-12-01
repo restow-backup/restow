@@ -624,6 +624,17 @@ export async function fetchSnapshotObjects(includeAll = false): Promise<Snapshot
 /** How many restore points of one account the explorer loads (newest first). */
 export const RESTORE_POINT_LIMIT = 500;
 
+/** The restore point in effect at an instant: the newest completed at or before it; null if none. */
+export async function fetchSnapshotAt(
+  objectId: string,
+  instant: string,
+): Promise<ListedSnapshot | null> {
+  const body = await apiFetch<{ items: ListedSnapshot[] }>(
+    `/snapshots${queryString({ objectId, before: instant, limit: 1 })}`,
+  );
+  return body.items[0] ?? null;
+}
+
 export async function fetchSnapshots(objectId: string): Promise<ListedSnapshot[]> {
   const body = await apiFetch<{ items: ListedSnapshot[] }>(
     `/snapshots${queryString({ objectId, limit: RESTORE_POINT_LIMIT })}`,

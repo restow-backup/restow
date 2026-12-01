@@ -760,6 +760,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
         failed={restorePoints.isError}
         value={snapshotId}
         onChange={(id) => setSearch(withSnapshot(search, id))}
+        objectId={objectId}
         // Whether the chosen restore point is immutable, as its storage reports it.
         aside={<RestorePointImmutabilityBadge snapshotId={snapshotId} />}
       />

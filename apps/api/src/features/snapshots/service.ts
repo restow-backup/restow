@@ -16,7 +16,7 @@ import {
   sources,
   users,
 } from "@restow/db";
-import { and, desc, eq, inArray, isNotNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, ne, type SQL, sql } from "drizzle-orm";
 import { type AuditEvent, audit } from "../../lib/audit.js";
 import { type DbExecutor, withTenantTx } from "../../lib/tenant-context.js";
 import { ProblemError } from "../../problem.js";
@@ -483,6 +483,7 @@ export async function listSnapshots(
           eq(snapshots.tenantId, tenantId),
           completedSnapshot(),
           ...(query.objectId ? [eq(snapshots.protectedObjectId, query.objectId)] : []),
+          ...(query.before ? [lte(snapshots.completedAt, new Date(query.before))] : []),
           ...(visible ? [visible] : []),
         ),
       )
@@ -1238,12 +1239,12 @@ async function periodSnapshotIds(
   const result = await tx.execute<{ id: string }>(sql`
     (SELECT s.id FROM ${snapshots} AS s
       WHERE s.tenant_id = ${tenantId}::uuid AND s.protected_object_id = ${objectId}::uuid
-        AND s.status = 'active' AND s.completed_at IS NOT NULL
+        AND s.status = 'active' AND s.manifest_path IS NOT NULL AND s.completed_at IS NOT NULL
         AND s.completed_at >= ${from}::timestamptz AND s.completed_at < ${to}::timestamptz)
     UNION
     (SELECT s.id FROM ${snapshots} AS s
       WHERE s.tenant_id = ${tenantId}::uuid AND s.protected_object_id = ${objectId}::uuid
-        AND s.status = 'active' AND s.completed_at IS NOT NULL
+        AND s.status = 'active' AND s.manifest_path IS NOT NULL AND s.completed_at IS NOT NULL
         AND s.completed_at < ${from}::timestamptz
       ORDER BY s.sequence DESC LIMIT 1)
   `);

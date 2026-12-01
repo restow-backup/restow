@@ -262,7 +262,16 @@
       "none": "In diesem Zeitraum liegt nichts",
       "noneDescriptionPeriod": "Alle Sicherungsstände des Zeitraums wurden durchsucht. E-Mails zählen nach Eingang, Termine nach Beginn, Dateien nach der letzten Änderung."
     },
-    "shownFolders": "{count, plural, one {# Ordner} other {# Ordner}}"
+    "shownFolders": "{count, plural, one {# Ordner} other {# Ordner}}",
+    "jump": {
+      "trigger": "Zeitpunkt",
+      "label": "Sicherungsstand zu einem Zeitpunkt",
+      "description": "Wählen Sie Datum und Uhrzeit: Es öffnet sich der Sicherungsstand, der damals galt, also der letzte, der bis dahin abgeschlossen war.",
+      "go": "Öffnen",
+      "found": "Sicherungsstand #{sequence} vom {date} geöffnet.",
+      "noneBefore": "Zu diesem Zeitpunkt gab es noch keinen Sicherungsstand. Der älteste ist vom {date}.",
+      "failed": "Der Sicherungsstand ließ sich nicht ermitteln."
+    }
   },
   "details": {
     "title": "Details",

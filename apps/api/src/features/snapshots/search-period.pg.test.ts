@@ -13,8 +13,8 @@ import { createDb, type Database, protectedObjects, snapshots } from "@restow/db
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Viewer } from "./access.js";
-import { searchQuerySchema } from "./schemas.js";
-import { type SnapshotReader, search } from "./service.js";
+import { listSnapshotsQuerySchema, searchQuerySchema } from "./schemas.js";
+import { listSnapshots, type SnapshotReader, search } from "./service.js";
 import {
   createExplorerFixture,
   dropDatabase,
@@ -205,6 +205,24 @@ describe.skipIf(!testDatabaseAdminUrl)(
         ["Gone.eml", 1],
         ["Kept.eml", 3],
       ]);
+    });
+
+    it("names the restore point in effect at a point in time", async () => {
+      const at = (instant: Date) =>
+        listSnapshots(
+          db,
+          f.tenantId,
+          f.admin,
+          listSnapshotsQuerySchema.parse({
+            objectId: f.annaMailbox,
+            before: instant.toISOString(),
+            limit: "1",
+          }),
+        );
+      // The fixture's mailbox restore points completed on Jan 1 and Jan 2, 08:00 UTC.
+      expect((await at(new Date(Date.UTC(2026, 0, 2, 7, 59)))).map((s) => s.sequence)).toEqual([1]);
+      expect((await at(new Date(Date.UTC(2026, 0, 2, 8, 0)))).map((s) => s.sequence)).toEqual([2]);
+      expect(await at(new Date(Date.UTC(2025, 11, 31)))).toEqual([]);
     });
 
     it("refuses a search without text or date, and a period without an object or window", () => {

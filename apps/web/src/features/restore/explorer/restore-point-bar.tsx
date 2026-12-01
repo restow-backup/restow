@@ -3,6 +3,7 @@ import type * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { type ListedSnapshot, RESTORE_POINT_LIMIT } from "@/features/restore/api";
+import { JumpToTime } from "@/features/restore/explorer/jump-to-time";
 import { RestorePointList } from "@/features/restore/explorer/restore-point-list";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,8 @@ interface RestorePointBarProps {
   onChange: (restorePointId: string) => void;
   /** What the explorer shows about the chosen restore point at the end of the row (its immutability). */
   aside?: React.ReactNode;
+  /** The object, for jumping to the restore point in effect at a chosen time. */
+  objectId?: string | null;
 }
 
 /**
@@ -31,6 +34,7 @@ export function RestorePointBar({
   value,
   onChange,
   aside,
+  objectId,
 }: RestorePointBarProps) {
   const { t } = useTranslation("restore");
   const unavailable = !loading && (failed || (restorePoints?.length ?? 0) === 0);
@@ -67,6 +71,16 @@ export function RestorePointBar({
           onChange={onChange}
         />
       )}
+      {!unavailable && objectId && restorePoints && restorePoints.length > 0 ? (
+        <span className="mt-1 shrink-0">
+          <JumpToTime
+            objectId={objectId}
+            restorePoints={restorePoints}
+            complete={restorePoints.length < RESTORE_POINT_LIMIT}
+            onChange={onChange}
+          />
+        </span>
+      ) : null}
       {!unavailable && value && aside ? (
         <span className="mt-1 hidden shrink-0 md:inline-flex">{aside}</span>
       ) : null}

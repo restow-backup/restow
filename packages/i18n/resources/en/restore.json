@@ -262,7 +262,16 @@
       "none": "Nothing is dated in this range",
       "noneDescriptionPeriod": "Every restore point of the range was searched. Mail counts by when it arrived, appointments by when they start, files by when they last changed."
     },
-    "shownFolders": "{count, plural, one {# folder} other {# folders}}"
+    "shownFolders": "{count, plural, one {# folder} other {# folders}}",
+    "jump": {
+      "trigger": "Point in time",
+      "label": "Restore point at a point in time",
+      "description": "Pick a date and time: the restore point in effect then opens, the newest one completed at or before it.",
+      "go": "Open",
+      "found": "Opened restore point #{sequence} from {date}.",
+      "noneBefore": "No restore point existed yet at that time. The oldest one is from {date}.",
+      "failed": "The restore point could not be looked up."
+    }
   },
   "details": {
     "title": "Details",

@@ -31,6 +31,8 @@ export const attachmentParamSchema = snapshotEntryParamSchema.extend({
 
 export const listSnapshotsQuerySchema = z.object({
   objectId: z.string().uuid().optional(),
+  /** Only restore points completed at or before this instant (jump to a point in time). */
+  before: z.string().datetime({ offset: true }).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
 });
 export type ListSnapshotsQuery = z.infer<typeof listSnapshotsQuerySchema>;
