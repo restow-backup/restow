@@ -17,6 +17,13 @@ const AREA_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
 };
 
 const KNOWN_AREAS = new Set(["mail", "calendar", "contacts", "files"]);
+/** Mail first, as in Outlook; areas Restow does not name come last, by name. */
+const AREA_ORDER = ["mail", "files", "calendar", "contacts"];
+
+function areaRank(area: string): number {
+  const index = AREA_ORDER.indexOf(area);
+  return index < 0 ? AREA_ORDER.length : index;
+}
 
 /**
  * Above the explorer's panes: what the chosen restore point holds, area by area (mails,
@@ -43,10 +50,16 @@ export function RestorePointSummary({
   if (summary.isError || !summary.data) {
     return null;
   }
-  return <SummaryCard summary={summary.data} path={path} />;
+  return <RestorePointSummaryCard summary={summary.data} path={path} />;
 }
 
-function SummaryCard({ summary, path }: { summary: SnapshotSummary; path: string }) {
+export function RestorePointSummaryCard({
+  summary,
+  path,
+}: {
+  summary: SnapshotSummary;
+  path: string;
+}) {
   const { t, i18n } = useTranslation("restore");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const files = summary.object.kind === "onedrive" || summary.object.kind === "site";
@@ -62,9 +75,11 @@ function SummaryCard({ summary, path }: { summary: SnapshotSummary; path: string
         {t("explorer.summary.heading", { sequence: summary.snapshot.sequence, date: when ?? "" })}
       </p>
       <ul className="flex flex-wrap gap-2">
-        {summary.areas.map((area) => (
-          <AreaTile key={area.area} area={area} active={area.area === current} />
-        ))}
+        {[...summary.areas]
+          .sort((a, b) => areaRank(a.area) - areaRank(b.area) || a.area.localeCompare(b.area))
+          .map((area) => (
+            <AreaTile key={area.area} area={area} active={area.area === current} />
+          ))}
         {summary.areas.length === 0 ? (
           <li className="text-sm text-muted-foreground">{t("explorer.summary.empty")}</li>
         ) : null}
