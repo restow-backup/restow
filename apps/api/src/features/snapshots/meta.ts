@@ -18,6 +18,8 @@
  *                                                   owned first, with their restore points; empty
  *                                                   for anyone who does not see sites
  *   GET /snapshots?objectId=                        snapshots (points in time) of an object
+ *   GET /snapshots/:id/summary                      what the restore point holds per area, and what
+ *                                                   the source reported (0.6.0)
  *   GET /snapshots/:id/tree?path=&foldersOnly=&sort= children of a folder in a snapshot; `sort` is
  *                                                   `date` (default, mail newest first) or `name`
  *   GET /snapshots/objects/:id/versions?path=       the same item across snapshots (version history)

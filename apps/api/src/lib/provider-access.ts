@@ -570,6 +570,7 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "GET /api/v1/snapshots/people/memberships": view(),
   "GET /api/v1/snapshots/objects/:id/versions": view(),
   "GET /api/v1/snapshots/search": operate(),
+  "GET /api/v1/snapshots/:id/summary": operate(),
   "GET /api/v1/snapshots/:id/tree": operate(),
   // A calendar in a window: reads the stored series like the tree reads a folder.
   "GET /api/v1/snapshots/:id/calendar": operate(),
