@@ -300,7 +300,8 @@
       "sourceNone": "Für diesen Sicherungsstand liegen keine Angaben von Microsoft 365 vor (vor 0.6.0 gesichert, oder Microsoft 365 hat nicht geantwortet).",
       "archive": "Online-Archiv: wird nicht gesichert",
       "note": "Die Größen sind der Inhalt dieses Sicherungsstands, so wie eine Wiederherstellung ihn zurückbringt (E-Mails im MIME-Format mit kodierten Anhängen, daher meist größer als in Microsoft 365). Microsoft 365 zählt die Postfachgröße anders. Wie viel Platz alle Sicherungsstände auf dem Speicherziel belegen, steht unter „Repositories“.",
-      "noteFiles": "Die Größen sind der Inhalt dieses Sicherungsstands, so wie eine Wiederherstellung ihn zurückbringt. Microsoft 365 zählt auch Versionen und den Papierkorb mit. Wie viel Platz alle Sicherungsstände auf dem Speicherziel belegen, steht unter „Repositories“."
+      "noteFiles": "Die Größen sind der Inhalt dieses Sicherungsstands, so wie eine Wiederherstellung ihn zurückbringt. Microsoft 365 zählt auch Versionen und den Papierkorb mit. Wie viel Platz alle Sicherungsstände auf dem Speicherziel belegen, steht unter „Repositories“.",
+      "details": "Einzelheiten zu diesem Sicherungsstand"
     }
   },
   "details": {

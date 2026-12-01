@@ -163,6 +163,9 @@ function exportsMail(kind: ObjectKind): boolean {
 export function ExplorerPage() {
   usePageWidth("full");
   const { t } = useTranslation("restore");
+  // The summary sits next to the title, so it costs the panes no height: it follows the
+  // restore point and folder of the address, which the shell keeps current.
+  const [search] = useExplorerSearch();
   // The first page of people and of sites (every account, even one still without a restore
   // point): whether there is anything to browse, and where the explorer opens. The account list
   // shares these pages (same query keys) and loads the rest as it is scrolled.
@@ -175,7 +178,14 @@ export function ExplorerPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <RestoreTabs current="browse" />
-      <PageHeader title={t("explorer.title")} description={t("explorer.subtitle")} />
+      <PageHeader title={t("explorer.title")} description={t("explorer.subtitle")}>
+        {search.source === "archive" ? null : (
+          <RestorePointSummary
+            snapshotId={search.snapshot ?? null}
+            path={normalizePath(search.path)}
+          />
+        )}
+      </PageHeader>
 
       {people.isPending || sites.isPending ? (
         <ExplorerSkeleton />
@@ -675,7 +685,6 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
 
   return (
     <>
-      {archiveView ? null : <RestorePointSummary snapshotId={snapshotId} path={path} />}
       {wide ? (
         <ResizablePanelGroup
           orientation="horizontal"

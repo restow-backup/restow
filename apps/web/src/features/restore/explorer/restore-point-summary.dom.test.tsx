@@ -73,15 +73,22 @@ describe("RestorePointSummary", () => {
   it("shows each area with its count and size, and what Microsoft 365 reported", () => {
     mount(mailbox, "mail/Inbox");
     const text = container.textContent ?? "";
-    expect(text).toContain("Restore point #169");
     expect(text).toContain("7,117 mails");
     expect(text).toContain("207 appointments");
     expect(text).toContain("5 contacts");
-    expect(text).toContain("13 folders");
-    expect(text).toContain("plus 12 deleted at the source");
+    // Folders, deletions and the note on sizes are behind the info button.
+    act(() =>
+      container
+        .querySelector<HTMLButtonElement>('[data-slot="restore-point-summary-details"]')
+        ?.click(),
+    );
+    const details = document.body.textContent ?? "";
+    expect(details).toContain("Restore point #169");
+    expect(details).toContain("13 folders");
+    expect(details).toContain("plus 12 deleted at the source");
+    expect(details).toContain("Microsoft 365 counts the mailbox size differently");
     expect(text).toContain("7,130 items in the mail folders, 0 in hidden folders");
     expect(text).toContain("Online archive: not backed up");
-    expect(text).toContain("Microsoft 365 counts the mailbox size differently");
     // The browsed area stands out.
     const current = container.querySelector('[aria-current="true"]');
     expect(current?.textContent).toContain("mails");
@@ -114,6 +121,5 @@ describe("RestorePointSummary", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("42 files");
     expect(text).toContain("in the recycle bin");
-    expect(text).toContain("Microsoft 365 also counts versions");
   });
 });

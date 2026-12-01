@@ -300,7 +300,8 @@
       "sourceNone": "No figures from Microsoft 365 for this restore point (made before 0.6.0, or Microsoft 365 did not answer).",
       "archive": "Online archive: not backed up",
       "note": "Sizes are the content of this restore point as a restore would bring it back (mail in MIME format, with attachments encoded, so usually larger than in Microsoft 365). Microsoft 365 counts the mailbox size differently. The space all restore points take on the storage target is under “Repositories”.",
-      "noteFiles": "Sizes are the content of this restore point as a restore would bring it back. Microsoft 365 also counts versions and the recycle bin. The space all restore points take on the storage target is under “Repositories”."
+      "noteFiles": "Sizes are the content of this restore point as a restore would bring it back. Microsoft 365 also counts versions and the recycle bin. The space all restore points take on the storage target is under “Repositories”.",
+      "details": "Details of this restore point"
     }
   },
   "details": {

@@ -3,7 +3,8 @@ import type * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { SnapshotSummary, SummaryArea } from "@/features/restore/api";
 import { useSnapshotSummary } from "@/features/restore/use-restore-data";
 import { formatBytes, formatDateTime, formatInteger } from "@/lib/format";
@@ -25,12 +26,18 @@ function areaRank(area: string): number {
   return index < 0 ? AREA_ORDER.length : index;
 }
 
+function sortedAreas(areas: readonly SummaryArea[]): SummaryArea[] {
+  return [...areas].sort(
+    (a, b) => areaRank(a.area) - areaRank(b.area) || a.area.localeCompare(b.area),
+  );
+}
+
 /**
- * Above the explorer's panes: what the chosen restore point holds, area by area (mails,
- * appointments, contacts, files, with their size), and next to it what Microsoft 365 itself
- * reported when it was made. The two are different counts on purpose, and the box says which is
- * which, so a size here is never mistaken for the mailbox size in the admin center or for the
- * space on the storage target.
+ * Next to the explorer's title, on the same line: what the chosen restore point holds, area by
+ * area (mails, appointments, contacts, files, with their size), and what Microsoft 365 itself
+ * reported when it was made. Compact on purpose, so it costs the panes no height; the details
+ * (folders, what the source had deleted, when it was measured, why the sizes differ from the
+ * admin center) open from the info button.
  */
 export function RestorePointSummary({
   snapshotId,
@@ -41,13 +48,7 @@ export function RestorePointSummary({
   path: string;
 }) {
   const summary = useSnapshotSummary(snapshotId);
-  if (snapshotId === null) {
-    return null;
-  }
-  if (summary.isPending) {
-    return <Skeleton className="h-20 w-full shrink-0 rounded-lg" />;
-  }
-  if (summary.isError || !summary.data) {
+  if (snapshotId === null || summary.isError || !summary.data) {
     return null;
   }
   return <RestorePointSummaryCard summary={summary.data} path={path} />;
@@ -60,77 +61,116 @@ export function RestorePointSummaryCard({
   summary: SnapshotSummary;
   path: string;
 }) {
-  const { t, i18n } = useTranslation("restore");
-  const language = i18n.resolvedLanguage ?? i18n.language;
+  const { t } = useTranslation("restore");
   const files = summary.object.kind === "onedrive" || summary.object.kind === "site";
   const current = files ? "files" : (path.split("/")[0] ?? "");
-  const when = formatDateTime(summary.snapshot.completedAt, language);
+  const areas = sortedAreas(summary.areas);
   return (
     <section
       aria-label={t("explorer.summary.label")}
-      className="shrink-0 space-y-2 rounded-lg border border-border bg-card px-4 py-3"
+      className="flex max-w-full flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2"
       data-slot="restore-point-summary"
     >
-      <p className="text-sm font-medium">
-        {t("explorer.summary.heading", { sequence: summary.snapshot.sequence, date: when ?? "" })}
-      </p>
-      <ul className="flex flex-wrap gap-2">
-        {[...summary.areas]
-          .sort((a, b) => areaRank(a.area) - areaRank(b.area) || a.area.localeCompare(b.area))
-          .map((area) => (
-            <AreaTile key={area.area} area={area} active={area.area === current} />
-          ))}
-        {summary.areas.length === 0 ? (
-          <li className="text-sm text-muted-foreground">{t("explorer.summary.empty")}</li>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {areas.map((area) => (
+          <AreaFigure key={area.area} area={area} active={area.area === current} />
+        ))}
+        {areas.length === 0 ? (
+          <span className="text-sm text-muted-foreground">{t("explorer.summary.empty")}</span>
         ) : null}
-      </ul>
+        <SummaryDetails summary={summary} areas={areas} files={files} />
+      </div>
       <SourceLine summary={summary} />
-      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <span>{t(files ? "explorer.summary.noteFiles" : "explorer.summary.note")}</span>
-      </p>
     </section>
   );
 }
 
-function AreaTile({ area, active }: { area: SummaryArea; active: boolean }) {
+function AreaFigure({ area, active }: { area: SummaryArea; active: boolean }) {
   const { t, i18n } = useTranslation("restore");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const Icon = AREA_ICONS[area.area] ?? Folder;
   const known = KNOWN_AREAS.has(area.area);
   return (
-    <li
+    <span
       className={cn(
-        "min-w-40 rounded-md border px-3 py-2",
-        active ? "border-primary/50 bg-primary/5" : "border-border",
+        "inline-flex items-center gap-1.5 whitespace-nowrap text-sm tabular-nums",
+        active ? "font-semibold text-foreground" : "text-foreground/80",
       )}
       aria-current={active ? "true" : undefined}
+      title={known ? t(`explorer.summary.areas.${area.area}`) : area.area}
     >
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3.5" aria-hidden="true" />
-        {known ? t(`explorer.summary.areas.${area.area}`) : area.area}
-      </p>
-      <p className="text-base font-semibold tabular-nums">
-        {t(known ? `explorer.summary.count.${area.area}` : "explorer.summary.count.other", {
-          count: area.items,
-          formatted: formatInteger(area.items, language),
-        })}
-      </p>
-      <p className="text-xs text-muted-foreground tabular-nums">
-        {t("explorer.summary.size", {
-          bytes: formatBytes(area.bytes, language),
-          folders: area.folders,
-        })}
-      </p>
-      {area.deletedItems > 0 ? (
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {t("explorer.summary.deleted", {
-            count: area.deletedItems,
-            formatted: formatInteger(area.deletedItems, language),
+      <Icon className={cn("size-4", active ? "text-primary" : "text-muted-foreground")} />
+      {t(known ? `explorer.summary.count.${area.area}` : "explorer.summary.count.other", {
+        count: area.items,
+        formatted: formatInteger(area.items, language),
+      })}
+      <span className="font-normal text-muted-foreground">{formatBytes(area.bytes, language)}</span>
+    </span>
+  );
+}
+
+/** The details behind the info button: restore point, folders, deletions, the note on sizes. */
+function SummaryDetails({
+  summary,
+  areas,
+  files,
+}: {
+  summary: SnapshotSummary;
+  areas: readonly SummaryArea[];
+  files: boolean;
+}) {
+  const { t, i18n } = useTranslation("restore");
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="size-6"
+          aria-label={t("explorer.summary.details")}
+          data-slot="restore-point-summary-details"
+        >
+          <Info />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-96 space-y-2 text-sm">
+        <p className="font-medium">
+          {t("explorer.summary.heading", {
+            sequence: summary.snapshot.sequence,
+            date: formatDateTime(summary.snapshot.completedAt, language) ?? "",
           })}
         </p>
-      ) : null}
-    </li>
+        <ul className="space-y-1">
+          {areas.map((area) => (
+            <li key={area.area} className="tabular-nums">
+              {t(
+                KNOWN_AREAS.has(area.area)
+                  ? `explorer.summary.count.${area.area}`
+                  : "explorer.summary.count.other",
+                { count: area.items, formatted: formatInteger(area.items, language) },
+              )}
+              <span className="text-muted-foreground">
+                {" · "}
+                {t("explorer.summary.size", {
+                  bytes: formatBytes(area.bytes, language),
+                  folders: area.folders,
+                })}
+                {area.deletedItems > 0
+                  ? ` · ${t("explorer.summary.deleted", {
+                      count: area.deletedItems,
+                      formatted: formatInteger(area.deletedItems, language),
+                    })}`
+                  : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted-foreground">
+          {t(files ? "explorer.summary.noteFiles" : "explorer.summary.note")}
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -165,7 +205,7 @@ function SourceLine({ summary }: { summary: SnapshotSummary }) {
     });
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span>
         <span className="text-muted-foreground">{lead} </span>
         {figures ?? t("explorer.summary.sourceUnknown")}
