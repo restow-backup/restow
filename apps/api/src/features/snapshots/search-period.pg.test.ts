@@ -285,6 +285,7 @@ describe.skipIf(!testDatabaseAdminUrl)(
       expect(objects.find((o) => o.id === f.annaMailbox)?.latestSize).toEqual({
         items: 7117,
         bytes: 1_520_000_000,
+        areas: { mail: { items: 7117, bytes: 1_520_000_000 } },
       });
       // A restore point from before 0.6.0 has none.
       expect(objects.find((o) => o.kind === "onedrive")?.latestSize).toBeNull();
@@ -294,6 +295,7 @@ describe.skipIf(!testDatabaseAdminUrl)(
       expect(drive.areas).toEqual([
         { area: "files", items: 1, bytes: 100, deletedItems: 0, folders: 1 },
       ]);
+      expect(drive.versions).toEqual({ items: 2, bytes: 200 });
       // Somebody else's mailbox stays hidden from an end user.
       await expect(snapshotSummary(db, f.tenantId, f.bob, f.mailbox.second)).rejects.toMatchObject({
         status: 404,
