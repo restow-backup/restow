@@ -260,7 +260,11 @@
       "sincePeriod": "ab {from}, alle Sicherungsstände des Zeitraums",
       "untilPeriod": "bis {to}, alle Sicherungsstände des Zeitraums",
       "none": "In diesem Zeitraum liegt nichts",
-      "noneDescriptionPeriod": "Alle Sicherungsstände des Zeitraums wurden durchsucht. E-Mails zählen nach Eingang, Termine nach Beginn, Dateien nach der letzten Änderung."
+      "noneDescriptionPeriod": "Alle Sicherungsstände des Zeitraums wurden durchsucht. E-Mails zählen nach Eingang, Termine nach Beginn, Dateien nach der letzten Änderung.",
+      "buttonBetween": "{from} bis {to}",
+      "buttonSince": "ab {from}",
+      "buttonUntil": "bis {to}",
+      "periodShort": "alle Stände"
     },
     "shownFolders": "{count, plural, one {# Ordner} other {# Ordner}}",
     "jump": {

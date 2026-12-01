@@ -295,9 +295,12 @@ private repository.
     person's column each area's count and size (Mail, Calendar, Contacts, OneDrive), from the
     newest restore point (the browsed one for the account shown). The worker keeps these
     figures on the restore point when the backup commits; restore points made before show none.
+  - The account and folder columns keep a minimum width (no more names broken letter by
+    letter at a laptop width), and the mail list shows the From and To columns only where the
+    subject keeps room.
   - "Point in time" opens the restore point in effect at a chosen date and time
     (`GET /snapshots?before=`).
-  - A date range (from, to) narrows the list, with or without search text: mail by receipt,
+  - A date range (from, to, behind "Date range" next to the search field) narrows the list, with or without search text: mail by receipt,
     appointments by start, files by change. "Search every restore point of this range" also
     finds items deleted in the meantime; such a hit opens in its own restore point.
 

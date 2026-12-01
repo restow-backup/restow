@@ -701,19 +701,22 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
               comfortably above its own `minSize`, and a saved layout
               (`useDefaultLayout` above) always wins over these once the
               person has resized anything themselves. */}
-          <ResizablePanel id="accounts" defaultSize="16%" minSize="14%" maxSize="28%">
+          {/* The account column keeps room for a person's name, their accounts' sizes and badges:
+              at a laptop width a share of the width alone left it so narrow that names broke
+              letter by letter. */}
+          <ResizablePanel id="accounts" defaultSize="18%" minSize="230px" maxSize="30%">
             {accountList}
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel id="tree" defaultSize="14%" minSize="10%" maxSize="28%">
+          <ResizablePanel id="tree" defaultSize="14%" minSize="180px" maxSize="28%">
             {folderTreePane}
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel id="items" defaultSize="42%" minSize="22%">
+          <ResizablePanel id="items" defaultSize="46%" minSize="22%">
             {itemListPane}
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel id="reading" defaultSize="28%" minSize="18%">
+          <ResizablePanel id="reading" defaultSize="22%" minSize="200px">
             {readingPane}
           </ResizablePanel>
         </ResizablePanelGroup>
@@ -918,14 +921,22 @@ function ItemListHeader({
           inFolder={!filter && path !== ""}
         />
       </div>
-      <SearchField value={searchValue} onCommit={onSearchCommit} disabled={!restorePointReady} />
-      <DateRangeFilter
-        from={filter?.from ?? null}
-        to={filter?.to ?? null}
-        across={filter?.across ?? "point"}
-        disabled={!restorePointReady}
-        onChange={onDateRange}
-      />
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <SearchField
+            value={searchValue}
+            onCommit={onSearchCommit}
+            disabled={!restorePointReady}
+          />
+        </div>
+        <DateRangeFilter
+          from={filter?.from ?? null}
+          to={filter?.to ?? null}
+          across={filter?.across ?? "point"}
+          disabled={!restorePointReady}
+          onChange={onDateRange}
+        />
+      </div>
     </div>
   );
 }

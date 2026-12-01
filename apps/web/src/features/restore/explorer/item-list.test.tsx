@@ -376,10 +376,10 @@ describe("ItemList", () => {
         onOpen={() => {}}
       />,
     );
-    // Visible below `@xl` (where the real From column is still hidden);
+    // Visible below `@3xl` (where the real From column is still hidden);
     // the date half additionally hides again at `@lg`, once the real Date
     // column takes over — so nothing is ever duplicated once a pane widens.
-    expect(html).toMatch(/class="mt-0\.5 flex min-w-0 items-center gap-1[^"]*@xl:hidden"/);
+    expect(html).toMatch(/class="mt-0\.5 flex min-w-0 items-center gap-1[^"]*@3xl:hidden"/);
     expect(html).toContain("legal@example.com");
     // The compact line's own date text sits in a span with `@lg:hidden`.
     expect(html).toMatch(/class="shrink-0 tabular-nums @lg:hidden"/);
@@ -397,7 +397,7 @@ describe("ItemList", () => {
         onOpen={() => {}}
       />,
     );
-    expect(html).not.toMatch(/@xl:hidden/);
+    expect(html).not.toMatch(/@3xl:hidden/);
   });
 
   it("takes the per-row checkbox and name button out of the tab order", () => {

@@ -260,7 +260,11 @@
       "sincePeriod": "dated from {from}, every restore point of the range",
       "untilPeriod": "dated until {to}, every restore point of the range",
       "none": "Nothing is dated in this range",
-      "noneDescriptionPeriod": "Every restore point of the range was searched. Mail counts by when it arrived, appointments by when they start, files by when they last changed."
+      "noneDescriptionPeriod": "Every restore point of the range was searched. Mail counts by when it arrived, appointments by when they start, files by when they last changed.",
+      "buttonBetween": "{from} to {to}",
+      "buttonSince": "from {from}",
+      "buttonUntil": "until {to}",
+      "periodShort": "all restore points"
     },
     "shownFolders": "{count, plural, one {# folder} other {# folders}}",
     "jump": {
