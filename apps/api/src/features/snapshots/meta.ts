@@ -21,7 +21,8 @@
  *   GET /snapshots/:id/tree?path=&foldersOnly=&sort= children of a folder in a snapshot; `sort` is
  *                                                   `date` (default, mail newest first) or `name`
  *   GET /snapshots/objects/:id/versions?path=       the same item across snapshots (version history)
- *   GET /snapshots/search?q=                        name / path / subject / sender / recipient search
+ *   GET /snapshots/search?q=&from=&to=&across=    name / path / subject / sender / recipient search,
+ *                                                   newest first in pages, a date window, a period
  *   GET /snapshots/:snapshotId/entries/:entryId/preview
  *                                                    a mail entry's sanitised body and attachment
  *                                                   list, or why it cannot be shown: `reason` is

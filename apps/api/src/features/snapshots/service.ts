@@ -230,13 +230,28 @@ export interface VersionsDto {
 export interface SearchHitDto extends TreeEntryDto {
   snapshotId: string;
   objectId: string;
+  /** The restore point the hit was found in (with `across: "period"` not always the newest). */
+  snapshotSequence: number;
+  snapshotCompletedAt: string | null;
 }
 
 export interface SearchDto {
-  query: string;
+  /** The text searched for; null for a search by date only. */
+  query: string | null;
+  /** The date window, as asked; null where open. */
+  from: string | null;
+  to: string | null;
+  across: "point" | "period";
+  /** Newest first (mail by receipt, events by start, anything else by change), one page. */
   hits: SearchHitDto[];
-  /** Snapshots that were searched (one per object unless a snapshot was named). */
+  /** Snapshots that were searched (one per object unless a snapshot or a period was named). */
   searchedSnapshots: number;
+  /** Every match, not only this page. */
+  total: number;
+  offset: number;
+  /** More matches after this page (`offset + hits.length < total`). */
+  hasMore: boolean;
+  /** Same as `hasMore`; kept for callers before 0.6.0. */
   truncated: boolean;
 }
 
@@ -1208,6 +1223,33 @@ interface SearchScope {
   object: ProtectedObject | null;
 }
 
+/**
+ * The snapshots of one object that a search across a period covers: every completed snapshot
+ * completed in [from, to), plus the newest one completed before `from` (what the object looked
+ * like when the period began).
+ */
+async function periodSnapshotIds(
+  tx: DbExecutor,
+  tenantId: string,
+  objectId: string,
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const result = await tx.execute<{ id: string }>(sql`
+    (SELECT s.id FROM ${snapshots} AS s
+      WHERE s.tenant_id = ${tenantId}::uuid AND s.protected_object_id = ${objectId}::uuid
+        AND s.status = 'active' AND s.completed_at IS NOT NULL
+        AND s.completed_at >= ${from}::timestamptz AND s.completed_at < ${to}::timestamptz)
+    UNION
+    (SELECT s.id FROM ${snapshots} AS s
+      WHERE s.tenant_id = ${tenantId}::uuid AND s.protected_object_id = ${objectId}::uuid
+        AND s.status = 'active' AND s.completed_at IS NOT NULL
+        AND s.completed_at < ${from}::timestamptz
+      ORDER BY s.sequence DESC LIMIT 1)
+  `);
+  return result.rows.map((row) => row.id);
+}
+
 /** Resolve the snapshots a search covers: one named snapshot, else the latest of one or every visible object. */
 async function searchScope(
   tx: DbExecutor,
@@ -1215,6 +1257,24 @@ async function searchScope(
   reader: SnapshotReader,
   query: SearchQuery,
 ): Promise<SearchScope> {
+  if (query.across === "period") {
+    // The schema requires the window and an object (named, or the named snapshot's).
+    const from = query.from as string;
+    const to = query.to as string;
+    const owner = query.snapshotId
+      ? await loadSnapshotForViewer(tx, tenantId, reader, query.snapshotId)
+      : await loadObjectForViewer(tx, tenantId, reader, query.objectId as string);
+    const loaded = owner.object;
+    return {
+      snapshotIds: await periodSnapshotIds(tx, tenantId, loaded.id, from, to),
+      audit: {
+        target: loaded.id,
+        targetType: "protected_object",
+        onBehalfOf: onBehalfOfOwner(reader, ownedObject(owner.object, owner.ownerEmail)),
+      },
+      object: loaded,
+    };
+  }
   if (query.snapshotId) {
     const loaded = await loadSnapshotForViewer(tx, tenantId, reader, query.snapshotId);
     return {
@@ -1247,25 +1307,50 @@ async function searchScope(
   };
 }
 
-/** Match names, paths, subjects and senders in the given snapshots. */
+/** When an entry is dated for a search: mail by receipt, events by start, anything else by change. */
+function entryDateExpression(alias: string): SQL {
+  const metadata = sql.raw(`${alias}.metadata`);
+  const mtime = sql.raw(`${alias}.mtime`);
+  const kind = sql.raw(`${alias}.kind`);
+  return sql`CASE WHEN ${kind} = 'mail' THEN ${mailDateExpression(metadata, mtime)}
+                  WHEN ${kind} = 'event' THEN ${eventStartExpression(metadata)}
+                  WHEN ${kind} = 'folder' THEN NULL
+                  ELSE ${mtime} END`;
+}
+
+/**
+ * Match names, paths, subjects and senders (and/or a date window) in the given snapshots: every
+ * match is ordered newest first before a page is cut, so the first page holds the newest hits
+ * and `total` counts them all. Across a period each item counts once, in its newest version
+ * among the snapshots.
+ */
 async function searchSnapshots(
   tx: DbExecutor,
   tenantId: string,
   snapshotIds: string[],
   query: SearchQuery,
 ): Promise<SearchDto> {
+  const base = {
+    query: query.q ?? null,
+    from: query.from ?? null,
+    to: query.to ?? null,
+    across: query.across,
+    offset: query.offset,
+  };
   if (snapshotIds.length === 0) {
-    return { query: query.q, hits: [], searchedSnapshots: 0, truncated: false };
+    return { ...base, hits: [], searchedSnapshots: 0, total: 0, hasMore: false, truncated: false };
   }
-  const pattern = `%${escapeLike(query.q)}%`;
-  const ilike = (expression: SQL) => sql`${expression} ilike ${pattern} escape '\\'`;
   const metadataField = (key: string) => sql`m.metadata ->> ${key}::text`;
-  const result = await tx.execute<RawEntryRow>(sql`
-    SELECT m.* FROM ${snapshotEntries(tenantId, snapshotIds)} AS m
-    WHERE ${metadataField(ATTACHMENT_PARENT_KEY)} IS NULL
-      AND ${notAttachmentsFolder("m")}
-      AND strpos(m.path, ${NATIVE_VERSION_MARKER}::text) = 0
-      AND (${sql.join(
+  const filters: SQL[] = [
+    sql`${metadataField(ATTACHMENT_PARENT_KEY)} IS NULL`,
+    notAttachmentsFolder("m"),
+    sql`strpos(m.path, ${NATIVE_VERSION_MARKER}::text) = 0`,
+  ];
+  if (query.q !== undefined) {
+    const pattern = `%${escapeLike(query.q)}%`;
+    const ilike = (expression: SQL) => sql`${expression} ilike ${pattern} escape '\\'`;
+    filters.push(
+      sql`(${sql.join(
         [
           ilike(sql`m.name`),
           ilike(sql`m.path`),
@@ -1277,29 +1362,71 @@ async function searchSnapshots(
           ilike(metadataField("cc")),
         ],
         sql` OR `,
-      )})
-    ORDER BY m.path
-    LIMIT ${query.limit + 1}
+      )})`,
+    );
+  }
+  if (query.from !== undefined) {
+    filters.push(sql`d.entry_date >= ${query.from}::timestamptz`);
+  }
+  if (query.to !== undefined) {
+    filters.push(sql`d.entry_date < ${query.to}::timestamptz`);
+  }
+  // Across a period an item is the same item in every snapshot it appears in: its source id
+  // where it has one, else its path.
+  const matches =
+    query.across === "period"
+      ? sql`SELECT DISTINCT ON (m.protected_object_id, coalesce(m.item_id, m.path)) m.*, d.entry_date
+            FROM ${snapshotEntries(tenantId, snapshotIds)} AS m
+            CROSS JOIN LATERAL (SELECT ${entryDateExpression("m")} AS entry_date) AS d
+            WHERE ${sql.join(filters, sql` AND `)}
+            ORDER BY m.protected_object_id, coalesce(m.item_id, m.path), m.snapshot_sequence DESC`
+      : sql`SELECT m.*, d.entry_date
+            FROM ${snapshotEntries(tenantId, snapshotIds)} AS m
+            CROSS JOIN LATERAL (SELECT ${entryDateExpression("m")} AS entry_date) AS d
+            WHERE ${sql.join(filters, sql` AND `)}`;
+  const result = await tx.execute<RawEntryRow & { total: string | number }>(sql`
+    SELECT hit.*, count(*) OVER () AS total FROM (${matches}) AS hit
+    ORDER BY hit.entry_date DESC NULLS LAST, hit.path, hit.snapshot_sequence DESC
+    LIMIT ${query.limit} OFFSET ${query.offset}
   `);
   const rows = result.rows;
-
-  const truncated = rows.length > query.limit;
-  const hits: SearchHitDto[] = rows.slice(0, query.limit).map((row) => ({
+  let total = Number(rows[0]?.total ?? 0);
+  if (rows.length === 0 && query.offset > 0) {
+    const counted = await tx.execute<{ total: number }>(
+      sql`SELECT count(*)::int AS total FROM (${matches}) AS hit`,
+    );
+    total = Number(counted.rows[0]?.total ?? 0);
+  }
+  const hits: SearchHitDto[] = rows.map((row) => ({
     ...toTreeEntry(fromRawEntry(row)),
     snapshotId: row.snapshot_id,
     objectId: row.protected_object_id,
+    snapshotSequence: Number(row.snapshot_sequence),
+    snapshotCompletedAt: iso(row.snapshot_completed_at),
   }));
-  hits.sort(compareEntries);
-  return { query: query.q, hits, searchedSnapshots: snapshotIds.length, truncated };
+  const hasMore = query.offset + hits.length < total;
+  return {
+    ...base,
+    hits,
+    searchedSnapshots: snapshotIds.length,
+    total,
+    hasMore,
+    truncated: hasMore,
+  };
 }
+
+/** A search as callers pass it: `across` and `offset` default to the latest point and the first page. */
+export type SearchInput = Omit<SearchQuery, "across" | "offset"> &
+  Partial<Pick<SearchQuery, "across" | "offset">>;
 
 /** Search names, paths, subjects and senders in the latest (or one given) snapshot. */
 export async function search(
   db: Database,
   tenantId: string,
   reader: SnapshotReader,
-  query: SearchQuery,
+  input: SearchInput,
 ): Promise<SearchDto> {
+  const query: SearchQuery = { across: "point", offset: 0, ...input };
   return withTenantTx(db, tenantId, async (tx) => {
     const scope = await searchScope(tx, tenantId, reader, query);
     const result = await searchSnapshots(tx, tenantId, scope.snapshotIds, query);
@@ -1308,9 +1435,14 @@ export async function search(
       ...scope.audit,
       details: {
         ...(scope.object ? objectDetails(scope.object) : {}),
-        query: query.q,
+        query: query.q ?? null,
+        from: query.from ?? null,
+        to: query.to ?? null,
+        across: query.across,
+        offset: query.offset,
         searchedSnapshots: result.searchedSnapshots,
         hits: result.hits.length,
+        total: result.total,
         truncated: result.truncated,
         matchedObjectIds: [...new Set(result.hits.map((hit) => hit.objectId))].sort(),
       },

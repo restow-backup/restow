@@ -30,11 +30,14 @@ import {
   type PersonMembershipsPage,
   type RestoreJob,
   restoreKeys,
+  type SearchHit,
+  type SearchResult,
   searchSnapshot,
   type Tree,
   type TreeEntry,
   type TreeSort,
 } from "@/features/restore/api";
+import { type ExplorerFilter, localDayInstant } from "@/features/restore/lib/explorer-search";
 import { isLive } from "@/features/restore/lib/jobs";
 import { fetchPages } from "@/lib/paged-list";
 import { useSession } from "@/lib/session";
@@ -209,16 +212,35 @@ export function useEntryPreview(snapshotId: string | null, entryId: string | nul
   });
 }
 
-/** Search within a snapshot; `query` is null while there is nothing to search for. */
-export function useSnapshotSearch(snapshotId: string | null, query: string | null) {
+/**
+ * Search within a snapshot (or across the restore points of a period), newest first, page by
+ * page; `filter` is null while there is nothing to search for. The window's days are local and
+ * inclusive; they go out as the instants they start and end.
+ */
+export function useSnapshotSearch(snapshotId: string | null, filter: ExplorerFilter | null) {
   const { tenantId, enabled } = useTenantScope();
-  return useQuery({
-    queryKey: restoreKeys.search(tenantId, snapshotId, query ?? ""),
-    queryFn: () => searchSnapshot(snapshotId as string, query as string),
-    enabled: enabled && snapshotId !== null && query !== null,
+  const request = filter
+    ? {
+        q: filter.q,
+        from: filter.from === null ? null : localDayInstant(filter.from, "start"),
+        to: filter.to === null ? null : localDayInstant(filter.to, "end"),
+        across: filter.across,
+      }
+    : null;
+  const query = useInfiniteQuery({
+    queryKey: restoreKeys.search(tenantId, snapshotId, request ? JSON.stringify(request) : ""),
+    queryFn: ({ pageParam }) =>
+      searchSnapshot(snapshotId as string, request as NonNullable<typeof request>, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last: SearchResult) =>
+      last.hasMore ? last.offset + last.hits.length : undefined,
+    enabled: enabled && snapshotId !== null && request !== null,
     placeholderData: keepPreviousData,
     staleTime: SNAPSHOT_DATA_STALE_MS,
   });
+  const pages = query.data?.pages ?? [];
+  const hits: SearchHit[] = pages.flatMap((page) => page.hits);
+  return { ...query, hits, total: pages[0]?.total ?? 0, first: pages[0] ?? null };
 }
 
 /** Suggestions for "restore into another account" (tenant admins only). */

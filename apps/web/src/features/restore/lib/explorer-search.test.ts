@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  activeFilter,
   activeQuery,
   compactSearch,
+  localDayInstant,
   parseExplorerSearch,
   preferredObject,
   withArchiveItem,
   withArchiveSource,
   withCalendarView,
+  withDateRange,
   withFolder,
   withItem,
   withObject,
@@ -183,5 +186,61 @@ describe("the source From the archive", () => {
       snapshot: OTHER_SNAPSHOT,
     });
     expect(compactSearch(withoutArchive(archive))).toEqual({ object: OBJECT, snapshot: SNAPSHOT });
+  });
+});
+
+describe("the date window (0.6.0)", () => {
+  it("is a filter on its own or with text, and a period only with both ends", () => {
+    expect(activeFilter({ object: OBJECT })).toBeNull();
+    expect(activeFilter({ q: "a" })).toBeNull();
+    expect(activeFilter({ q: "invoice" })).toEqual({
+      q: "invoice",
+      from: null,
+      to: null,
+      across: "point",
+    });
+    expect(activeFilter({ from: "2025-01-01" })).toEqual({
+      q: null,
+      from: "2025-01-01",
+      to: null,
+      across: "point",
+    });
+    expect(activeFilter({ from: "2025-01-01", across: "period" })?.across).toBe("point");
+    expect(activeFilter({ from: "2025-01-01", to: "2025-03-31", across: "period" })?.across).toBe(
+      "period",
+    );
+  });
+
+  it("orders the ends, keeps the period only with both, and closes the open item", () => {
+    const base = { object: OBJECT, snapshot: SNAPSHOT, item: "mail/Inbox/a.eml" };
+    expect(withDateRange(base, "2025-03-31", "2025-01-01", "period")).toEqual({
+      object: OBJECT,
+      snapshot: SNAPSHOT,
+      item: undefined,
+      from: "2025-01-01",
+      to: "2025-03-31",
+      across: "period",
+    });
+    const period = withDateRange(base, "2025-01-01", "2025-03-31", "period");
+    expect(withDateRange(period, "2025-01-01", null).across).toBeUndefined();
+    expect(compactSearch(withDateRange(period, null, null, null))).toEqual({
+      object: OBJECT,
+      snapshot: SNAPSHOT,
+    });
+    expect(parseExplorerSearch({ from: "1.1.2025", to: "2025-03-31" })).toMatchObject({
+      from: undefined,
+      to: "2025-03-31",
+    });
+  });
+
+  it("turns local days into the instants they start and end", () => {
+    const start = new Date(localDayInstant("2025-03-30", "start"));
+    const end = new Date(localDayInstant("2025-03-30", "end"));
+    expect([start.getFullYear(), start.getMonth(), start.getDate(), start.getHours()]).toEqual([
+      2025, 2, 30, 0,
+    ]);
+    expect([end.getFullYear(), end.getMonth(), end.getDate(), end.getHours()]).toEqual([
+      2025, 2, 31, 0,
+    ]);
   });
 });

@@ -312,14 +312,28 @@ export interface Versions {
 export interface SearchHit extends TreeEntry {
   snapshotId: string;
   objectId: string;
+  /** The restore point the hit comes from (across a period not always the one selected). */
+  snapshotSequence: number;
+  snapshotCompletedAt: string | null;
 }
 
 export interface SearchResult {
-  query: string;
+  query: string | null;
+  from: string | null;
+  to: string | null;
+  across: "point" | "period";
+  /** Newest first, one page. */
   hits: SearchHit[];
   searchedSnapshots: number;
+  /** Every match, not only the pages loaded. */
+  total: number;
+  offset: number;
+  hasMore: boolean;
   truncated: boolean;
 }
+
+/** One page of search hits; the next loads when the list reaches its end. */
+export const SEARCH_PAGE_SIZE = 200;
 
 // --- Reading pane (mail preview) ------------------------------------------
 
@@ -690,8 +704,22 @@ export function fetchVersions(
   );
 }
 
-export function searchSnapshot(snapshotId: string, q: string): Promise<SearchResult> {
-  return apiFetch<SearchResult>(`/snapshots/search${queryString({ q, snapshotId, limit: 200 })}`);
+export function searchSnapshot(
+  snapshotId: string,
+  filter: { q: string | null; from: string | null; to: string | null; across: "point" | "period" },
+  offset = 0,
+): Promise<SearchResult> {
+  return apiFetch<SearchResult>(
+    `/snapshots/search${queryString({
+      q: filter.q ?? undefined,
+      snapshotId,
+      from: filter.from ?? undefined,
+      to: filter.to ?? undefined,
+      across: filter.across === "period" ? "period" : undefined,
+      limit: SEARCH_PAGE_SIZE,
+      offset: offset > 0 ? offset : undefined,
+    })}`,
+  );
 }
 
 export function createRestore(request: CreateRestoreRequest): Promise<RestoreCreated> {

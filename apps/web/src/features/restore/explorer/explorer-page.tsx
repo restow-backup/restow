@@ -32,6 +32,7 @@ import { ExportMenuItems } from "@/features/exports/export-menu-items";
 import type {
   ObjectKind,
   PersonEntry,
+  SearchHit,
   SnapshotObject,
   StoredVersion,
   TreeEntry,
@@ -49,8 +50,10 @@ import {
   holdsArchivedMail,
   useArchiveSourceAvailable,
 } from "@/features/restore/explorer/archive-source";
+import { AutoLoadMore } from "@/features/restore/explorer/auto-load-more";
 import { Breadcrumbs } from "@/features/restore/explorer/breadcrumbs";
 import { CalendarMonth, SeriesOccurrences } from "@/features/restore/explorer/calendar-view";
+import { DateRangeFilter } from "@/features/restore/explorer/date-range-filter";
 import { type DetailsActions, DetailsPanel } from "@/features/restore/explorer/details-panel";
 import {
   NoAccountsState,
@@ -69,10 +72,13 @@ import { SearchField } from "@/features/restore/explorer/search-field";
 import { SelectionBar } from "@/features/restore/explorer/selection-bar";
 import { isCalendarListing, monthOf } from "@/features/restore/lib/calendar";
 import {
+  activeFilter,
   activeQuery,
+  type ExplorerFilter,
   withArchiveItem,
   withArchiveSource,
   withCalendarView,
+  withDateRange,
   withFolder,
   withItem,
   withObject,
@@ -271,13 +277,16 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
   const snapshotId = restorePoint?.id ?? null;
   const path = normalizePath(search.path);
   const query = activeQuery(search);
+  // Text, a date window or both: the list then shows hits across the restore point, newest first.
+  const filter = activeFilter(search);
+  const filtering = filter !== null;
   const calendar = object !== null && isCalendarListing(object.kind, path);
   // `upcoming` orders events only; anywhere else it is the default order.
   const sort: TreeSort = search.sort === "upcoming" && !calendar ? "date" : (search.sort ?? "date");
-  const monthView = calendar && search.view === "month" && query === null;
+  const monthView = calendar && search.view === "month" && !filtering;
   const month = search.month ?? monthOf(new Date());
   const tree = useTree(monthView ? null : snapshotId, path, sort);
-  const results = useSnapshotSearch(snapshotId, query);
+  const results = useSnapshotSearch(snapshotId, filter);
 
   // The source "From the archive" (#48): administrators, a tenant with an archive, an object
   // whose mail the archive holds. Anyone else never gets the entry nor the list.
@@ -307,7 +316,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
     setOpened(null);
   }, [snapshotId]);
 
-  const entries: TreeEntry[] = query ? (results.data?.hits ?? []) : tree.entries;
+  const entries: TreeEntry[] = filtering ? results.hits : tree.entries;
   const itemPath = normalizePath(search.item) || null;
   const detail =
     itemPath === null
@@ -319,6 +328,14 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
   const openEntry = (entry: TreeEntry) => {
     if (entry.kind === "folder") {
       openFolder(entry.path);
+      return;
+    }
+    // A hit of a search across a period may come from another restore point: open it there, so
+    // its preview, versions and restore all read that restore point (the search stays).
+    const hitSnapshot = (entry as Partial<SearchHit>).snapshotId;
+    if (hitSnapshot && hitSnapshot !== snapshotId) {
+      setOpened(entry);
+      setSearch(withItem(withSnapshot(search, hitSnapshot), entry.path));
       return;
     }
     setOpened(entry);
@@ -417,7 +434,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
       entry={detail}
       object={object}
       snapshot={restorePoint}
-      canReveal={query !== null || parentPathOf(detail.path) !== path}
+      canReveal={filtering || parentPathOf(detail.path) !== path}
       {...detailActions}
     />
   ) : null;
@@ -537,6 +554,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
         {object ? (
           <ItemListHeader
             query={query}
+            filter={filter}
             path={path}
             rootLabel={objectLabel(object)}
             objectKind={object.kind}
@@ -544,8 +562,9 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
             calendar={calendar}
             view={monthView ? "month" : "list"}
             onViewChange={(view) => setSearch(withCalendarView(search, view, month))}
-            resultCount={results.data?.hits.length ?? 0}
+            resultCount={results.total}
             searching={results.isFetching}
+            onDateRange={(from, to, across) => setSearch(withDateRange(search, from, to, across))}
             restorePointReady={restorePointReady}
             leading={accountsTrigger}
             onOpenFolder={openFolder}
@@ -605,7 +624,8 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
             />
           ) : (
             <ListContent
-              query={query}
+              filter={filter}
+              snapshotId={snapshotId}
               tree={tree}
               results={results}
               path={path}
@@ -617,7 +637,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
                 objectKind={object.kind}
                 selection={selection}
                 activePath={itemPath}
-                showLocation={query !== null}
+                showLocation={filtering}
                 onToggle={(entry) => setSelection((current) => toggle(current, entry))}
                 onToggleAll={(select) =>
                   setSelection((current) =>
@@ -626,7 +646,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
                 }
                 onOpen={openEntry}
                 onNavigate={navigateEntry}
-                calendar={calendar && query === null}
+                calendar={calendar && !filtering}
                 renderSeries={(entry) => (
                   <SeriesOccurrences
                     snapshotId={restorePoint.id}
@@ -763,6 +783,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
 
 function ItemListHeader({
   query,
+  filter,
   path,
   rootLabel,
   objectKind,
@@ -781,8 +802,10 @@ function ItemListHeader({
   onWholeRestore,
   onWholeDownload,
   onExport,
+  onDateRange,
 }: {
   query: string | null;
+  filter: ExplorerFilter | null;
   path: string;
   rootLabel: string;
   objectKind: SnapshotObject["kind"];
@@ -805,14 +828,15 @@ function ItemListHeader({
   onWholeDownload: () => void;
   /** Opens the export dialog for the current folder or everything; absent where mail cannot be exported. */
   onExport?: (folderOnly: boolean) => void;
+  onDateRange: (from: string | null, to: string | null, across?: "period" | null) => void;
 }) {
   const { t } = useTranslation("restore");
   return (
     <div className="space-y-2 border-b border-border px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
         {leading}
-        {query ? (
-          <SearchHeading query={query} count={resultCount} loading={searching} />
+        {filter ? (
+          <SearchHeading query={query} filter={filter} count={resultCount} loading={searching} />
         ) : (
           <>
             {path ? (
@@ -879,29 +903,63 @@ function ItemListHeader({
           onRestore={onWholeRestore}
           onDownload={onWholeDownload}
           onExport={onExport}
-          inFolder={!query && path !== ""}
+          inFolder={!filter && path !== ""}
         />
       </div>
       <SearchField value={searchValue} onCommit={onSearchCommit} disabled={!restorePointReady} />
+      <DateRangeFilter
+        from={filter?.from ?? null}
+        to={filter?.to ?? null}
+        across={filter?.across ?? "point"}
+        disabled={!restorePointReady}
+        onChange={onDateRange}
+      />
     </div>
   );
 }
 
 function SearchHeading({
   query,
+  filter,
   count,
   loading,
 }: {
-  query: string;
+  query: string | null;
+  filter: ExplorerFilter;
   count: number;
   loading: boolean;
 }) {
-  const { t } = useTranslation("restore");
+  const { t, i18n } = useTranslation("restore");
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const total = formatInteger(count, language);
   return (
     <p className="min-w-0 flex-1 truncate text-sm" aria-live="polite" aria-busy={loading}>
-      {t("explorer.search.results", { count, query })}
+      {query
+        ? t("explorer.search.results", { count, total, query })
+        : t("explorer.range.results", { count, total })}
+      {filter.from || filter.to ? (
+        <span className="text-muted-foreground">
+          {" · "}
+          {rangeLabel(t, filter, language)}
+        </span>
+      ) : null}
     </p>
   );
+}
+
+/** "Jan 1, 2025 – Mar 31, 2025", "from Jan 1, 2025", "until Mar 31, 2025". */
+function rangeLabel(
+  t: ReturnType<typeof useTranslation<"restore">>["t"],
+  filter: ExplorerFilter,
+  language: string,
+): string {
+  const day = (value: string) =>
+    new Date(`${value}T12:00:00`).toLocaleDateString(language, { dateStyle: "medium" });
+  const key = filter.from && filter.to ? "between" : filter.from ? "since" : "until";
+  return t(`explorer.range.${key}${filter.across === "period" ? "Period" : ""}`, {
+    from: filter.from ? day(filter.from) : "",
+    to: filter.to ? day(filter.to) : "",
+  });
 }
 
 function WholeSnapshotMenu({
@@ -957,7 +1015,7 @@ function DetailsPlaceholder() {
 
 /** Loading, failure and empty states around the listing; the list renders when there is data. */
 function ListContent({
-  query,
+  filter,
   tree,
   results,
   path,
@@ -965,7 +1023,8 @@ function ListContent({
   onOpenFolder,
   children,
 }: {
-  query: string | null;
+  filter: ExplorerFilter | null;
+  snapshotId: string | null;
   tree: ReturnType<typeof useTree>;
   results: ReturnType<typeof useSnapshotSearch>;
   path: string;
@@ -975,7 +1034,7 @@ function ListContent({
 }) {
   const { t, i18n } = useTranslation("restore");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const source = query ? results : tree;
+  const source = filter ? results : tree;
 
   if (source.isPending) {
     return (
@@ -991,7 +1050,7 @@ function ListContent({
     return (
       <div className="p-4">
         <ErrorState
-          title={t(query ? "explorer.search.loadError" : "explorer.loadError")}
+          title={t(filter ? "explorer.search.loadError" : "explorer.loadError")}
           error={source.error}
           onRetry={() => void source.refetch()}
           retrying={source.isFetching}
@@ -1002,11 +1061,17 @@ function ListContent({
   if (entries.length === 0) {
     return (
       <div className="p-4">
-        {query ? (
+        {filter ? (
           <EmptyState
             icon={SearchX}
-            title={t("explorer.search.none", { query })}
-            description={t("explorer.search.noneDescription")}
+            title={
+              filter.q ? t("explorer.search.none", { query: filter.q }) : t("explorer.range.none")
+            }
+            description={t(
+              filter.across === "period"
+                ? "explorer.range.noneDescriptionPeriod"
+                : "explorer.search.noneDescription",
+            )}
           />
         ) : (
           <EmptyState
@@ -1031,33 +1096,34 @@ function ListContent({
     );
   }
 
+  const shown = formatInteger(entries.length, language);
+  const folders = entries.filter((entry) => entry.kind === "folder").length;
+  const pager = filter ? results : tree;
   return (
     <>
       {children}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-        {query ? (
-          <span>
-            {results.data?.truncated
-              ? t("explorer.search.truncated", { shown: formatInteger(entries.length, language) })
-              : t("explorer.search.scope")}
-          </span>
-        ) : (
-          <span>
-            {t("explorer.shown", {
-              shown: formatInteger(entries.length, language),
-              total: formatInteger(tree.total, language),
-            })}
-          </span>
-        )}
-        {!query && tree.hasNextPage ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void tree.fetchNextPage()}
-            loading={tree.isFetchingNextPage}
-          >
-            {t("explorer.actions.loadMore")}
-          </Button>
+      <div className="space-y-2 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+        <p>
+          {filter
+            ? t(
+                filter.across === "period"
+                  ? "explorer.search.shownPeriod"
+                  : "explorer.search.shown",
+                { shown, total: formatInteger(results.total, language) },
+              )
+            : folders === entries.length && !tree.hasNextPage
+              ? t("explorer.shownFolders", { count: folders, shown })
+              : t("explorer.shown", {
+                  shown,
+                  total: formatInteger(tree.total, language),
+                })}
+        </p>
+        {pager.hasNextPage ? (
+          <AutoLoadMore
+            loading={pager.isFetchingNextPage}
+            onMore={() => void pager.fetchNextPage()}
+            label={t("explorer.actions.loadMore")}
+          />
         ) : null}
       </div>
     </>

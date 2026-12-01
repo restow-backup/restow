@@ -53,7 +53,7 @@
     "emptyRoot": "Dieser Sicherungsstand enthält keine Elemente.",
     "loadError": "Der Ordner konnte nicht geladen werden.",
     "rootLocation": "Oberste Ebene",
-    "shown": "{shown} von {total} angezeigt",
+    "shown": "{shown} von {total} Einträgen angezeigt",
     "accounts": {
       "title": "Konten",
       "searchLabel": "Konten durchsuchen",
@@ -170,10 +170,10 @@
       "clear": "Suche löschen",
       "results": "{count, plural, =0 {Keine Treffer} one {# Treffer} other {# Treffer}} für „{query}“",
       "none": "Nichts gefunden für „{query}“",
-      "noneDescription": "Die Suche umfasst Namen, Pfade und E-Mail-Betreffe an diesem Sicherungsstand.",
+      "noneDescription": "Die Suche umfasst Namen, Pfade, E-Mail-Betreffe, Absender und Empfänger an diesem Sicherungsstand.",
       "loadError": "Die Suche ist fehlgeschlagen.",
-      "scope": "Durchsucht wurden Namen, Pfade und Betreffe an diesem Sicherungsstand.",
-      "truncated": "Es werden nur die ersten {shown} Treffer angezeigt. Verfeinern Sie die Suche, um sie einzugrenzen."
+      "shown": "{shown} von {total} Treffern geladen, neueste zuerst. Weitere laden beim Scrollen.",
+      "shownPeriod": "{shown} von {total} Treffern geladen, neueste zuerst, aus allen Sicherungsständen des Zeitraums. Ein Element aus einem älteren Sicherungsstand öffnet sich in diesem Sicherungsstand."
     },
     "whole": {
       "trigger": "Gesamter Sicherungsstand",
@@ -245,7 +245,24 @@
         "notRecorded": "Einige ausgewählte Nachrichten wurden archiviert, bevor ihr Inhaltsverweis gespeichert wurde. Sie lassen sich nur exportieren.",
         "notInGap": "Einige ausgewählte Nachrichten gehören nicht zu dem, was seit Beginn der neuesten Sicherung ins Archiv kam, etwa weil inzwischen eine neue Sicherung lief. Laden Sie die Liste neu und wählen Sie erneut aus."
       }
-    }
+    },
+    "range": {
+      "label": "Zeitraum",
+      "from": "Von",
+      "to": "Bis",
+      "clear": "Zeitraum entfernen",
+      "across": "Alle Sicherungsstände des Zeitraums durchsuchen: findet auch Elemente, die zwischendurch gelöscht wurden.",
+      "results": "{count, plural, =0 {Keine Elemente} one {# Element} other {# Elemente}}",
+      "between": "vom {from} bis {to}",
+      "since": "ab {from}",
+      "until": "bis {to}",
+      "betweenPeriod": "vom {from} bis {to}, alle Sicherungsstände des Zeitraums",
+      "sincePeriod": "ab {from}, alle Sicherungsstände des Zeitraums",
+      "untilPeriod": "bis {to}, alle Sicherungsstände des Zeitraums",
+      "none": "In diesem Zeitraum liegt nichts",
+      "noneDescriptionPeriod": "Alle Sicherungsstände des Zeitraums wurden durchsucht. E-Mails zählen nach Eingang, Termine nach Beginn, Dateien nach der letzten Änderung."
+    },
+    "shownFolders": "{count, plural, one {# Ordner} other {# Ordner}}"
   },
   "details": {
     "title": "Details",
