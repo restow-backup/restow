@@ -271,6 +271,36 @@
       "found": "Opened restore point #{sequence} from {date}.",
       "noneBefore": "No restore point existed yet at that time. The oldest one is from {date}.",
       "failed": "The restore point could not be looked up."
+    },
+    "summary": {
+      "label": "What this restore point holds",
+      "heading": "Restore point #{sequence} from {date} holds",
+      "empty": "Nothing: this restore point holds no items.",
+      "areas": {
+        "mail": "Mail",
+        "calendar": "Calendar",
+        "contacts": "Contacts",
+        "files": "Files"
+      },
+      "count": {
+        "mail": "{count, plural, one {{formatted} mail} other {{formatted} mails}}",
+        "calendar": "{count, plural, one {{formatted} appointment} other {{formatted} appointments}}",
+        "contacts": "{count, plural, one {{formatted} contact} other {{formatted} contacts}}",
+        "files": "{count, plural, one {{formatted} file} other {{formatted} files}}",
+        "other": "{count, plural, one {{formatted} item} other {{formatted} items}}"
+      },
+      "size": "{bytes} · {folders, plural, =0 {no folders} one {# folder} other {# folders}}",
+      "deleted": "{count, plural, one {plus {formatted} deleted at the source, still kept here} other {plus {formatted} deleted at the source, still kept here}}",
+      "source": "Microsoft 365 reported:",
+      "sourceAt": "Microsoft 365 reported ({date}):",
+      "sourceMailbox": "{visible} items in the mail folders, {hidden} in hidden folders.",
+      "sourceDrive": "{used} used, of it {deleted} in the recycle bin (versions and system lists count too).",
+      "sourceDriveRoot": "{bytes} below the root folder.",
+      "sourceUnknown": "no figures.",
+      "sourceNone": "No figures from Microsoft 365 for this restore point (made before 0.6.0, or Microsoft 365 did not answer).",
+      "archive": "Online archive: not backed up",
+      "note": "Sizes are the content of this restore point as a restore would bring it back (mail in MIME format, with attachments encoded, so usually larger than in Microsoft 365). Microsoft 365 counts the mailbox size differently. The space all restore points take on the storage target is under “Repositories”.",
+      "noteFiles": "Sizes are the content of this restore point as a restore would bring it back. Microsoft 365 also counts versions and the recycle bin. The space all restore points take on the storage target is under “Repositories”."
     }
   },
   "details": {

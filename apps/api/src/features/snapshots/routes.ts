@@ -37,6 +37,7 @@ import {
   previewMailEntry,
   type SnapshotReader,
   search,
+  snapshotSummary,
 } from "./service.js";
 
 /**
@@ -127,6 +128,12 @@ snapshotsRoutes.get("/", tenantUser, async (c) => {
 snapshotsRoutes.get("/:id/immutability", tenantUser, async (c) => {
   const { id } = parseOrProblem(uuidParamSchema, c.req.param());
   return c.json(await restorePointImmutability(db, c.get("tenantId"), viewerOf(c), id));
+});
+
+/** How much the restore point holds per area, next to what the source reported (0.6.0). */
+snapshotsRoutes.get("/:id/summary", tenantUser, async (c) => {
+  const { id } = parseOrProblem(uuidParamSchema, c.req.param());
+  return c.json(await snapshotSummary(db, c.get("tenantId"), viewerOf(c), id));
 });
 
 snapshotsRoutes.get("/:id/tree", tenantUser, async (c) => {

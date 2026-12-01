@@ -388,6 +388,11 @@ describe("ExchangeBackupEngine", () => {
         after: null,
         archive: "none",
       });
+      // The same signal goes with the restore point's row, for the explorer's summary (0.6.0).
+      expect(
+        ((await snapshots.get(result.snapshotId)) as { sourceSignal?: unknown } | null)
+          ?.sourceSignal,
+      ).toEqual(manifest.sourceSignal);
       expect(treeListings()).toHaveLength(1);
     });
 

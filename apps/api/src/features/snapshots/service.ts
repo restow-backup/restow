@@ -17,6 +17,7 @@ import {
   users,
 } from "@restow/db";
 import { and, desc, eq, inArray, isNotNull, lte, ne, type SQL, sql } from "drizzle-orm";
+import { z } from "zod";
 import { type AuditEvent, audit } from "../../lib/audit.js";
 import { type DbExecutor, withTenantTx } from "../../lib/tenant-context.js";
 import { ProblemError } from "../../problem.js";
@@ -1182,6 +1183,154 @@ export async function listVersions(
       path: query.path,
       versions: collapseVersions(versionRows),
       stored,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Summary (0.6.0)
+// ---------------------------------------------------------------------------
+
+/** One area of a restore point: a mailbox's mail, calendar or contacts, a drive's files. */
+export interface SummaryAreaDto {
+  /** `mail`, `calendar`, `contacts`, … for a mailbox; `files` for a drive or site. */
+  area: string;
+  /** Items the source still had (mails, events, contacts, files), and their bytes. */
+  items: number;
+  bytes: number;
+  /** Items the source had deleted by then that the restore point still keeps. */
+  deletedItems: number;
+  folders: number;
+}
+
+/** What the source reported during the run that made the restore point. */
+export interface SummarySourceDto {
+  service: "mailbox" | "onedrive";
+  /** Mailbox: items Graph counts in visible and hidden mail folders, when the run began. */
+  visibleItems: number | null;
+  hiddenItems: number | null;
+  /** Mailbox: whether an online archive exists, which the backup does not reach. */
+  archive: "present" | "none" | "unknown" | null;
+  /** Drive: bytes below the root and the quota used (recycle bin and versions included). */
+  rootBytes: number | null;
+  quotaUsed: number | null;
+  quotaDeleted: number | null;
+  /** When it was measured. */
+  measuredAt: string | null;
+}
+
+export interface SnapshotSummaryDto {
+  snapshot: Pick<SnapshotDto, "id" | "sequence" | "completedAt" | "itemCount" | "byteSize">;
+  object: Pick<SnapshotObjectDto, "id" | "kind" | "displayName" | "externalId">;
+  areas: SummaryAreaDto[];
+  /** Null for restore points before 0.6.0 and where the source said nothing. */
+  source: SummarySourceDto | null;
+}
+
+const measureSchema = z
+  .object({
+    visibleItems: z.number().optional(),
+    hiddenItems: z.number().optional(),
+    rootBytes: z.number().optional(),
+    at: z.number().optional(),
+  })
+  .nullable()
+  .optional();
+
+const sourceSignalSchema = z
+  .object({
+    service: z.enum(["mailbox", "onedrive"]),
+    before: measureSchema,
+    archive: z.enum(["present", "none", "unknown"]).optional(),
+    quota: z
+      .object({ used: z.number().nullable().optional(), deleted: z.number().nullable().optional() })
+      .nullable()
+      .optional(),
+  })
+  .nullable()
+  .catch(null);
+
+function summarySourceOf(value: unknown): SummarySourceDto | null {
+  const signal = sourceSignalSchema.parse(value ?? null);
+  if (!signal) {
+    return null;
+  }
+  const before = signal.before ?? null;
+  return {
+    service: signal.service,
+    visibleItems: before?.visibleItems ?? null,
+    hiddenItems: before?.hiddenItems ?? null,
+    archive: signal.archive ?? null,
+    rootBytes: before?.rootBytes ?? null,
+    quotaUsed: signal.quota?.used ?? null,
+    quotaDeleted: signal.quota?.deleted ?? null,
+    measuredAt: typeof before?.at === "number" ? new Date(before.at).toISOString() : null,
+  };
+}
+
+/**
+ * How much a restore point holds, area by area (a mailbox's mail, calendar and contacts, a
+ * drive's files), next to what the source itself reported during the run: the figures the
+ * explorer shows above the list, so a size can be compared with the right number.
+ */
+export async function snapshotSummary(
+  db: Database,
+  tenantId: string,
+  viewer: Viewer,
+  snapshotId: string,
+): Promise<SnapshotSummaryDto> {
+  return withTenantTx(db, tenantId, async (tx) => {
+    const loaded = await loadSnapshotForViewer(tx, tenantId, viewer, snapshotId);
+    const files = loaded.object.kind === "onedrive" || loaded.object.kind === "site";
+    const area = files ? sql`'files'` : sql`split_part(m.path, '/', 1)`;
+    const result = await tx.execute<{
+      area: string;
+      items: string | number;
+      bytes: string | number | null;
+      deleted_items: string | number;
+      folders: string | number;
+    }>(sql`
+      SELECT ${area} AS area,
+             count(*) FILTER (WHERE m.kind <> 'folder' AND NOT m.deleted) AS items,
+             coalesce(sum(m.size) FILTER (WHERE m.kind <> 'folder' AND NOT m.deleted), 0) AS bytes,
+             count(*) FILTER (WHERE m.kind <> 'folder' AND m.deleted) AS deleted_items,
+             count(*) FILTER (WHERE m.kind = 'folder') AS folders
+      FROM ${snapshotEntries(tenantId, [snapshotId])} AS m
+      WHERE (m.metadata ->> ${ATTACHMENT_PARENT_KEY}::text) IS NULL
+        AND ${notAttachmentsFolder("m")}
+        AND strpos(m.path, ${NATIVE_VERSION_MARKER}::text) = 0
+      GROUP BY 1
+      ORDER BY 1
+    `);
+    const [row] = await tx
+      .select({ sourceSignal: snapshots.sourceSignal })
+      .from(snapshots)
+      .where(and(eq(snapshots.tenantId, tenantId), eq(snapshots.id, snapshotId)));
+    const snapshot = toSnapshotDto(loaded.snapshot);
+    return {
+      snapshot: {
+        id: snapshot.id,
+        sequence: snapshot.sequence,
+        completedAt: snapshot.completedAt,
+        itemCount: snapshot.itemCount,
+        byteSize: snapshot.byteSize,
+      },
+      object: {
+        id: loaded.object.id,
+        kind: loaded.object.kind,
+        displayName: loaded.object.displayName,
+        externalId: loaded.object.externalId,
+      },
+      areas: result.rows
+        .filter((entry) => entry.area !== "")
+        .map((entry) => ({
+          area: entry.area,
+          items: Number(entry.items),
+          bytes: Number(entry.bytes ?? 0),
+          deletedItems: Number(entry.deleted_items),
+          folders: Number(entry.folders),
+        })),
+      source: summarySourceOf(row?.sourceSignal),
     };
   });
 }

@@ -13,7 +13,7 @@
 
 import type { Dek } from "../crypto.js";
 import type { FailureCause } from "../failures/types.js";
-import type { ManifestObject, SnapshotManifest } from "../manifest.js";
+import type { ManifestObject, SnapshotManifest, SourceSignal } from "../manifest.js";
 import type { ActivityReport } from "../ransomware/activity.js";
 import type { StorageBackend } from "../storage/backend.js";
 import type { ChunkDataStats } from "./chunkstore.js";
@@ -366,6 +366,12 @@ export interface CompleteSnapshotInput {
   readonly itemCount: number;
   readonly byteSize: number;
   readonly completedAt: Date;
+  /**
+   * What the source itself reported about the object during the run (manifest `sourceSignal`,
+   * 0.5.0), kept next to the restore point so the explorer can show it without reading the
+   * manifest (0.6.0); null without one.
+   */
+  readonly sourceSignal?: SourceSignal | null;
 }
 
 export interface SnapshotIndex {

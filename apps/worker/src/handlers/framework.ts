@@ -404,6 +404,7 @@ export class PgSnapshotIndex implements SnapshotIndex {
           itemCount: input.itemCount,
           byteSize: input.byteSize,
           completedAt: input.completedAt,
+          ...(input.sourceSignal ? { sourceSignal: input.sourceSignal } : {}),
         })
         .where(and(eq(snapshots.tenantId, this.tenantId), eq(snapshots.id, snapshotId))),
     );

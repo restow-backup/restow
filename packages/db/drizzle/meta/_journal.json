@@ -813,6 +813,13 @@
       "when": 1796060219326,
       "tag": "0115_license_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796128784138,
+      "tag": "0116_snapshot_source_signal",
+      "breakpoints": true
     }
   ]
 }

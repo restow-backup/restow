@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Viewer } from "./access.js";
 import { listSnapshotsQuerySchema, searchQuerySchema } from "./schemas.js";
-import { listSnapshots, type SnapshotReader, search } from "./service.js";
+import { listSnapshots, type SnapshotReader, search, snapshotSummary } from "./service.js";
 import {
   createExplorerFixture,
   dropDatabase,
@@ -223,6 +223,51 @@ describe.skipIf(!testDatabaseAdminUrl)(
       expect((await at(new Date(Date.UTC(2026, 0, 2, 7, 59)))).map((s) => s.sequence)).toEqual([1]);
       expect((await at(new Date(Date.UTC(2026, 0, 2, 8, 0)))).map((s) => s.sequence)).toEqual([2]);
       expect(await at(new Date(Date.UTC(2025, 11, 31)))).toEqual([]);
+    });
+
+    it("sums a restore point per area and shows what the source reported", async () => {
+      const before = await snapshotSummary(db, f.tenantId, f.admin, f.mailbox.second);
+      expect(before.snapshot).toMatchObject({ id: f.mailbox.second, sequence: 2 });
+      expect(before.areas).toEqual([
+        { area: "calendar", items: 1, bytes: 100, deletedItems: 0, folders: 0 },
+        // Quarterly, Big and Kickoff; Lunch was deleted at the source; no attachment counts.
+        { area: "mail", items: 3, bytes: 300, deletedItems: 1, folders: 2 },
+      ]);
+      expect(before.source).toBeNull();
+
+      const at = Date.UTC(2026, 0, 2, 7, 0);
+      await db
+        .update(snapshots)
+        .set({
+          sourceSignal: {
+            service: "mailbox",
+            before: { visibleItems: 4, hiddenItems: 1, folders: 2, at },
+            after: null,
+            archive: "present",
+          },
+        })
+        .where(eq(snapshots.id, f.mailbox.second));
+      const after = await snapshotSummary(db, f.tenantId, f.admin, f.mailbox.second);
+      expect(after.source).toEqual({
+        service: "mailbox",
+        visibleItems: 4,
+        hiddenItems: 1,
+        archive: "present",
+        rootBytes: null,
+        quotaUsed: null,
+        quotaDeleted: null,
+        measuredAt: new Date(at).toISOString(),
+      });
+
+      const drive = await snapshotSummary(db, f.tenantId, f.admin, f.drive);
+      // A drive is one area; OneDrive's own versions are not counted as files.
+      expect(drive.areas).toEqual([
+        { area: "files", items: 1, bytes: 100, deletedItems: 0, folders: 1 },
+      ]);
+      // Somebody else's mailbox stays hidden from an end user.
+      await expect(snapshotSummary(db, f.tenantId, f.bob, f.mailbox.second)).rejects.toMatchObject({
+        status: 404,
+      });
     });
 
     it("refuses a search without text or date, and a period without an object or window", () => {

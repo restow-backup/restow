@@ -562,6 +562,8 @@ export const restoreKeys = {
     ["tenant", tenantId, "restore", "memberships", key] as const,
   snapshots: (tenantId: TenantKey, objectId: string | null) =>
     ["tenant", tenantId, "restore", "snapshots", objectId] as const,
+  summary: (tenantId: TenantKey, snapshotId: string | null) =>
+    ["tenant", tenantId, "restore", "summary", snapshotId] as const,
   tree: (tenantId: TenantKey, snapshotId: string | null, path: string, sort: TreeSort) =>
     ["tenant", tenantId, "restore", "tree", snapshotId, path, sort] as const,
   calendar: (
@@ -623,6 +625,44 @@ export async function fetchSnapshotObjects(includeAll = false): Promise<Snapshot
 
 /** How many restore points of one account the explorer loads (newest first). */
 export const RESTORE_POINT_LIMIT = 500;
+
+/** One area of a restore point: a mailbox's mail, calendar or contacts, a drive's files. */
+export interface SummaryArea {
+  area: string;
+  items: number;
+  bytes: number;
+  deletedItems: number;
+  folders: number;
+}
+
+/** What Microsoft 365 reported during the run that made the restore point. */
+export interface SummarySource {
+  service: "mailbox" | "onedrive";
+  visibleItems: number | null;
+  hiddenItems: number | null;
+  archive: "present" | "none" | "unknown" | null;
+  rootBytes: number | null;
+  quotaUsed: number | null;
+  quotaDeleted: number | null;
+  measuredAt: string | null;
+}
+
+export interface SnapshotSummary {
+  snapshot: {
+    id: string;
+    sequence: number;
+    completedAt: string | null;
+    itemCount: number;
+    byteSize: number;
+  };
+  object: { id: string; kind: ObjectKind; displayName: string | null; externalId: string };
+  areas: SummaryArea[];
+  source: SummarySource | null;
+}
+
+export function fetchSnapshotSummary(snapshotId: string): Promise<SnapshotSummary> {
+  return apiFetch<SnapshotSummary>(`/snapshots/${id(snapshotId)}/summary`);
+}
 
 /** The restore point in effect at an instant: the newest completed at or before it; null if none. */
 export async function fetchSnapshotAt(

@@ -68,6 +68,7 @@ import { PersonAreas } from "@/features/restore/explorer/person-areas";
 import { PersonMemberships } from "@/features/restore/explorer/person-memberships";
 import { RestorePointBar } from "@/features/restore/explorer/restore-point-bar";
 import { restorePointTime } from "@/features/restore/explorer/restore-point-label";
+import { RestorePointSummary } from "@/features/restore/explorer/restore-point-summary";
 import { SearchField } from "@/features/restore/explorer/search-field";
 import { SelectionBar } from "@/features/restore/explorer/selection-bar";
 import { isCalendarListing, monthOf } from "@/features/restore/lib/calendar";
@@ -674,6 +675,7 @@ function ExplorerShell({ first }: { first: PersonEntry }) {
 
   return (
     <>
+      {archiveView ? null : <RestorePointSummary snapshotId={snapshotId} path={path} />}
       {wide ? (
         <ResizablePanelGroup
           orientation="horizontal"

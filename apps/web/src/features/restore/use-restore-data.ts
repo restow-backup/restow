@@ -21,6 +21,7 @@ import {
   fetchRestoreJobs,
   fetchRestoreTargets,
   fetchSnapshotObjects,
+  fetchSnapshotSummary,
   fetchSnapshots,
   fetchTree,
   fetchVersions,
@@ -117,6 +118,17 @@ export function usePersonMemberships(key: string | null) {
     initialPageParam: null as string | null,
     getNextPageParam: (last: PersonMembershipsPage) => last.next ?? undefined,
     enabled: enabled && key !== null,
+  });
+}
+
+/** How much a restore point holds per area, next to what the source reported (0.6.0). */
+export function useSnapshotSummary(snapshotId: string | null) {
+  const { tenantId, enabled } = useTenantScope();
+  return useQuery({
+    queryKey: restoreKeys.summary(tenantId, snapshotId),
+    queryFn: () => fetchSnapshotSummary(snapshotId as string),
+    enabled: enabled && snapshotId !== null,
+    staleTime: SNAPSHOT_DATA_STALE_MS,
   });
 }
 
