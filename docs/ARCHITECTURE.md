@@ -452,6 +452,16 @@ wohin und wie lange, für viele Objekte oder Rechner zugleich. Ein **Lauf** ist,
   (Zeitpunkt wählbar), Auswahl einzelner Dateien oder ganzer Ordner. Gilt für OneDrive und
   die Infrastruktur-Dateibackups. Wiederherstellen an Ort, in ein anderes Ziel oder als
   Download.
+- Übersicht, Zeitpunkt und Zeitraum (seit 0.6.0): Über den Spalten zeigt der Explorer, was
+  der gewählte Sicherungsstand je Bereich enthält (E-Mails, Termine, Kontakte, Dateien: Anzahl,
+  Größe, Ordner, in der Quelle gelöscht, aber noch enthalten), daneben, was Microsoft 365 beim
+  Lauf meldete (`snapshots.source_signal`, eine Kopie des Manifest-Felds `sourceSignal`;
+  `GET /snapshots/:id/summary`). „Zeitpunkt“ öffnet den Sicherungsstand, der zu Datum und
+  Uhrzeit galt (`GET /snapshots?before=`). Die Suche ordnet alle Treffer vor dem Seitenschnitt
+  nach Datum, neueste zuerst (E-Mail nach Eingang, Termin nach Beginn, Datei nach Änderung),
+  liefert die Gesamtzahl und lädt weiter beim Scrollen; ein Zeitraum (`from`, `to`) grenzt mit
+  oder ohne Suchtext ein, `across=period` durchsucht alle Sicherungsstände des Zeitraums samt
+  dem bei seinem Beginn geltenden, jedes Element einmal in seiner neuesten Fassung dort.
 - Download-Restore: ZIP mit EML/Dateien wird serverseitig gestreamt (kein Temp auf
   Platte über 1 GiB), Link mit Ablauf 24 h.
 - Aus dem Archiv (seit 0.5.0, #48): Der Explorer bietet Administratoren je Postfach oder

@@ -284,6 +284,19 @@ private repository.
   a provider webhook that keeps failing alerts the provider (bell and provider recipients). Every
   change is audited in the installation chain (`provider_webhook.*`).
 
+- Restore explorer, clearer about what is where:
+  - A box above the panes names the chosen restore point and what it holds per area (mails,
+    appointments, contacts, files: count, size, folders, and what the source had deleted but the
+    restore point still keeps), next to what Microsoft 365 reported during that run (items in
+    visible and hidden mail folders, a drive's quota with its recycle bin, an online archive the
+    backup does not reach), with a note on why the sizes differ from the admin center
+    (`GET /snapshots/:id/summary`).
+  - "Point in time" opens the restore point in effect at a chosen date and time
+    (`GET /snapshots?before=`).
+  - A date range (from, to) narrows the list, with or without search text: mail by receipt,
+    appointments by start, files by change. "Search every restore point of this range" also
+    finds items deleted in the meantime; such a hit opens in its own restore point.
+
 ### Changed
 
 - Licences sold from 1.0 on include five years of updates (`updates_until` five years after
@@ -298,12 +311,20 @@ private repository.
 - `webhook_deliveries` holds the provider's deliveries too: `tenant_id` and `webhook_id` may be
   null when `provider_webhook_id` is set (exactly one owner per row, checked by the database).
 
+### Fixed
+
+- The restore explorer's search kept the first 200 hits by folder and subject and only then
+  sorted them by date, so with more hits older mail never showed and the last date looked like
+  a limit of the backup. Hits are now ordered newest first before a page is cut, the total is
+  shown, and further pages load as the list is scrolled; folder listings load on scrolling too.
+
 ### Upgrade Notes
 
 - Database migrations 0107 (databases module), 0108 (billing close), 0109 (provider webhooks,
   the prices of each daily sample), 0110 (database health history), 0111 (database runs), 0112
-  (database backup options), 0113 (SQLite folders) and 0114 (SQL Server connections), applied in
-  this order after 0106 from 0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
+  (database backup options), 0113 (SQLite folders), 0114 (SQL Server connections), 0115 (licence
+  limits) and 0116 (what the source reported, kept on each restore point: `snapshots.source_signal`,
+  one nullable column), applied in this order after 0106 from 0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
   the table only keeps 30 days of deliveries.
 - SQL Server: at its first start the api turns every backup job's SQL Server settings into
   connections of the module, for each machine that has reported its instances; a machine that has
