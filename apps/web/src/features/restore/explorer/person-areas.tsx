@@ -12,7 +12,40 @@ import {
   type Person,
   type PersonArea,
 } from "@/features/restore/lib/people";
+import { useSnapshotSummary } from "@/features/restore/use-restore-data";
+import { formatBytes, formatInteger } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+/** Which area of the explorer's summary an entry of the column counts. */
+const SUMMARY_AREA: Partial<Record<PersonArea, string>> = {
+  mail: "mail",
+  calendar: "calendar",
+  contacts: "contacts",
+  onedrive: "files",
+  imap: "mail",
+  groupCalendar: "calendar",
+};
+
+/** "7,117 · 1.42 GB" at the end of an area's row. */
+function AreaFigures({
+  figures,
+  language,
+}: {
+  figures: { items: number; bytes: number } | null;
+  language: string;
+}) {
+  if (!figures) {
+    return null;
+  }
+  return (
+    <span
+      className="truncate text-xs font-normal text-muted-foreground tabular-nums"
+      data-slot="person-area-figures"
+    >
+      {formatInteger(figures.items, language)} · {formatBytes(figures.bytes, language)}
+    </span>
+  );
+}
 
 const AREA_ICONS: Record<PersonArea, typeof Inbox> = {
   mail: Inbox,
@@ -51,9 +84,24 @@ export function PersonAreas({
   onArea: (link: AreaLink) => void;
   onOpenFolder: (path: string) => void;
 }) {
-  const { t } = useTranslation("restore");
+  const { t, i18n } = useTranslation("restore");
+  const language = i18n.resolvedLanguage ?? i18n.language;
   const links = areasOf(person);
   const current = activeArea(links, objectId, path);
+  // The figures of each area: of the browsed restore point for the shown account, else of each
+  // account's newest restore point (0.6.0; none for restore points made before).
+  const shown = useSnapshotSummary(snapshotId);
+  const figuresOf = (link: AreaLink): { items: number; bytes: number } | null => {
+    const key = SUMMARY_AREA[link.area];
+    if (!key) {
+      return null;
+    }
+    if (link.object.id === objectId && shown.data) {
+      const area = shown.data.areas.find((candidate) => candidate.area === key);
+      return area ? { items: area.items, bytes: area.bytes } : null;
+    }
+    return link.object.latestSize?.areas[key] ?? null;
+  };
 
   return (
     <nav
@@ -97,7 +145,10 @@ export function PersonAreas({
               )}
             >
               <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{t(`explorer.areas.${link.area}`)}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">{t(`explorer.areas.${link.area}`)}</span>
+                <AreaFigures figures={figuresOf(link)} language={language} />
+              </span>
               {link.object.status === "orphaned" && link.object.statusReason ? (
                 // Disabled or unlicensed: the account still exists, backups resume with it.
                 <StatusBadge tone="muted">

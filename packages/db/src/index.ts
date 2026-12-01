@@ -39,6 +39,8 @@ export {
   isConcurrentSetupConflict,
   retryConcurrentSetup,
 } from "./concurrent-setup.js";
+// What a restore point holds per area, for the explorer (0.6.0).
+export * from "./content-summary.js";
 // The health checks of database connections (docs/DATABASES.md 8): one judged check, the hours.
 export * from "./database-health.js";
 export * from "./database-runs.js";

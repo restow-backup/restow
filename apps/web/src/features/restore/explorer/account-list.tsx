@@ -42,6 +42,7 @@ import { usePeople } from "@/features/restore/use-restore-data";
 import "@/features/suspicion/i18n";
 import type { ObjectState } from "@/features/verify/api";
 import { StateBadge } from "@/features/verify/components/status";
+import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TYPE_ICONS: Record<ObjectKind, typeof Inbox> = {
@@ -321,6 +322,29 @@ function ShowMore({
   );
 }
 
+/** "Mailbox 1.42 GB · OneDrive 2.15 GB": what each account's newest restore point holds. */
+function AccountSizes({ objects }: { objects: readonly Person["objects"][number][] }) {
+  const { t, i18n } = useTranslation("restore");
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const sized = objects.filter((object) => object.latestSize);
+  if (sized.length === 0) {
+    return null;
+  }
+  return (
+    <p
+      className="flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums"
+      data-slot="account-sizes"
+    >
+      {sized.map((object) => (
+        <span key={object.id} className="whitespace-nowrap">
+          {t(`explorer.object.kinds.${object.kind}`)}{" "}
+          {formatBytes(object.latestSize?.bytes ?? 0, language)}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function PersonItem({
   person,
   active,
@@ -360,6 +384,7 @@ function PersonItem({
           {kindText}
           {address ? ` · ${address}` : ""}
         </p>
+        <AccountSizes objects={person.objects} />
         <EntryStatus
           objects={person.objects}
           deleted={person.accountDeleted ? (m365 ? "account" : "source") : null}

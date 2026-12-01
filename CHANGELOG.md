@@ -291,6 +291,10 @@ private repository.
     visible and hidden mail folders, a drive's quota with its recycle bin, an online archive the
     backup does not reach), with a note on why the sizes differ from the admin center
     (`GET /snapshots/:id/summary`).
+  - The account list names each account's size ("Mailbox 1.44 GB · OneDrive 2.15 GB"), and the
+    person's column each area's count and size (Mail, Calendar, Contacts, OneDrive), from the
+    newest restore point (the browsed one for the account shown). The worker keeps these
+    figures on the restore point when the backup commits; restore points made before show none.
   - "Point in time" opens the restore point in effect at a chosen date and time
     (`GET /snapshots?before=`).
   - A date range (from, to) narrows the list, with or without search text: mail by receipt,
@@ -323,8 +327,9 @@ private repository.
 - Database migrations 0107 (databases module), 0108 (billing close), 0109 (provider webhooks,
   the prices of each daily sample), 0110 (database health history), 0111 (database runs), 0112
   (database backup options), 0113 (SQLite folders), 0114 (SQL Server connections), 0115 (licence
-  limits) and 0116 (what the source reported, kept on each restore point: `snapshots.source_signal`,
-  one nullable column), applied in this order after 0106 from 0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
+  limits) and 0116 and 0117 (what the source reported and what the restore point holds per area,
+  kept on each restore point: `snapshots.source_signal`, `snapshots.content_summary`, one
+  nullable column each), applied in this order after 0106 from 0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
   the table only keeps 30 days of deliveries.
 - SQL Server: at its first start the api turns every backup job's SQL Server settings into
   connections of the module, for each machine that has reported its instances; a machine that has

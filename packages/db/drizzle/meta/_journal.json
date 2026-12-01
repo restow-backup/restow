@@ -820,6 +820,13 @@
       "when": 1796128784138,
       "tag": "0116_snapshot_source_signal",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796131511348,
+      "tag": "0117_snapshot_content_summary",
+      "breakpoints": true
     }
   ]
 }

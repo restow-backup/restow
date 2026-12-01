@@ -14,7 +14,13 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Viewer } from "./access.js";
 import { listSnapshotsQuerySchema, searchQuerySchema } from "./schemas.js";
-import { listSnapshots, type SnapshotReader, search, snapshotSummary } from "./service.js";
+import {
+  listObjects,
+  listSnapshots,
+  type SnapshotReader,
+  search,
+  snapshotSummary,
+} from "./service.js";
 import {
   createExplorerFixture,
   dropDatabase,
@@ -258,6 +264,30 @@ describe.skipIf(!testDatabaseAdminUrl)(
         quotaDeleted: null,
         measuredAt: new Date(at).toISOString(),
       });
+
+      // The worker keeps the figures on the row since 0.6.0; the summary and the account list
+      // read them from there.
+      await db
+        .update(snapshots)
+        .set({
+          contentSummary: {
+            version: 1,
+            areas: { mail: { items: 7117, bytes: 1_520_000_000, deletedItems: 12, folders: 13 } },
+            versions: { items: 0, bytes: 0 },
+          },
+        })
+        .where(eq(snapshots.id, f.mailbox.second));
+      const stored = await snapshotSummary(db, f.tenantId, f.admin, f.mailbox.second);
+      expect(stored.areas).toEqual([
+        { area: "mail", items: 7117, bytes: 1_520_000_000, deletedItems: 12, folders: 13 },
+      ]);
+      const objects = await listObjects(db, f.tenantId, f.admin);
+      expect(objects.find((o) => o.id === f.annaMailbox)?.latestSize).toEqual({
+        items: 7117,
+        bytes: 1_520_000_000,
+      });
+      // A restore point from before 0.6.0 has none.
+      expect(objects.find((o) => o.kind === "onedrive")?.latestSize).toBeNull();
 
       const drive = await snapshotSummary(db, f.tenantId, f.admin, f.drive);
       // A drive is one area; OneDrive's own versions are not counted as files.

@@ -241,13 +241,24 @@ describe.skipIf(!adminUrl)("the versioned manifest index in the worker", () => {
       completedAt: new Date(),
       sourceSignal: signal,
     });
-    const without = await backup(index, f, 2, []);
+    const without = await backup(index, f, 2, [mail("mail/Inbox/a.eml"), mail("mail/Inbox/b.eml")]);
     const rows = await db
       .select({ id: snapshots.id, sourceSignal: snapshots.sourceSignal })
       .from(snapshots)
       .where(eq(snapshots.protectedObjectId, f.objectId));
     expect(rows.find((row) => row.id === record.id)?.sourceSignal).toEqual(signal);
     expect(rows.find((row) => row.id === without)?.sourceSignal).toBeNull();
+
+    // And what it holds per area, counted from the objects just mirrored.
+    const [stored] = await db
+      .select({ contentSummary: snapshots.contentSummary })
+      .from(snapshots)
+      .where(eq(snapshots.id, without));
+    expect(stored?.contentSummary).toMatchObject({
+      version: 1,
+      areas: { mail: { items: 2, deletedItems: 0 } },
+      versions: { items: 0, bytes: 0 },
+    });
   });
 
   it("converts every tenant's old per-snapshot rows in the background, exactly, and ends", async () => {

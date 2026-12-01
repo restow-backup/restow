@@ -50,6 +50,11 @@ export const snapshots = pgTable(
      * restore points made before, and where the source said nothing.
      */
     sourceSignal: jsonb("source_signal"),
+    /**
+     * What the restore point holds per area (@restow/db content-summary.ts), written by the
+     * worker when the backup commits (0.6.0); null for restore points made before.
+     */
+    contentSummary: jsonb("content_summary"),
     ...timestamps(),
   },
   (t) => [uniqueIndex("snapshots_object_sequence_uq").on(t.protectedObjectId, t.sequence)],

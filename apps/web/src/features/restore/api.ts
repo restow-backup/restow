@@ -49,6 +49,15 @@ export interface SnapshotObject {
   snapshotCount: number;
   latestSnapshotId: string | null;
   latestSnapshotAt: string | null;
+  /**
+   * What the newest restore point holds: mails or files, the bytes of everything in it and the
+   * figures per area (0.6.0); null for restore points made before.
+   */
+  latestSize?: {
+    items: number;
+    bytes: number;
+    areas: Record<string, { items: number; bytes: number }>;
+  } | null;
   /** Whether the newest backup (if any) is proven restorable; see `@/features/verify/api`. */
   readiness: ObjectState;
 }
@@ -657,6 +666,8 @@ export interface SnapshotSummary {
   };
   object: { id: string; kind: ObjectKind; displayName: string | null; externalId: string };
   areas: SummaryArea[];
+  /** A drive's own versions of its files, counted apart; null for mailboxes. */
+  versions?: { items: number; bytes: number } | null;
   source: SummarySource | null;
 }
 

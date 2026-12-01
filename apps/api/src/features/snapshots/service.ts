@@ -5,6 +5,7 @@ import {
   readDirectoryState,
 } from "@restow/core";
 import {
+  type ContentSummary,
   chunkIdsFromDriver,
   type Database,
   type ManifestObjectKind,
@@ -14,6 +15,7 @@ import {
   type Source,
   snapshots,
   sources,
+  summarizeSnapshotContent,
   users,
 } from "@restow/db";
 import { and, desc, eq, inArray, isNotNull, lte, ne, type SQL, sql } from "drizzle-orm";
@@ -158,6 +160,15 @@ function ownedObject(object: ProtectedObject, ownerEmail: string | null): OwnedO
   return { externalId: object.externalId, ownerEmail };
 }
 
+export interface LatestSizeDto {
+  /** Mails (mailbox, IMAP) or files (drive, site). */
+  items: number;
+  /** Everything the restore point holds. */
+  bytes: number;
+  /** Per area, as the explorer's summary names them (a drive's top folders together: `files`). */
+  areas: Record<string, { items: number; bytes: number }>;
+}
+
 export interface SnapshotObjectDto {
   id: string;
   kind: ProtectedObject["kind"];
@@ -187,6 +198,12 @@ export interface SnapshotObjectDto {
   latestSnapshotId: string | null;
   /** When the newest restore point completed; null before the first backup. */
   latestSnapshotAt: string | null;
+  /**
+   * What the newest restore point holds: mails (mailbox, IMAP) or files (drive, site) and the
+   * bytes of everything in it, as the explorer's summary counts them (0.6.0); null for a
+   * restore point made before and before the first backup.
+   */
+  latestSize: LatestSizeDto | null;
   /** Whether the newest backup (if any) is proven restorable (docs/TESTING.md). */
   readiness: ObjectState;
 }
@@ -398,6 +415,7 @@ async function selectObjects(
       latestSnapshotAt: sql<Date | null>`max(${snapshots.completedAt})`.mapWith(
         snapshots.completedAt,
       ),
+      latestContent: sql<unknown>`(array_agg(${snapshots.contentSummary} order by ${snapshots.sequence} desc))[1]`,
     })
     .from(protectedObjects)
     .innerJoin(sources, eq(sources.id, protectedObjects.sourceId))
@@ -458,6 +476,7 @@ async function selectObjects(
     snapshotCount: Number(row.snapshotCount),
     latestSnapshotId: row.latestSnapshotId,
     latestSnapshotAt: iso(row.latestSnapshotAt),
+    latestSize: latestSizeOf(row.kind, row.latestContent),
     readiness: readinessOf(row),
   }));
 }
@@ -1223,6 +1242,8 @@ export interface SnapshotSummaryDto {
   snapshot: Pick<SnapshotDto, "id" | "sequence" | "completedAt" | "itemCount" | "byteSize">;
   object: Pick<SnapshotObjectDto, "id" | "kind" | "displayName" | "externalId">;
   areas: SummaryAreaDto[];
+  /** A drive's own versions of its files, counted apart; null for mailboxes. */
+  versions: { items: number; bytes: number } | null;
   /** Null for restore points before 0.6.0 and where the source said nothing. */
   source: SummarySourceDto | null;
 }
@@ -1268,6 +1289,69 @@ function summarySourceOf(value: unknown): SummarySourceDto | null {
   };
 }
 
+const contentSummarySchema = z
+  .object({
+    version: z.literal(1),
+    areas: z.record(
+      z.string(),
+      z.object({
+        items: z.number(),
+        bytes: z.number(),
+        deletedItems: z.number(),
+        folders: z.number(),
+      }),
+    ),
+    versions: z.object({ items: z.number(), bytes: z.number() }),
+  })
+  .nullable()
+  .catch(null);
+
+function parseContentSummary(value: unknown): ContentSummary | null {
+  return contentSummarySchema.parse(value ?? null);
+}
+
+/** The areas as the explorer names them: a drive's or site's top folders together are its files. */
+function summaryAreasOf(content: ContentSummary, files: boolean): SummaryAreaDto[] {
+  const entries = Object.entries(content.areas);
+  if (!files) {
+    return entries
+      .map(([area, figures]) => ({ area, ...figures }))
+      .sort((a, b) => a.area.localeCompare(b.area));
+  }
+  if (entries.length === 0) {
+    return [];
+  }
+  const total = { area: "files", items: 0, bytes: 0, deletedItems: 0, folders: 0 };
+  for (const [, figures] of entries) {
+    total.items += figures.items;
+    total.bytes += figures.bytes;
+    total.deletedItems += figures.deletedItems;
+    total.folders += figures.folders;
+  }
+  return [total];
+}
+
+/**
+ * The size of an account's newest restore point for the account list: mails (a mailbox) or
+ * files (a drive) and the bytes of everything it holds; null before 0.6.0 restore points.
+ */
+function latestSizeOf(kind: ProtectedObject["kind"], value: unknown): LatestSizeDto | null {
+  const content = parseContentSummary(value);
+  if (!content) {
+    return null;
+  }
+  const files = kind === "onedrive" || kind === "site";
+  const areas = Object.fromEntries(
+    summaryAreasOf(content, files).map((area) => [
+      area.area,
+      { items: area.items, bytes: area.bytes },
+    ]),
+  );
+  const bytes = Object.values(areas).reduce((sum, figures) => sum + figures.bytes, 0);
+  const items = files ? (areas.files?.items ?? 0) : (areas.mail?.items ?? 0);
+  return { items, bytes, areas };
+}
+
 /**
  * How much a restore point holds, area by area (a mailbox's mail, calendar and contacts, a
  * drive's files), next to what the source itself reported during the run: the figures the
@@ -1282,30 +1366,14 @@ export async function snapshotSummary(
   return withTenantTx(db, tenantId, async (tx) => {
     const loaded = await loadSnapshotForViewer(tx, tenantId, viewer, snapshotId);
     const files = loaded.object.kind === "onedrive" || loaded.object.kind === "site";
-    const area = files ? sql`'files'` : sql`split_part(m.path, '/', 1)`;
-    const result = await tx.execute<{
-      area: string;
-      items: string | number;
-      bytes: string | number | null;
-      deleted_items: string | number;
-      folders: string | number;
-    }>(sql`
-      SELECT ${area} AS area,
-             count(*) FILTER (WHERE m.kind <> 'folder' AND NOT m.deleted) AS items,
-             coalesce(sum(m.size) FILTER (WHERE m.kind <> 'folder' AND NOT m.deleted), 0) AS bytes,
-             count(*) FILTER (WHERE m.kind <> 'folder' AND m.deleted) AS deleted_items,
-             count(*) FILTER (WHERE m.kind = 'folder') AS folders
-      FROM ${snapshotEntries(tenantId, [snapshotId])} AS m
-      WHERE (m.metadata ->> ${ATTACHMENT_PARENT_KEY}::text) IS NULL
-        AND ${notAttachmentsFolder("m")}
-        AND strpos(m.path, ${NATIVE_VERSION_MARKER}::text) = 0
-      GROUP BY 1
-      ORDER BY 1
-    `);
     const [row] = await tx
-      .select({ sourceSignal: snapshots.sourceSignal })
+      .select({ sourceSignal: snapshots.sourceSignal, contentSummary: snapshots.contentSummary })
       .from(snapshots)
       .where(and(eq(snapshots.tenantId, tenantId), eq(snapshots.id, snapshotId)));
+    // Kept on the row since 0.6.0; computed the same way for restore points made before.
+    const content =
+      parseContentSummary(row?.contentSummary) ??
+      (await summarizeSnapshotContent(tx, tenantId, snapshotId));
     const snapshot = toSnapshotDto(loaded.snapshot);
     return {
       snapshot: {
@@ -1321,15 +1389,8 @@ export async function snapshotSummary(
         displayName: loaded.object.displayName,
         externalId: loaded.object.externalId,
       },
-      areas: result.rows
-        .filter((entry) => entry.area !== "")
-        .map((entry) => ({
-          area: entry.area,
-          items: Number(entry.items),
-          bytes: Number(entry.bytes ?? 0),
-          deletedItems: Number(entry.deleted_items),
-          folders: Number(entry.folders),
-        })),
+      areas: summaryAreasOf(content, files),
+      versions: files ? content.versions : null,
       source: summarySourceOf(row?.sourceSignal),
     };
   });

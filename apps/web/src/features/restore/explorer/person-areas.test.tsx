@@ -1,10 +1,15 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { render } from "@/components/kit/test-utils";
 import type { SnapshotObject } from "@/features/restore/api";
 import { i18n } from "@/i18n";
 
 import { PersonAreas } from "./person-areas";
+
+// The figures of the browsed restore point come from the API; these tests are about the rows.
+vi.mock("@/features/restore/use-restore-data", () => ({
+  useSnapshotSummary: () => ({ data: undefined }),
+}));
 
 /**
  * The areas of a person's backups name why an orphaned mailbox is not backed up: removed from
@@ -69,5 +74,28 @@ describe("PersonAreas", () => {
     const removed = areas(mailbox({ status: "orphaned" }));
     expect(removed).toContain(">Removed<");
     expect(removed).not.toContain("Not backed up");
+  });
+});
+
+describe("PersonAreas figures (0.6.0)", () => {
+  it("shows each area's count and size from the account's newest restore point", () => {
+    const html = areas(
+      mailbox({
+        latestSize: {
+          items: 7117,
+          bytes: 1_520_000_000,
+          areas: {
+            mail: { items: 7117, bytes: 1_520_000_000 },
+            calendar: { items: 207, bytes: 31_400_000 },
+          },
+        },
+      }),
+    );
+    expect(html).toContain("7,117 · 1.42 GB");
+    expect(html).toContain("207 · 29.9 MB");
+  });
+
+  it("shows nothing for a restore point made before 0.6.0", () => {
+    expect(areas(mailbox())).not.toContain('data-slot="person-area-figures"');
   });
 });

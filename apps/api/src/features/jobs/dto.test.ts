@@ -296,6 +296,7 @@ describe("snapshots", () => {
       startedAt: AT,
       completedAt: AT,
       sourceSignal: null,
+      contentSummary: null,
       createdAt: AT,
       updatedAt: AT,
       ...overrides,
