@@ -1,7 +1,7 @@
 /**
  * The license key of the full-build smoke. The Business and Service Provider
  * checks (several tenants, the journal receiver of check 6) need a real,
- * verified key: RESTOW_EDITION is honoured only in demo mode (RESTOW_DEMO=true).
+ * verified key: without one every installation runs as Community.
  *
  * The key comes from the test-only signer of ee/licensing/testing, which is
  * never part of an image: a throwaway Ed25519 key pair made for this run. Its

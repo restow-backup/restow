@@ -102,7 +102,7 @@ The opt-in updater sees the api not start and puts the previous version back by 
 
 The check never stops:
 
-- an installation without a key, or the public demo;
+- an installation without a key;
 - a key without update period (every beta licence, every key installed before 0.4.5) on any
   0.x or 1.x release;
 - a development build (no release date or version in the image);

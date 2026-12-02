@@ -279,6 +279,7 @@ new_env() {
   {
     echo "RESTOW_DEMO_COMPOSE_FILES=docker-compose.yml"
     echo "POSTGRES_PASSWORD=test"
+    echo "RESTOW_DEMO_LICENSE_KEY=restow-license-v1.eyJ9.c2ln"
     for line in "$@"; do
       printf '%s\n' "$line"
     done
@@ -817,6 +818,26 @@ done
 # 2 GiB of the host's RAM for nothing.
 API_SERVICE=$(awk '/^  api:$/ { inside = 1; next } /^  [a-z][a-z-]*:$/ { inside = 0 } inside' "$HERE/docker-compose.yml")
 assert_contains 'RESTOW_DISK_RESERVE_MB: "0"' "$API_SERVICE" "compose: the api keeps no disk reserve on the tmpfs"
+
+# ---- The demo's licence key (README, "Edition") ------------------------------------------
+
+run_reset "$(new_env "RESTOW_DEMO_LICENSE_KEY=")"
+assert_eq 1 "$STATUS" "no licence key: refused"
+assert_not_contains "down" "$CALLS" "no licence key: nothing stopped"
+assert_not_contains "run --rm --pull never seed" "$CALLS" "no licence key: no seed"
+assert_contains "RESTOW_DEMO_LICENSE_KEY is not set" "$LOG" "no licence key: logged"
+
+run_reset "$(new_env "RESTOW_DEMO_LICENSE_KEY=service_provider")"
+assert_eq 1 "$STATUS" "not a licence key: refused"
+assert_not_contains "down" "$CALLS" "not a licence key: nothing stopped"
+assert_contains "is not a licence key" "$LOG" "not a licence key: logged"
+
+RESTOW_DEMO_LICENSE_KEY="" run_reset "$(new_env)"
+assert_eq 0 "$STATUS" "licence key in the env file: an empty variable in the environment does not hide it"
+
+run_reset "$(new_env "RESTOW_EDITION=service_provider")"
+assert_eq 0 "$STATUS" "leftover RESTOW_EDITION: the reset succeeds"
+assert_contains "RESTOW_EDITION in" "$LOG" "leftover RESTOW_EDITION: noted as without effect"
 
 printf 'deploy/demo/test.sh: %d passed, %d failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]

@@ -31,7 +31,7 @@ import {
  * effect immediately.
  */
 
-/** The edition in effect: the installed key, else Community (or the demo's RESTOW_EDITION). */
+/** The edition in effect: the installed key, else Community. */
 export async function currentEdition(db: DbExecutor): Promise<LicenseEdition> {
   return editionInEffect(db);
 }

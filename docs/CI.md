@@ -581,7 +581,7 @@ need the same suffix and `--version <version>-dev`. The Community run uses its o
 `smoke-out/run-community`), so both runs can go side by side.
 
 **The license key of the full build.** The Business and Service Provider checks need a
-real key: `RESTOW_EDITION` is honoured only in demo mode (`RESTOW_DEMO=true`). The smoke
+real key: without one every installation runs as Community. The smoke
 makes a throwaway Ed25519 key pair per run with the test-only signer
 `ee/licensing/testing/test-signer.mjs` (never part of an image, see "Image assertions"),
 puts its public key into the stack's `.env` as `RESTOW_LICENSE_PUBLIC_KEY` (the release

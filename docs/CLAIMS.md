@@ -1036,7 +1036,7 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Stand: belegt
 
 ### LICENSE-009
-- Aussage: Ohne Schlüssel läuft die Installation als Community; `RESTOW_EDITION` zählt nur im Demo-Modus.
+- Aussage: Ohne Schlüssel läuft die Installation als Community, auch im Demo-Modus; `RESTOW_EDITION` hat keine Wirkung.
 - Fundstelle: docs/LICENSING.md (Einleitung), docs/CI.md (Abschnitt „The license key of the full build“)
 - Öffentliche Seite: nicht abgeglichen
 - Tests: ee/licensing/src/editions.test.ts, ee/api/src/license/gate.test.ts, ee/licensing/src/capabilities.test.ts

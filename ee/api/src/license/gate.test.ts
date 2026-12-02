@@ -43,16 +43,12 @@ describe("currentEdition", () => {
     expect(await currentEdition(fakeDb("business"))).toBe("business");
   });
 
-  it("ignores RESTOW_EDITION outside demo mode", async () => {
+  it("ignores RESTOW_EDITION, in demo mode too [LICENSE-009]", async () => {
     vi.stubEnv("RESTOW_EDITION", "service_provider");
     vi.stubEnv("RESTOW_DEMO", "");
     expect(await currentEdition(fakeDb())).toBe("community");
-  });
-
-  it("honours RESTOW_EDITION in demo mode", async () => {
-    vi.stubEnv("RESTOW_EDITION", "service_provider");
     vi.stubEnv("RESTOW_DEMO", "true");
-    expect(await currentEdition(fakeDb())).toBe("service_provider");
+    expect(await currentEdition(fakeDb())).toBe("community");
   });
 });
 

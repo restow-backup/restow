@@ -396,6 +396,27 @@ check_bind_address() {
   done
 }
 
+# The seed installs the demo's licence key (README, "Edition"); without one it would stop
+# after the teardown, so the reset refuses before it touches anything. The seed reads the
+# key from the env file (compose env_file), so only the file counts here.
+check_license_key() {
+  key=$(file_setting RESTOW_DEMO_LICENSE_KEY)
+  case "$key" in
+    restow-license-v1.?*.?*) ;;
+    "")
+      log "RESTOW_DEMO_LICENSE_KEY is not set in ${ENV_FILE}; the demo needs its Service Provider licence key (README, \"Edition\"). Nothing was stopped, the demo keeps running"
+      exit 1
+      ;;
+    *)
+      log "RESTOW_DEMO_LICENSE_KEY in ${ENV_FILE} is not a licence key (restow-license-v1....). Nothing was stopped, the demo keeps running"
+      exit 1
+      ;;
+  esac
+  if [ -n "$(file_setting RESTOW_EDITION)" ]; then
+    log "note: RESTOW_EDITION in ${ENV_FILE} has no effect any more; the edition comes from the licence key"
+  fi
+}
+
 # ---- Templates (README, "Fast reset") -------------------------------------------------
 
 sha256() {
@@ -1007,6 +1028,7 @@ run() {
 
     check_images
     check_bind_address
+    check_license_key
 
     # What the demo runs before this reset, for the cleanup once it succeeded.
     PREVIOUS_IMAGE_IDS=$(project_image_ids)

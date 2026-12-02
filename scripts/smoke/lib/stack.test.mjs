@@ -78,7 +78,7 @@ test("the stack names the updater's image, so the release compose file validates
   });
 });
 
-test("the stack sets no edition: licensed features come from a key, RESTOW_EDITION is demo only", () => {
+test("the stack sets no edition: licensed features come from a key", () => {
   withStack((stack) => {
     const env = envOf(stack);
     assert.equal(env.RESTOW_EDITION, undefined);

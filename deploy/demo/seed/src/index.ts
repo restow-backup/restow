@@ -5,6 +5,7 @@ import { allMailboxes, DEMO_TENANTS, mailboxesMissingFrom } from "./company.js";
 import { runEndpointPhase } from "./endpoint-history.js";
 import { generateDemoMail, planWave, writeMessages } from "./generate-mail.js";
 import { runRound } from "./history.js";
+import { DEMO_LICENSE_KEY_ENV, demoLicenseClaims } from "./license-seed.js";
 
 /**
  * CLI entrypoint of the demo seed (deploy/demo/README.md, deploy/demo/reset.sh):
@@ -77,9 +78,13 @@ async function main(): Promise<void> {
         .join(",")} in deploy/demo/.env and restart the dovecot container`,
     );
   }
-  // Only the history needs the database (backdate.ts): the installation
-  // role, which may update every tenant's rows.
-  const databaseUrl = historyDays > 0 ? requireEnv("DATABASE_PROVIDER_URL") : "";
+  // The installation role, which may update every tenant's rows: the history moves the runs
+  // back (backdate.ts), and the licence step gives a fresh installation the id of the key.
+  const databaseUrl = requireEnv("DATABASE_PROVIDER_URL");
+  // Checked before anything is written: a key of another edition or without an installation
+  // id would only fail after the mail corpus.
+  const licenseKey = requireEnv(DEMO_LICENSE_KEY_ENV);
+  demoLicenseClaims(licenseKey);
 
   // The simulated machines (endpoint-history.ts): only where the demo compose project
   // gives the seed their folders (an empty tmpfs on each) and a restic binary.
@@ -111,6 +116,8 @@ async function main(): Promise<void> {
       imapPort,
       imapPassword,
       jobTimeoutMs,
+      licenseKey,
+      databaseUrl,
     },
     log,
   );

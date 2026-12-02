@@ -1451,7 +1451,7 @@ NFS-Freigaben als Docker-Volumes des `local`-Treibers in `api` und `worker` unte
 ## Erweiterungsschnittstelle und `ee/`
 
 Entscheidung vom 01.10.2026 (Plan D8): Der Kern steht unter Apache-2.0 und weiß nichts von
-Lizenzen. Schlüsselprüfung, Editionen, Capabilities, `RESTOW_EDITION`, die Lizenz-API und
+Lizenzen. Schlüsselprüfung, Editionen, Capabilities, die Lizenz-API und
 die Lizenzoberfläche liegen ausschließlich unter `ee/`; der Kern bietet nur
 Erweiterungspunkte an und rendert, was ihm eine Erweiterung gibt. Abhängigkeiten laufen in
 eine Richtung: `ee/` importiert den Kern, der Kern importiert `ee/` nur in genau einem
@@ -1526,9 +1526,9 @@ Prüfschlüssel (`RESTOW_LICENSE_PUBLIC_KEY` gilt nur in einem Build ohne eingeb
 Schlüssel, nie in einem Release-Image), die installierte Lizenz aus
 der Tabelle `license`. Signieren kann dieses Repository nicht: das Ausstellungswerkzeug
 liegt im privaten Repo restow-license; Tests signieren mit einem Wegwerfschlüssel
-(`ee/licensing/testing/test-signer.mjs`, nie Teil eines Builds). `RESTOW_EDITION` wirkt nur
-zusammen mit `RESTOW_DEMO=true` (öffentliche Demo, deploy/demo/README.md); sonst gilt ohne
-Schlüssel Community. Die Tabellen `license` und das Enum `edition` bleiben im gemeinsamen
+(`ee/licensing/testing/test-signer.mjs`, nie Teil eines Builds). Ohne Schlüssel gilt immer
+Community; keine Variable und kein Modus schaltet eine Edition frei, auch die öffentliche Demo
+läuft mit einem eigenen Schlüssel (deploy/demo/README.md, "Edition"). Die Tabellen `license` und das Enum `edition` bleiben im gemeinsamen
 Schema (eine Migrationsreihe für beide Builds, ein Schlüsselwechsel braucht nie eine
 Migration); gelesen und geschrieben werden sie nur von `ee/`.
 

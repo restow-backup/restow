@@ -50,7 +50,7 @@ compiled into the app that loads them); it has no entry of its own.
 
 | Part | Where |
 | --- | --- |
-| Editions, `RESTOW_EDITION` (demo only, see below) | `licensing/src/editions.ts` |
+| Editions, the edition without a key (Community) | `licensing/src/editions.ts` |
 | Capability table (`CAPABILITIES`, `CAPABILITY_MIN_EDITION`, `hasCapability`) | `licensing/src/capabilities.ts` |
 | Key format `restow-license-v1`, offline verification, key id | `licensing/src/token.ts` |
 | Embedded verification key, `RESTOW_LICENSE_PUBLIC_KEY` (builds without an embedded key only), fingerprint | `licensing/src/public-key.ts` |
@@ -72,10 +72,10 @@ Tests sign with a throwaway key from `licensing/testing/test-signer.mjs`
 smoke uses it too). `api/src/license/testing.ts` writes an active `license`
 row directly for the Postgres suites.
 
-`RESTOW_EDITION` is honoured only together with `RESTOW_DEMO=true`: the
-read-only public demo shows the Service Provider functions without a key
-(deploy/demo/README.md, "Edition"). Anywhere else it has no effect and an
-installation without a key runs as Community.
+Without a key every installation runs as Community; no variable and no mode
+unlocks an edition. The public demo runs on a Service Provider key of its own
+(deploy/demo/README.md, "Edition"). `RESTOW_EDITION`, which it set before
+0.6.0, has no effect.
 
 ## What lives where
 

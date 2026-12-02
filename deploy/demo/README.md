@@ -63,9 +63,9 @@ and "Resource limits".
 - A **mail archive** with synthetic mail for one mailbox per tenant
   (`accounting@` and `sales@`), filled through the mail file import with
   archiving switched on, not by a sync (see "The mail archive").
-- The demo shows the Service Provider edition without a license key: the
-  demo runs the full images (the Business and Service Provider modules under
-  `ee/` included) with `RESTOW_EDITION=service_provider` (see "Edition").
+- The demo shows the Service Provider edition with a licence key of its own:
+  the demo runs the full images (the Business and Service Provider modules
+  under `ee/` included) and the seed installs the key (see "Edition").
 - Everything resets every night at 03:00 Europe/Berlin
   (`deploy/demo/systemd`, `deploy/demo/reset.sh`): once per release the whole
   compose project, including its volumes, is torn down, rebuilt from scratch and
@@ -502,19 +502,26 @@ exactly like the repository root's `.env.example`; real values live only in
 
 ## Edition
 
-The demo shows the Business and Service Provider functions without a license
-key. It runs the full images (Dockerfile targets `runtime` and `web`, the
-modules under `ee/` included; the Community images have no such functions)
-and sets `RESTOW_EDITION=service_provider` in `deploy/demo/.env`.
+The demo shows the Business and Service Provider functions with a licence key
+of its own, like any other installation: it runs the full images (Dockerfile
+targets `runtime` and `web`, the modules under `ee/` included; the Community
+images have no such functions), and nothing in the product unlocks an edition
+without a key, demo mode included.
 
-The license module (`ee/licensing`) honours `RESTOW_EDITION`
-**only together with `RESTOW_DEMO=true`**, which this compose project sets for
-every Restow service. On any other installation the variable has no effect: a
-full build without a key runs as Community, with the paid menu entries shown
-locked, and only an installed license key unlocks them. So a value copied from
-here into a production `.env` unlocks nothing, and the demo needs no key on its
-host. The demo guard keeps the license key routes read-only like every other
-write, so a visitor cannot install or remove a key either.
+The key is a Service Provider key from the vendor (a beta licence covers every
+0.x and 1.x release), issued for a fixed installation id: a UUID chosen once.
+It goes into `deploy/demo/.env` as `RESTOW_DEMO_LICENSE_KEY` and nowhere else.
+Every full reset makes a new database, so the seed first gives the fresh
+installation the id the key names (`settings.id`, before the setup; an
+installation that went through the setup keeps its id), then installs the key
+over the api the way an operator does (deploy/demo/seed/src/license-seed.ts). A
+fast reset restores a template that carries the key already. `reset.sh` checks
+before it touches anything that the variable holds a licence key, and stops
+with the running demo untouched otherwise. `RESTOW_EDITION`, which the demo set
+before 0.6.0, has no effect any more and can be removed from `.env`.
+
+The demo guard keeps the license key routes read-only like every other write,
+so a visitor cannot install or remove a key either.
 
 ## Reset
 
@@ -1038,7 +1045,7 @@ import (`seed/src/archive-seed.ts`):
   another archive policy, so the seed does not invent one).
 - The archive page shows the items, search finds them, and the chain
   verification is green. One example **legal hold** is placed on the Example
-  Trading mailbox (the demo's edition, `RESTOW_EDITION=service_provider`, see
+  Trading mailbox (the demo's edition, Service Provider, see
   "Edition", includes legal holds and the other Business archive capabilities; the
   demo does not run the journal receiver, which needs `JOURNAL_*` settings and a
   certificate).

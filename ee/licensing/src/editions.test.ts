@@ -7,27 +7,16 @@ import {
 } from "./editions.js";
 
 describe("environmentEdition", () => {
-  it("is Community without demo mode, whatever RESTOW_EDITION says [LICENSE-009]", () => {
+  it("is Community, whatever RESTOW_EDITION says, in demo mode too [LICENSE-009]", () => {
     expect(environmentEdition({})).toBe("community");
     expect(environmentEdition({ RESTOW_EDITION: "service_provider" })).toBe("community");
     expect(environmentEdition({ RESTOW_EDITION: "business", RESTOW_DEMO: "false" })).toBe(
       "community",
     );
-    expect(environmentEdition({ RESTOW_EDITION: "business", RESTOW_DEMO: "1" })).toBe("community");
-  });
-
-  it("honours RESTOW_EDITION in demo mode", () => {
     expect(environmentEdition({ RESTOW_DEMO: "true", RESTOW_EDITION: "service_provider" })).toBe(
-      "service_provider",
+      "community",
     );
     expect(environmentEdition({ RESTOW_DEMO: "TRUE", RESTOW_EDITION: " Business " })).toBe(
-      "business",
-    );
-  });
-
-  it("falls back to Community for an unknown or missing edition in demo mode", () => {
-    expect(environmentEdition({ RESTOW_DEMO: "true" })).toBe("community");
-    expect(environmentEdition({ RESTOW_DEMO: "true", RESTOW_EDITION: "enterprise" })).toBe(
       "community",
     );
   });

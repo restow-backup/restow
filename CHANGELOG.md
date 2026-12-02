@@ -324,6 +324,9 @@ private repository.
   development build). The release images verify licence keys with the vendor's keys alone and
   ignore the variable; the api says so in its log at start. The release smoke runs its stack on
   a test image of the image under test without the vendor key (docs/CI.md).
+- `RESTOW_EDITION` has no effect any more, in demo mode too: without a licence key every
+  installation runs as Community. The public demo runs on a Service Provider key of its own,
+  which its seed installs (deploy/demo/README.md, "Edition").
 
 - "Retention paused" on a machine, file share, guest or mailbox now says why: the restore points
   that hold it (newest first, up to three, the rest counted), each with its findings (which signal
@@ -371,6 +374,10 @@ private repository.
   module "Databases" stays on where a job had the native backup on (migration 0107).
 - The worker needs `RESTOW_MASTER_KEY` (it already does) to sign the provider webhooks'
   deliveries.
+- Public demo (deploy/demo): `deploy/demo/.env` needs `RESTOW_DEMO_LICENSE_KEY`, a Service
+  Provider key issued for a fixed installation id; `reset.sh` refuses to start without it and
+  leaves the running demo alone. The first reset with the key is a full one (a new template).
+  `RESTOW_EDITION` can be removed from `.env`.
 
 ## [0.5.6] - 2026-11-27
 
