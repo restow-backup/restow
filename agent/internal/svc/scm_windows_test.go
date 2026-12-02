@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"testing"
+	"time"
 
 	"github.com/restow-backup/restow/agent/internal/winapi"
 )
@@ -56,7 +57,14 @@ func TestServiceConfigurationRoundTrip(t *testing.T) {
 	if err := m.Uninstall(); err != nil {
 		t.Fatal(err)
 	}
-	if st := m.Status(); st.State != NotInstalled {
+	// DeleteService only marks the service for deletion: the service control
+	// manager removes the entry once the last handle to it is closed, which
+	// can take a moment after Uninstall returned (CI run 46858281632).
+	st := m.Status()
+	for deadline := time.Now().Add(10 * time.Second); st.State != NotInstalled && time.Now().Before(deadline); st = m.Status() {
+		time.Sleep(100 * time.Millisecond)
+	}
+	if st.State != NotInstalled {
 		t.Fatalf("after uninstall: %v", st.State)
 	}
 }
