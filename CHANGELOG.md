@@ -332,6 +332,10 @@ private repository.
   sorted them by date, so with more hits older mail never showed and the last date looked like
   a limit of the backup. Hits are now ordered newest first before a page is cut, the total is
   shown, and further pages load as the list is scrolled; folder listings load on scrolling too.
+- A bare-metal or Linux recovery could stop at its first step with "holders_busy" when a
+  partition was held for a moment after it had been released (an automount coming back, udev
+  still at work). The agent now tries the release again for about five seconds before it
+  reports the disk as busy.
 
 ### Upgrade Notes
 
