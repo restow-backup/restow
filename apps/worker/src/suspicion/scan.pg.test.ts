@@ -463,8 +463,11 @@ describe.skipIf(!adminUrl)("judging restore points against Postgres", () => {
       { area: "calendar", removed: 0, before: 200 },
       { area: "mail", removed: 5000, before: 7000 },
     ]);
+    // Both accounts alert in the same pass; pick the mailbox's by its name, not by order.
     const raised = await alerts();
-    expect(raised.at(-1)?.message).toContain("5000 items deleted from mail, 71.4 %");
+    expect(
+      raised.find((alert) => alert.details.objectName === "eva@contoso.example")?.message,
+    ).toContain("5000 items deleted from mail, 71.4 %");
 
     expect(await judgement(sortedRun)).toMatchObject({
       verdict: "none",
