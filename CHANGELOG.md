@@ -312,6 +312,9 @@ private repository.
   areas named. Mail moved to another folder does not count. A previous restore point made
   before 0.6.0 is counted from the index; one already pruned leaves the signal not available.
 
+- The README lists which parts run on amd64 and arm64 ("Platforms" under "Requirements"):
+  server, agents and the Proxmox VE plugin, and that bare-metal restore needs amd64.
+
 ### Changed
 
 - Licences sold from 1.0 on include five years of updates (`updates_until` five years after

@@ -265,6 +265,21 @@ and when the installer finds unused space it prints this command with the
 right names. If `VFree` is 0, there is nothing to extend: the disk itself has to
 be larger.
 
+#### Platforms
+
+What runs on which processor architecture. Everything marked "yes" is built and tested for
+that architecture in every release.
+
+| Part | amd64 | arm64 | Notes |
+| --- | --- | --- | --- |
+| Server (Docker images, install script) | yes | yes | Each release is built and smoke-tested on native runners of both. |
+| Agent for Linux | yes | yes | |
+| Agent for macOS | yes | yes | arm64 is Apple silicon. |
+| Agent for Windows | yes (preview) | no | |
+| Bare-metal restore of Linux (recovery ISO, single-command restore) | yes (preview) | no | An arm64 machine's whole-machine backup is taken, but there is no arm64 recovery ISO to restore it onto new hardware; its files can be restored. |
+| Bare-metal restore of Windows | not yet | no | Windows machines are backed up file by file; a bare-metal restore for Windows is planned. |
+| Proxmox VE plugin | yes | no | Proxmox VE itself is amd64 only. |
+
 ### Install with the script (recommended)
 
 Every release carries `install.sh`, which sets up the release stack on such a
