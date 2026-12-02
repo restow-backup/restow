@@ -28,7 +28,11 @@ import {
   testDatabaseAdminUrl,
 } from "../../../../apps/api/src/features/snapshots/testing/explorer-fixture.js";
 import { ProblemError } from "../../../../apps/api/src/problem.js";
-import { LICENSE_PUBLIC_KEY_ENV } from "../../../licensing/src/index.js";
+import {
+  LICENSE_PUBLIC_KEY_ENV,
+  LICENSE_PUBLIC_KEY_PLACEHOLDER,
+  resolveLicensePublicKey,
+} from "../../../licensing/src/index.js";
 import { createTestLicenseSigner } from "../../../licensing/testing/test-signer.mjs";
 
 const DATABASE = "restow_api_license_test";
@@ -148,13 +152,20 @@ describe.skipIf(!testDatabaseAdminUrl)("license against Postgres", () => {
     // The API's shared handle (db.ts) reads DATABASE_URL on import; the
     // verification key is resolved once per process from the environment.
     process.env.DATABASE_URL = url;
-    process.env[LICENSE_PUBLIC_KEY_ENV] = vendor.publicKey;
     // The secret store seals a key entered on the Community build with the master key.
     process.env.RESTOW_MASTER_KEY ??= randomBytes(32).toString("base64");
     db = createDb(url);
     f = await seed(db);
     service = await import("./service.js");
     gate = await import("./gate.js");
+    // The throwaway key stands in for a build without an embedded vendor key: only there does
+    // RESTOW_LICENSE_PUBLIC_KEY count (ee/licensing/src/public-key.ts).
+    service.setLicenseVerificationKeyForTests(
+      resolveLicensePublicKey(
+        { [LICENSE_PUBLIC_KEY_ENV]: vendor.publicKey },
+        LICENSE_PUBLIC_KEY_PLACEHOLDER,
+      ),
+    );
   }, 60_000);
 
   afterAll(async () => {

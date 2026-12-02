@@ -78,6 +78,21 @@ describe("runStartupLicenseCheck", () => {
     expect(lines).toEqual(["warn"]);
   });
 
+  it("warns that RESTOW_LICENSE_PUBLIC_KEY is ignored in a build with the vendor key, and starts [LICENSE-016]", async () => {
+    const lines: Array<[string, string]> = [];
+    const code = await runStartupLicenseCheck(
+      { ...env, RESTOW_LICENSE_PUBLIC_KEY: "jTH9dQE90rwOooSYx3Gs2wnuhrxoD5Kcqw1wNR7g9Wk" },
+      {
+        connect: fakeDatabase(() => []).connect,
+        log: (level, message) => lines.push([level, message]),
+      },
+    );
+    expect(code).toBe(0);
+    expect(lines).toEqual([
+      ["warn", expect.stringContaining("RESTOW_LICENSE_PUBLIC_KEY is ignored")],
+    ]);
+  });
+
   it("is skipped without the migration connection", async () => {
     expect(
       await runStartupLicenseCheck(RELEASE_2028, {

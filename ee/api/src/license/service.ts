@@ -45,8 +45,8 @@ import {
 /**
  * Installing and removing license keys (provider admins only).
  *
- * A key is verified offline against the build's Ed25519 public key (or the
- * `RESTOW_LICENSE_PUBLIC_KEY` override) and must be bound to this
+ * A key is verified offline against the build's Ed25519 public key (in a
+ * build without one, `RESTOW_LICENSE_PUBLIC_KEY`) and must be bound to this
  * installation. Only its verified terms and signature are stored; the key text
  * itself is not kept. Every change lands in the installation audit chain with
  * the edition, the update terms, whether they cover the running release, and
@@ -84,6 +84,15 @@ let verificationKey: LicenseVerificationKey | undefined;
 export function licenseVerificationKey(): LicenseVerificationKey {
   verificationKey ??= resolveLicensePublicKey(process.env);
   return verificationKey;
+}
+
+/**
+ * Tests only: the verification key this process uses from now on (`undefined`
+ * resolves it again). Tests sign with a throwaway key, which the source tree's
+ * embedded vendor key would never let `RESTOW_LICENSE_PUBLIC_KEY` stand in for.
+ */
+export function setLicenseVerificationKeyForTests(key: LicenseVerificationKey | undefined): void {
+  verificationKey = key;
 }
 
 function keyIdOf(row: License | null): string | null {

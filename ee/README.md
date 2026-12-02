@@ -53,7 +53,7 @@ compiled into the app that loads them); it has no entry of its own.
 | Editions, `RESTOW_EDITION` (demo only, see below) | `licensing/src/editions.ts` |
 | Capability table (`CAPABILITIES`, `CAPABILITY_MIN_EDITION`, `hasCapability`) | `licensing/src/capabilities.ts` |
 | Key format `restow-license-v1`, offline verification, key id | `licensing/src/token.ts` |
-| Embedded verification key, `RESTOW_LICENSE_PUBLIC_KEY` override, fingerprint | `licensing/src/public-key.ts` |
+| Embedded verification key, `RESTOW_LICENSE_PUBLIC_KEY` (builds without an embedded key only), fingerprint | `licensing/src/public-key.ts` |
 | The installed license (active row of the `license` table; earlier keys stay as inactive rows, the history), `RESTOW_RUN_AS_COMMUNITY` | `licensing/src/store.ts` |
 | Signing keys by `kid` (rotation of the vendor key) | `licensing/src/keyring.ts` |
 | Update entitlement: which releases a key covers (series, `updates_until`, the release date) | `licensing/src/entitlement.ts`, docs/LICENSING.md |

@@ -4,12 +4,14 @@ import { keyringOf, type LicenseKeyring } from "./keyring.js";
 /**
  * The Ed25519 public key license keys are verified against, offline.
  *
- * The standard build embeds the vendor's public key. `RESTOW_LICENSE_PUBLIC_KEY`
- * names a different one (a throwaway test key in development, in the tests and
- * in the release smoke).
+ * The standard build embeds the vendor's public key, and then only that key
+ * counts. `RESTOW_LICENSE_PUBLIC_KEY` names a different one only in a build
+ * without an embedded key (the placeholder below): a throwaway test key in
+ * development, in the tests and in the release smoke, whose test image puts the
+ * placeholder back in place of the vendor key (scripts/smoke/lib/license.mjs).
  */
 
-/** Environment variable that overrides the embedded verification key. */
+/** Environment variable naming the verification key of a build without an embedded one. */
 export const LICENSE_PUBLIC_KEY_ENV = "RESTOW_LICENSE_PUBLIC_KEY";
 
 /**
@@ -141,25 +143,38 @@ function load(
   }
 }
 
+function hasEmbeddedKey(embedded: string): boolean {
+  const builtIn = embedded.trim();
+  return builtIn !== "" && builtIn !== LICENSE_PUBLIC_KEY_PLACEHOLDER;
+}
+
 /**
- * Resolve the verification key: the environment override first, then the
- * embedded key. An override that cannot be read is reported as invalid rather
- * than silently falling back, so a typo never passes unnoticed. The override is
- * a keyring of one key (development and tests); the embedded key comes with the
- * further embedded keys of a rotation.
+ * Resolve the verification key. A build with an embedded key verifies with it
+ * and the further embedded keys of a rotation, whatever the environment says:
+ * a variable must never let an official image trust a key the vendor does not
+ * hold. Only a build without an embedded key reads `RESTOW_LICENSE_PUBLIC_KEY`,
+ * as a keyring of one key; an override that cannot be read is reported as
+ * invalid rather than silently ignored, so a typo never passes unnoticed.
  */
 export function resolveLicensePublicKey(
   env: Readonly<Record<string, string | undefined>> = process.env,
   embedded: string = EMBEDDED_LICENSE_PUBLIC_KEY,
   additional: readonly string[] = EMBEDDED_ADDITIONAL_LICENSE_PUBLIC_KEYS,
 ): LicenseVerificationKey {
+  if (hasEmbeddedKey(embedded)) {
+    return load(embedded.trim(), "embedded", additional);
+  }
   const override = env[LICENSE_PUBLIC_KEY_ENV]?.trim();
-  if (override) {
-    return load(override, "environment");
-  }
-  const builtIn = embedded.trim();
-  if (builtIn === "" || builtIn === LICENSE_PUBLIC_KEY_PLACEHOLDER) {
-    return { status: "unconfigured" };
-  }
-  return load(builtIn, "embedded", additional);
+  return override ? load(override, "environment") : { status: "unconfigured" };
+}
+
+/**
+ * Whether `RESTOW_LICENSE_PUBLIC_KEY` is set although this build carries an
+ * embedded key and so never reads it (the start check says so in the log).
+ */
+export function licensePublicKeyOverrideIgnored(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  embedded: string = EMBEDDED_LICENSE_PUBLIC_KEY,
+): boolean {
+  return hasEmbeddedKey(embedded) && Boolean(env[LICENSE_PUBLIC_KEY_ENV]?.trim());
 }

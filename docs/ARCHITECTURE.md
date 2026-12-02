@@ -1522,7 +1522,8 @@ Erweiterung läuft (`archive.mailboxCapture`: der Archiv-Erfassungsdienst,
 
 `ee/licensing` ist der gemeinsame Teil von `ee/api` und `ee/worker`: Editionen,
 Capability-Tabelle, Offline-Prüfung Ed25519-signierter Schlüssel gegen den eingebetteten
-Prüfschlüssel (`RESTOW_LICENSE_PUBLIC_KEY` überschreibt ihn), die installierte Lizenz aus
+Prüfschlüssel (`RESTOW_LICENSE_PUBLIC_KEY` gilt nur in einem Build ohne eingebetteten
+Schlüssel, nie in einem Release-Image), die installierte Lizenz aus
 der Tabelle `license`. Signieren kann dieses Repository nicht: das Ausstellungswerkzeug
 liegt im privaten Repo restow-license; Tests signieren mit einem Wegwerfschlüssel
 (`ee/licensing/testing/test-signer.mjs`, nie Teil eines Builds). `RESTOW_EDITION` wirkt nur

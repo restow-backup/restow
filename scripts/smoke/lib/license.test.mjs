@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { createPublicKey, verify } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createLicenseSigner, installLicenseKey } from "./license.mjs";
+import {
+  buildLicenseTestImage,
+  createLicenseSigner,
+  embeddedKeyConstants,
+  installLicenseKey,
+  licenseTestImageDockerfile,
+  PUBLIC_KEY_SOURCE,
+} from "./license.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -69,4 +77,80 @@ test("an installation without an id, or a key the api does not take, fails the s
     installLicenseKey(fakeApi({ answer: { edition: "community", source: "environment" } }), signer),
     /reports the edition community from environment/,
   );
+});
+
+test("the vendor key and the placeholder are read from the licensing source", () => {
+  const { embedded, placeholder } = embeddedKeyConstants(
+    readFileSync(resolve(repoRoot, PUBLIC_KEY_SOURCE), "utf8"),
+  );
+  assert.match(embedded, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(placeholder, "PLACEHOLDER-NO-LICENSE-PUBLIC-KEY-EMBEDDED");
+  assert.throws(() => embeddedKeyConstants("export const x = 1;"), /no longer declares/);
+});
+
+test("the test image swaps the vendor key for the placeholder under /prod and restores the user", () => {
+  const dockerfile = licenseTestImageDockerfile({
+    base: "restow-smoke/app:under-test",
+    embedded: "A".repeat(43),
+    placeholder: "PLACEHOLDER-NO-LICENSE-PUBLIC-KEY-EMBEDDED",
+    user: "node",
+  });
+  const lines = dockerfile.trimEnd().split("\n");
+  assert.equal(lines[0], "FROM restow-smoke/app:under-test");
+  assert.equal(lines[1], "USER root");
+  assert.match(lines[2], /grep -rlF --include='\*\.js' 'A{43}' \/prod/);
+  assert.match(lines[2], /test -n "\$files"/);
+  assert.match(lines[2], /sed -i 's\|A{43}\|PLACEHOLDER-NO-LICENSE-PUBLIC-KEY-EMBEDDED\|g'/);
+  assert.match(lines[2], /! grep -rqF/);
+  assert.equal(lines[3], "USER node");
+  assert.equal(
+    licenseTestImageDockerfile({
+      base: "b:1",
+      embedded: "k",
+      placeholder: "P",
+      user: "",
+    }).includes("USER root\nRUN"),
+    true,
+  );
+  assert.doesNotMatch(
+    licenseTestImageDockerfile({ base: "b:1", embedded: "k", placeholder: "P", user: "" }),
+    /USER root\n.*\nUSER/u,
+  );
+});
+
+test("the test image refuses values that would change the Dockerfile", () => {
+  const plain = { base: "b:1", embedded: "k", placeholder: "P", user: "node" };
+  assert.throws(() => licenseTestImageDockerfile({ ...plain, base: "b:1\nRUN id" }), /plain base/);
+  assert.throws(
+    () => licenseTestImageDockerfile({ ...plain, embedded: "k' /x; '" }),
+    /plain embedded/,
+  );
+  assert.throws(
+    () => licenseTestImageDockerfile({ ...plain, user: "node\nRUN id" }),
+    /cannot restore/,
+  );
+});
+
+test("the test image is built from the base with its user, the Dockerfile on stdin", async () => {
+  const calls = [];
+  const run = async (command, args, options = {}) => {
+    calls.push([command, args, options.input]);
+    return { stdout: args[1] === "inspect" ? "1000:1000\n" : "" };
+  };
+  await buildLicenseTestImage({
+    repoRoot,
+    base: "restow-smoke/app:t",
+    target: "restow-smoke/app:t-license",
+    run,
+  });
+  assert.deepEqual(calls[0][1], [
+    "image",
+    "inspect",
+    "--format",
+    "{{.Config.User}}",
+    "restow-smoke/app:t",
+  ]);
+  assert.deepEqual(calls[1][1], ["build", "--pull=false", "-t", "restow-smoke/app:t-license", "-"]);
+  assert.match(calls[1][2], /^FROM restow-smoke\/app:t\n/);
+  assert.match(calls[1][2], /\nUSER 1000:1000\n$/);
 });

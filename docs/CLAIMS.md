@@ -1315,6 +1315,14 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml)
 - Stand: belegt
 
+### LICENSE-016
+- Aussage: Ein Build mit eingebettetem Prüfschlüssel (jedes Release-Image) prüft Lizenzschlüssel nur gegen die eingebetteten Schlüssel des Herstellers; `RESTOW_LICENSE_PUBLIC_KEY` gilt nur in einem Build ohne eingebetteten Schlüssel, und ein gesetzter, aber unbeachteter Wert steht beim Start im Log.
+- Fundstelle: docs/ARCHITECTURE.md (Abschnitt zu `ee/licensing`), docs/CI.md (Abschnitt „The license key of the full build“), .env.example
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/licensing/src/public-key.test.ts, ee/api/src/license/startup-check.test.ts
+- Belegt gegen: Logik (Einheitentest ohne Fremdsystem, Job test in ci.yml)
+- Stand: belegt
+
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System

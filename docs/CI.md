@@ -589,7 +589,13 @@ compose file hands `.env` to the api), and right after the setup in check 3 inst
 Service Provider key for the installation the way an operator does it (`GET
 /api/v1/license` for the installation id, `POST /api/v1/license` with the key). Then the
 api is restarted, because the journal receiver reads its capability at start. The
-private key exists only in the memory of the smoke process.
+private key exists only in the memory of the smoke process. An image that embeds the vendor's
+verification key ignores `RESTOW_LICENSE_PUBLIC_KEY`, so the stack does not run the image under
+test itself but a test image made from it (`<tag>-license`, `scripts/smoke/lib/license.mjs`): the
+vendor key in its compiled code under `/prod` replaced by the placeholder of a build without one,
+nothing else. The build of that image fails when no file held the key or one still does. Every
+other use of the image (the inspection and migrations of check 1, the upgrade, the restore tool
+of check 7, the scans of check 9) takes the image under test unchanged.
 
 **The Community build** has no license API and exactly one tenant. Check 3 asserts both
 (`GET /api/v1/license` is 404; the one tenant is the operator's own organisation the setup

@@ -320,6 +320,10 @@ private repository.
 - Licences sold from 1.0 on include five years of updates (`updates_until` five years after
   the key was delivered) instead of twelve months; the yearly update package is not offered for now
   (docs/LICENSING.md). Nothing changes for keys already issued.
+- `RESTOW_LICENSE_PUBLIC_KEY` applies only to a build without an embedded verification key (a
+  development build). The release images verify licence keys with the vendor's keys alone and
+  ignore the variable; the api says so in its log at start. The release smoke runs its stack on
+  a test image of the image under test without the vendor key (docs/CI.md).
 
 - "Retention paused" on a machine, file share, guest or mailbox now says why: the restore points
   that hold it (newest first, up to three, the rest counted), each with its findings (which signal
