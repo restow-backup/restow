@@ -4012,7 +4012,7 @@ Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
 - Copyright: `Copyright (c) 2016 Mathias Buus`
 - License text: [text 5](#text-5)
 
-### ws 8.21.3
+### ws 8.23.1
 
 - License: MIT
 - Copyright:
