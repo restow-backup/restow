@@ -336,6 +336,12 @@ private repository.
   partition was held for a moment after it had been released (an automount coming back, udev
   still at work). The agent now tries the release again for about five seconds before it
   reports the disk as busy.
+- A storage provider that answered with `503 ServiceUnavailable` or asked to slow down for more
+  than a second made backups, agent backups (restic: "unable to open config file … 500") and
+  pack reads of the storage check fail, because a request was given up after three attempts
+  within a second. Requests to S3 storage are now tried up to eight times over about a minute
+  and a half; each request that needed this is logged with the provider's request ids for its
+  support (docs/STORAGE.md, "When the provider is unavailable").
 
 ### Upgrade Notes
 

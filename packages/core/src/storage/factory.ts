@@ -34,6 +34,7 @@ import type { StorageBackend } from "./backend.js";
 import { parseImmutabilitySettings, withImmutability } from "./immutability.js";
 import { LocalStorageBackend } from "./local.js";
 import { S3StorageBackend } from "./s3.js";
+import { S3RetryStrategy } from "./s3-retry.js";
 import {
   type WriteOnceFinding,
   type WriteOnceRefusal,
@@ -586,6 +587,12 @@ export type StorageClientPurpose = "data" | "probe";
 const CONNECTION_TIMEOUT_MS = 10_000;
 const PROBE_REQUEST_TIMEOUT_MS = 15_000;
 
+/** The retry settings of a `data` client: one strategy per client, so per bucket location. */
+function dataRetry(): Pick<S3ClientConfig, "maxAttempts" | "retryStrategy"> {
+  const strategy = new S3RetryStrategy();
+  return { maxAttempts: strategy.maxAttempts, retryStrategy: strategy };
+}
+
 /** The AWS SDK configuration for a bucket location. */
 export function s3ClientConfig(
   location: S3StorageLocation,
@@ -599,7 +606,8 @@ export function s3ClientConfig(
     forcePathStyle: location.forcePathStyle || location.bucket.includes("."),
     ...(location.endpoint ? { endpoint: location.endpoint } : {}),
     ...(credentials ? { credentials } : {}),
-    ...(purpose === "probe" ? { maxAttempts: 1 } : {}),
+    // A health check fails fast; a data client waits out a provider's brief 503s (s3-retry.ts).
+    ...(purpose === "probe" ? { maxAttempts: 1 } : dataRetry()),
     requestHandler: {
       connectionTimeout: CONNECTION_TIMEOUT_MS,
       ...(purpose === "probe" ? { requestTimeout: PROBE_REQUEST_TIMEOUT_MS } : {}),

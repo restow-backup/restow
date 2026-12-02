@@ -108,6 +108,33 @@ still carry the `insecure_endpoint` warning. The release smoke sets it
 (`scripts/smoke/lib/stack.mjs`). Never set it in production. Tenant admins are still
 limited to public HTTPS endpoints regardless (`apps/api/src/features/storage/endpoint-policy.ts`).
 
+## When the provider is unavailable
+
+S3 services answer bursts of `503 ServiceUnavailable` (sometimes without a body, which the
+SDK reports as `UnknownError`) or throttle with `SlowDown`, often for tens of seconds. The
+SDK's own strategy gives up after three attempts within a second, so such a burst used to
+fail a backup, a restic request of an agent (answered with 500) or a pack read of the
+storage check, although the storage answered again a minute later.
+
+A `data` client (`packages/core/src/storage/s3-retry.ts`) therefore tries a request up to
+eight times, waiting 1, 2, 4, 8, 15, 30 and 30 seconds (each cut by up to half at random,
+a provider's `Retry-After` honoured up to a minute): about a minute and a half in all.
+Only what the SDK classifies as transient (5xx, timeouts, connection resets) or throttling
+is retried; a 403, a 404 or a bad request fails at once. There is no retry quota shared
+across requests, so a burst does not use up the retries of the requests that come after it.
+An upload of a stream is never retried by the SDK; restic and the callers retry those. A
+`probe` client (health checks) keeps a single attempt.
+
+Each request that needed a retry is logged once on stderr, as one JSON line:
+`storage request succeeded after retries` (warn) or `storage request failed after retries`
+(error), with the attempts, the last error's name and HTTP status, and the provider's
+`x-amz-request-id` and `x-amz-id-2` of the failed attempts (at most eight). No bucket, key or
+credential is logged. These ids are what a provider's support asks for:
+
+```bash
+docker logs -t restow-worker-1 2>&1 | grep 'after retries'
+```
+
 ## Installation default
 
 The installation default is the storage every tenant without a primary target of its
