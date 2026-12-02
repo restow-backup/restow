@@ -8,11 +8,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func sum(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
@@ -152,5 +155,51 @@ func TestUnpackZip(t *testing.T) {
 	// Not seekable: refused, not read into memory.
 	if _, err := zipMember(io.LimitReader(bytes.NewReader(archive), int64(len(archive))), exe); err == nil || !strings.Contains(err.Error(), "not seekable") {
 		t.Errorf("non-seekable source: %v", err)
+	}
+}
+
+// TestDownloadRetrying: an odd status or a 5xx is tried again (and the file
+// starts afresh), a 404 is final, and the attempts are bounded.
+func TestDownloadRetrying(t *testing.T) {
+	body := []byte("restic")
+	var calls int
+	statuses := []int{618, http.StatusBadGateway, http.StatusOK}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		st := statuses[min(calls, len(statuses)-1)]
+		calls++
+		w.WriteHeader(st)
+		if st == http.StatusOK {
+			_, _ = w.Write(body)
+		} else {
+			_, _ = w.Write([]byte("partial garbage"))
+		}
+	}))
+	defer srv.Close()
+	dst, err := os.CreateTemp(t.TempDir(), "dl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dst.Close()
+	var waited []time.Duration
+	sleep := func(d time.Duration) { waited = append(waited, d) }
+
+	got, err := downloadRetrying(srv.Client(), srv.URL+"/restic.bz2", dst, sleep)
+	if err != nil || got != sum(body) || calls != 3 || len(waited) != 2 || waited[0] != retryDelays[0] {
+		t.Fatalf("retried download: sum %s err %v, %d calls, waited %v", got, err, calls, waited)
+	}
+	if b, _ := os.ReadFile(dst.Name()); !bytes.Equal(b, body) {
+		t.Errorf("file holds %q, want %q", b, body)
+	}
+
+	calls, waited = 0, nil
+	statuses = []int{http.StatusNotFound}
+	if _, err := downloadRetrying(srv.Client(), srv.URL+"/x", dst, sleep); err == nil || calls != 1 || len(waited) != 0 {
+		t.Errorf("404: %v, %d calls, waited %v", err, calls, waited)
+	}
+
+	calls, waited = 0, nil
+	statuses = []int{http.StatusServiceUnavailable}
+	if _, err := downloadRetrying(srv.Client(), srv.URL+"/x", dst, sleep); err == nil || calls != len(retryDelays)+1 {
+		t.Errorf("503: %v after %d calls", err, calls)
 	}
 }

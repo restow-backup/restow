@@ -70,7 +70,8 @@ func run(url, want, format, member, out string, mode os.FileMode) error {
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
 
-	got, err := download(url, tmp)
+	client := &http.Client{Timeout: 10 * time.Minute}
+	got, err := downloadRetrying(client, url, tmp, time.Sleep)
 	if err != nil {
 		return err
 	}
@@ -83,15 +84,51 @@ func run(url, want, format, member, out string, mode os.FileMode) error {
 	return unpack(tmp, format, member, out, mode)
 }
 
-func download(url string, dst io.Writer) (string, error) {
-	client := &http.Client{Timeout: 10 * time.Minute}
+// retryDelays are the pauses before a failed download is tried again: a
+// release host answers with an odd status or drops the connection now and
+// then, and one such answer must not fail a whole build.
+var retryDelays = []time.Duration{2 * time.Second, 5 * time.Second, 10 * time.Second, 20 * time.Second}
+
+// finalError is a download failure another attempt cannot fix.
+type finalError struct{ error }
+
+func (e finalError) Unwrap() error { return e.error }
+
+// downloadRetrying downloads url into dst, from the start on every attempt.
+// A missing or forbidden file (4xx, except 408 and 429) is final; any other
+// status or a transport error is tried again after retryDelays. The SHA-256
+// is checked by the caller, so a retry never relaxes it.
+func downloadRetrying(client *http.Client, url string, dst *os.File, sleep func(time.Duration)) (string, error) {
+	for attempt := 0; ; attempt++ {
+		if err := dst.Truncate(0); err != nil {
+			return "", err
+		}
+		if _, err := dst.Seek(0, io.SeekStart); err != nil {
+			return "", err
+		}
+		sum, err := download(client, url, dst)
+		var final finalError
+		if err == nil || errors.As(err, &final) || attempt >= len(retryDelays) {
+			return sum, err
+		}
+		fmt.Fprintf(os.Stderr, "fetch: %v; trying again in %s\n", err, retryDelays[attempt])
+		sleep(retryDelays[attempt])
+	}
+}
+
+func download(client *http.Client, url string, dst io.Writer) (string, error) {
 	resp, err := client.Get(url)
 	if err != nil {
 		return "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
+		err := fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 &&
+			resp.StatusCode != http.StatusRequestTimeout && resp.StatusCode != http.StatusTooManyRequests {
+			return "", finalError{err}
+		}
+		return "", err
 	}
 	h := sha256.New()
 	n, err := io.Copy(io.MultiWriter(dst, h), io.LimitReader(resp.Body, maxDownload+1))
@@ -99,7 +136,7 @@ func download(url string, dst io.Writer) (string, error) {
 		return "", err
 	}
 	if n > maxDownload {
-		return "", fmt.Errorf("GET %s: larger than %d bytes", url, maxDownload)
+		return "", finalError{fmt.Errorf("GET %s: larger than %d bytes", url, maxDownload)}
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }

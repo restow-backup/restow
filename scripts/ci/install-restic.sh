@@ -40,8 +40,11 @@ fi
 archive="restic_${RESTIC_VERSION}_${os}_${arch}.bz2"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-curl --fail --silent --show-error --location --retry 5 --retry-delay 3 \
-  --output "$work/$archive" \
+# --retry-all-errors: the release host answers with an odd status now and
+# then (HTTP 618), which plain --retry does not count as transient. The
+# checksum below stays the judge of what arrived.
+curl --fail --silent --show-error --location --retry 5 --retry-delay 3 --retry-all-errors \
+  --connect-timeout 30 --output "$work/$archive" \
   "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/${archive}"
 
 if command -v sha256sum >/dev/null 2>&1; then
