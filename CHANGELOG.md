@@ -336,6 +336,11 @@ private repository.
   partition was held for a moment after it had been released (an automount coming back, udev
   still at work). The agent now tries the release again for about five seconds before it
   reports the disk as busy.
+- A restore with a single command (oneshot) could end right after the switch with "network is
+  unreachable": the recovery environment reported to the instance while the network the
+  command measured was still coming up (the address is set before the default route, seen
+  with a /32 and an on-link gateway). That first report now waits up to a minute for the
+  route; an answer of the instance is not tried again.
 - A storage provider that answered with `503 ServiceUnavailable` or asked to slow down for more
   than a second made backups, agent backups (restic: "unable to open config file … 500") and
   pack reads of the storage check fail, because a request was given up after three attempts
