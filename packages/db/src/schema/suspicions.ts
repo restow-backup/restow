@@ -48,6 +48,11 @@ export type SuspicionMetricsJson = {
    * many of them looked encrypted.
    */
   breakdown?: SuspicionBreakdownJson | null;
+  /**
+   * A mailbox, group mailbox or IMAP account (judgements from 0.6.0 on): per area how many items
+   * fewer the restore point holds than the previous one; null without the counts of both.
+   */
+  areaDrops?: readonly { area: string; removed: number; before: number }[] | null;
 };
 
 export type SuspicionBreakdownJson = {

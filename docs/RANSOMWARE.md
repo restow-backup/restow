@@ -66,7 +66,7 @@ the share), so the admin can see at a glance how far off it is.
 | Signal | Finding codes | Fires when (defaults) |
 | --- | --- | --- |
 | Amount of change | `change_rate_items`, `change_rate_bytes` | new + changed files (items) or bytes added lie more than 8 median absolute deviations above the object's median, are at least 5 times the median, and reach 500 files or 1 GiB |
-| Deletions | `mass_deletions` | at least 1,000 files deleted and at least 25 % of the files the previous restore point had |
+| Deletions | `mass_deletions` | at least 1,000 files deleted and at least 25 % of the files the previous restore point had; a mailbox, group mailbox or IMAP account (0.6.0): an area (`mail`, `calendar`, `contacts`) that holds at least 1,000 items and 25 % fewer than in the previous restore point |
 | Renamed extensions | `mass_renames` | at least 100 files renamed with an appended or replaced extension (`a.docx` → `a.docx.locked`, `b.xlsx` → `b.crypt`), at least 2 % of the files |
 | Known names | `known_extensions`, `ransom_notes` | at least 20 new or changed files carry a known ransomware extension; at least 2 new files are named like a ransom note |
 | Entropy | `high_entropy` | of the sampled new or changed files that are not of a compressed format, at least 3 and at least half look encrypted (≥ 7.9 bits per byte) |
@@ -247,9 +247,28 @@ a used-up quota refuses fails as usual.
 | Proxmox VE container | bytes added; files new + changed from nodes 0.4.0 on | not available | not available | from nodes 0.4.x on |
 | Proxmox VE VM | bytes uploaded (changed blocks) | not available | not available | yes (server side, every node) |
 | OneDrive, SharePoint site | files new + changed (content, without the files caught up on, 0.5.4), bytes added | OneDrive: yes (delta items: new, changed, gone, renamed) | OneDrive: yes (first downloads) | yes |
-| Mailbox, IMAP account | items written, bytes added | not available | not available | yes |
+| Mailbox, group mailbox, IMAP account | items written, bytes added | deletions from the items per area (0.6.0, below); renames and names not available | not available | yes |
 
-Files new and changed of a restic run (machine, file share, container) count content from 0.5.1
+### Deletions of a mailbox or IMAP account
+
+These backups send no activity report, so (since 0.6.0) their deletion signal compares the items
+per area of the restore point with the previous restore point of the same account: the content
+summary the worker keeps on every restore point when the backup commits (`snapshots.content_summary`,
+@restow/db `content-summary.ts`), computed from the index for a previous restore point made before
+0.6.0 (one that retention already pruned has none: not available). An area that lost at least
+`deletions.minFiles` items and `deletions.minShare` of them fires `mass_deletions`; the finding
+names the areas (`examples`), and the judgement keeps the drop of every area
+(`metrics.areaDrops`).
+
+Only what left the account counts: a message moved to another folder stays in the area, so
+sorting mail into an archive folder does not fire. A message moved to *Deleted Items* is still in
+the mailbox; it counts once the folder is emptied. Mails and other items a source deletes on
+purpose in bulk (an account emptied on leaving, a retention policy applied for the first time, a
+folder taken out of the backup) look the same; the admin calls such a restore point a false alarm.
+Renames, names and entropy say nothing useful about mail (signed or encrypted messages and packed
+attachments look random, spam carries ransomware names) and stay not available.
+
+
 on: the new files and the files with new content of the activity report (`restic diff`, modifier
 `+`, `M` or `T`). restic's own summary also counts a file whose owner, mode or ctime alone
 changed, so a `chown -R` or `chmod -R` over a data folder (a deploy script, for instance) looked

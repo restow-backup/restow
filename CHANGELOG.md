@@ -285,7 +285,7 @@ private repository.
   change is audited in the installation chain (`provider_webhook.*`).
 
 - Restore explorer, clearer about what is where:
-  - A box above the panes names the chosen restore point and what it holds per area (mails,
+  - A box next to the page title names the chosen restore point and what it holds per area (mails,
     appointments, contacts, files: count, size, folders, and what the source had deleted but the
     restore point still keeps), next to what Microsoft 365 reported during that run (items in
     visible and hidden mail folders, a drive's quota with its recycle bin, an online archive the
@@ -300,9 +300,17 @@ private repository.
     subject keeps room.
   - "Point in time" opens the restore point in effect at a chosen date and time
     (`GET /snapshots?before=`).
-  - A date range (from, to, behind "Date range" next to the search field) narrows the list, with or without search text: mail by receipt,
-    appointments by start, files by change. "Search every restore point of this range" also
+  - A date range (from, to, behind "Date range" next to the search field) narrows the list,
+    with or without search text: mail by receipt, appointments by start, files by change. "Search every restore point of this range" also
     finds items deleted in the meantime; such a hit opens in its own restore point.
+
+- Ransomware detection judges deletions of mailboxes, group mailboxes and IMAP accounts
+  (docs/RANSOMWARE.md, "Deletions of a mailbox or IMAP account"). These backups send no
+  activity report, so the deletion signal compares each area's items (mail, calendar, contacts)
+  with the previous restore point: an area that lost at least 1,000 items and 25 % of them makes
+  the restore point suspicious (alert, retention hold, last clean restore point), with the
+  areas named. Mail moved to another folder does not count. A previous restore point made
+  before 0.6.0 is counted from the index; one already pruned leaves the signal not available.
 
 ### Changed
 

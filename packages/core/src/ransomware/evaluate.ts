@@ -5,7 +5,9 @@
  *
  *   changeRate  new and changed files (items) and bytes added, against the median and the
  *               median absolute deviation of the object's last clean restore points
- *   deletions   files removed against the previous restore point, absolute and as a share
+ *   deletions   files removed against the previous restore point, absolute and as a share; a
+ *               mailbox or IMAP account without an activity report: items fewer per area than
+ *               the previous restore point held (0.6.0, {@link areaDropsOf})
  *   renames     files whose extension changed or got one appended
  *   names       files with a known ransomware extension; ransom note names
  *   entropy     sampled new or changed files that look encrypted for their type
@@ -74,6 +76,41 @@ export interface RunMetrics {
    * chunked). Near 1.0: nothing deduplicated.
    */
   dedupRatio?: number | null;
+  /**
+   * A mailbox, group mailbox or IMAP account (0.6.0): per area (`mail`, `calendar`, `contacts`)
+   * how many items fewer the restore point holds than the previous one ({@link areaDropsOf}).
+   * Only what left the account counts: a message moved to another folder stays in the area.
+   * Absent: the kind has an activity report or nothing of the kind; null: a restore point of
+   * the pair has no content summary (made before 0.6.0, or the first backup).
+   */
+  areaDrops?: readonly AreaDrop[] | null;
+}
+
+/** How many items an area of a restore point holds fewer than the previous restore point. */
+export interface AreaDrop {
+  area: string;
+  /** Items fewer than before (never negative). */
+  removed: number;
+  /** Items the previous restore point held in the area. */
+  before: number;
+}
+
+/**
+ * The drops per area between two restore points' item counts (@restow/db `ContentSummary`
+ * areas): every area the previous one had items in, with how many fewer the current one holds.
+ */
+export function areaDropsOf(
+  previous: Readonly<Record<string, { items: number }>>,
+  current: Readonly<Record<string, { items: number }>>,
+): AreaDrop[] {
+  return Object.entries(previous)
+    .filter(([, figures]) => figures.items > 0)
+    .map(([area, figures]) => ({
+      area,
+      removed: Math.max(0, figures.items - (current[area]?.items ?? 0)),
+      before: figures.items,
+    }))
+    .sort((a, b) => a.area.localeCompare(b.area));
 }
 
 export const SUSPICION_SIGNALS = [
@@ -275,10 +312,42 @@ function changeRate(
   return { state: learning ? "learning" : "unavailable", findings };
 }
 
+/**
+ * Mass deletions from the item counts per area (mailboxes, IMAP accounts: 0.6.0): an area that
+ * lost at least `minFiles` items and `minShare` of what it held. One finding for every area that
+ * fired; its examples name the areas.
+ */
+function areaDeletions(drops: readonly AreaDrop[], settings: RansomwareSettings): Judged {
+  const fired = drops.filter(
+    (drop) =>
+      drop.removed >= settings.deletions.minFiles &&
+      share(drop.removed, drop.before) >= settings.deletions.minShare,
+  );
+  if (fired.length === 0) return { state: "clear", findings: [] };
+  const removed = fired.reduce((total, drop) => total + drop.removed, 0);
+  const before = fired.reduce((total, drop) => total + drop.before, 0);
+  return {
+    state: "fired",
+    findings: [
+      {
+        code: "mass_deletions",
+        value: removed,
+        threshold: settings.deletions.minFiles,
+        share: round(share(removed, before)),
+        examples: fired.map((drop) => drop.area),
+      },
+    ],
+  };
+}
+
 function deletions(current: RunMetrics, settings: RansomwareSettings): Judged {
   if (!settings.deletions.enabled) return { state: "off", findings: [] };
   const activity = current.activity;
-  if (!activity) return { state: "unavailable", findings: [] };
+  if (!activity) {
+    return current.areaDrops
+      ? areaDeletions(current.areaDrops, settings)
+      : { state: "unavailable", findings: [] };
+  }
   const removed = activity.removed;
   // What was there before: what is there now plus what went.
   const before = (current.itemsTotal ?? 0) + removed;

@@ -38,6 +38,7 @@
     "change_rate_items": "{value} neue oder geänderte Dateien, sonst etwa {baseline} (Alarm über {threshold})",
     "change_rate_bytes": "{value} hinzugekommen, sonst etwa {baseline} (Alarm über {threshold})",
     "mass_deletions": "{value} Dateien gelöscht, {share} der vorherigen Dateien",
+    "mass_deletions_items": "{value} Einträge aus {examples} gelöscht, {share} der vorherigen Einträge",
     "mass_renames": "{value} Dateien auf eine andere Endung umbenannt, {share} der Dateien ({examples})",
     "known_extensions": "{value} Dateien mit einer bekannten Ransomware-Endung ({examples})",
     "ransom_notes": "{value} Dateien mit dem Namen einer Lösegeldforderung ({examples})",
@@ -161,5 +162,10 @@
     "renamed": "Umbenannte Endungen: {count}",
     "sampled": "Stichproben, die verschlüsselt wirken: {encrypted} von {count}",
     "noSamples": "Keine Stichprobe ließ sich beurteilen (komprimierte Formate sagen nichts)."
+  },
+  "areas": {
+    "mail": "Mail",
+    "calendar": "Kalender",
+    "contacts": "Kontakte"
   }
 }

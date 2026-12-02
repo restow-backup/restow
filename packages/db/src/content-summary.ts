@@ -33,6 +33,31 @@ const FOLDER_KIND_KEY = "folderKind";
 const ATTACHMENTS_FOLDER_KIND = "attachments";
 const NATIVE_VERSION_MARKER = ":versions/";
 
+function count(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** A stored `snapshots.content_summary`, or null when there is none or it is not one. */
+export function parseContentSummary(value: unknown): ContentSummary | null {
+  if (value === null || typeof value !== "object") return null;
+  const raw = value as { version?: unknown; areas?: unknown; versions?: unknown };
+  if (raw.version !== 1 || raw.areas === null || typeof raw.areas !== "object") return null;
+  const areas: Record<string, ContentSummaryArea> = {};
+  for (const [area, figures] of Object.entries(raw.areas as Record<string, unknown>)) {
+    const f = (figures ?? {}) as Record<string, unknown>;
+    const items = count(f.items);
+    const bytes = count(f.bytes);
+    const deletedItems = count(f.deletedItems);
+    const folders = count(f.folders);
+    if (items === null || bytes === null || deletedItems === null || folders === null) return null;
+    areas[area] = { items, bytes, deletedItems, folders };
+  }
+  const v = (raw.versions ?? {}) as Record<string, unknown>;
+  const versions = { items: count(v.items), bytes: count(v.bytes) };
+  if (versions.items === null || versions.bytes === null) return null;
+  return { version: 1, areas, versions: { items: versions.items, bytes: versions.bytes } };
+}
+
 export async function summarizeSnapshotContent(
   db: ManifestExecutor,
   tenantId: string,

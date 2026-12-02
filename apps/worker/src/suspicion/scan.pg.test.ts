@@ -11,7 +11,13 @@
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { createLogger, defaultEndpointConfig, type LogRecord, noopLogger } from "@restow/core";
-import { createDb, type Database, deriveAuthLogin, type RoleLogin } from "@restow/db";
+import {
+  createDb,
+  type Database,
+  deriveAuthLogin,
+  type RoleLogin,
+  recordManifestVersions,
+} from "@restow/db";
 import { runMigrations } from "@restow/db/migrate";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -360,6 +366,119 @@ describe.skipIf(!adminUrl)("judging restore points against Postgres", () => {
     const raised = await alerts();
     expect(raised.at(-1)?.details).toMatchObject({ fileShareId: shareId, objectName: "Projects" });
   });
+  it("judges a mailbox's and an IMAP account's deletions by their items per area (0.6.0)", async () => {
+    const [m365] = await q<{ id: string }>(
+      "INSERT INTO sources (tenant_id, kind, name, status) VALUES ($1, 'm365', 'Contoso', 'active') RETURNING id",
+      [tenantId],
+    );
+    const object = async (kind: string, name: string) => {
+      const [row] = await q<{ id: string }>(
+        `INSERT INTO protected_objects (tenant_id, source_id, kind, external_id, display_name, status)
+         VALUES ($1, $2, $3, $4, $4, 'active') RETURNING id`,
+        [tenantId, m365?.id, kind, name],
+      );
+      return row?.id as string;
+    };
+    const summary = (mail: number, calendar: number) => ({
+      version: 1,
+      areas: {
+        mail: { items: mail, bytes: mail * 1000, deletedItems: 0, folders: 4 },
+        calendar: { items: calendar, bytes: calendar * 500, deletedItems: 0, folders: 1 },
+      },
+      versions: { items: 0, bytes: 0 },
+    });
+    const snapshot = async (objectId: string, sequence: number, content: unknown) => {
+      const [row] = await q<{ id: string }>(
+        `INSERT INTO snapshots (tenant_id, protected_object_id, sequence, completed_at, content_summary)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [
+          tenantId,
+          objectId,
+          sequence,
+          ago((10 - sequence) * HOUR),
+          content === null ? null : JSON.stringify(content),
+        ],
+      );
+      return row?.id as string;
+    };
+    const backup = async (objectId: string, snapshotId: string) => {
+      const [row] = await q<{ id: string }>(
+        `INSERT INTO jobs (tenant_id, queue, status, protected_object_id, payload, completed_at)
+         VALUES ($1, 'backup', 'completed', $2, $3, $4) RETURNING id`,
+        [
+          tenantId,
+          objectId,
+          JSON.stringify({
+            result: { snapshotId, objectsWritten: 3, objectsTotal: 2000, bytes: 4096 },
+          }),
+          ago(HOUR),
+        ],
+      );
+      return row?.id as string;
+    };
+
+    // A mailbox whose mails went (7,000 to 2,000), and one whose mails moved between folders.
+    const wiped = await object("mailbox", "eva@contoso.example");
+    await snapshot(wiped, 1, summary(7000, 200));
+    const wipedRun = await backup(wiped, await snapshot(wiped, 2, summary(2000, 200)));
+    const sorted = await object("mailbox", "jan@contoso.example");
+    await snapshot(sorted, 1, summary(7000, 200));
+    const sortedRun = await backup(sorted, await snapshot(sorted, 2, summary(7000, 200)));
+    // An IMAP account whose previous restore point was made before 0.6.0: its counts come from
+    // the index. A drive is judged by its activity report, not by its areas.
+    const imap = await object("imap", "lea@contoso.example");
+    const before = await snapshot(imap, 1, null);
+    await owner.transaction((tx) =>
+      recordManifestVersions(
+        tx,
+        { tenantId, protectedObjectId: imap, snapshotId: before, sequence: 1 },
+        Array.from({ length: 1200 }, (_, i) => ({
+          kind: "mail" as const,
+          path: `mail/INBOX/${i}.eml`,
+          name: `${i}.eml`,
+          parentPath: "mail/INBOX",
+          size: 100,
+          mtime: null,
+          itemId: null,
+          messageId: null,
+          chunkRefs: null,
+          metadata: null,
+          deleted: false,
+        })),
+      ),
+    );
+    const imapRun = await backup(imap, await snapshot(imap, 2, summary(100, 0)));
+    const drive = await object("onedrive", "eva-drive");
+    await snapshot(drive, 1, summary(7000, 0));
+    const driveRun = await backup(drive, await snapshot(drive, 2, summary(0, 0)));
+
+    await suspicionPass(deps);
+
+    const mail = await judgement(wipedRun);
+    expect(mail).toMatchObject({ verdict: "suspicious", signals: { deletions: "fired" } });
+    expect(mail?.findings).toEqual([
+      { code: "mass_deletions", value: 5000, threshold: 1000, share: 0.714, examples: ["mail"] },
+    ]);
+    expect(mail?.metrics.areaDrops).toEqual([
+      { area: "calendar", removed: 0, before: 200 },
+      { area: "mail", removed: 5000, before: 7000 },
+    ]);
+    const raised = await alerts();
+    expect(raised.at(-1)?.message).toContain("5000 items deleted from mail, 71.4 %");
+
+    expect(await judgement(sortedRun)).toMatchObject({
+      verdict: "none",
+      signals: { deletions: "clear" },
+    });
+    const account = await judgement(imapRun);
+    expect(account).toMatchObject({ verdict: "suspicious", signals: { deletions: "fired" } });
+    expect(account?.findings[0]).toMatchObject({ value: 1100, share: 0.917, examples: ["mail"] });
+    expect(await judgement(driveRun)).toMatchObject({
+      verdict: "none",
+      signals: { deletions: "unavailable" },
+    });
+  });
+
   it("judges the compression and deduplication of a VM's new data against its own history", async () => {
     const [cluster] = await q<{ id: string }>(
       `INSERT INTO pve_clusters (tenant_id, name, fingerprint, storage_id)

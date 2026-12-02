@@ -68,11 +68,15 @@ export function judgementsById(list: readonly Suspicion[] | undefined): Map<stri
   return new Map((list ?? []).map((judgement) => [judgement.restorePointId, judgement]));
 }
 
-/** The translation key and values of one finding, its numbers formatted for `language`. */
+/**
+ * The translation key and values of one finding, its numbers formatted for `language`. Mass
+ * deletions of a mailbox or IMAP account (0.6.0) name the areas that lost their items (`areas`,
+ * keys of `areas.*`), for the caller to translate into `examples`.
+ */
 export function findingMessage(
   finding: SuspicionFinding,
   language: string,
-): { key: string; values: Record<string, string> } {
+): { key: string; values: Record<string, string>; areas?: string[] } {
   const known = [
     "change_rate_items",
     "change_rate_bytes",
@@ -92,8 +96,14 @@ export function findingMessage(
       : ratio
         ? formatPercent(value ?? 0, language, 1)
         : formatInteger(value ?? 0, language);
+  const areas =
+    finding.code === "mass_deletions" && finding.examples?.length ? finding.examples : null;
   return {
-    key: known.includes(finding.code) ? `findings.${finding.code}` : "findings.unknown",
+    key: areas
+      ? "findings.mass_deletions_items"
+      : known.includes(finding.code)
+        ? `findings.${finding.code}`
+        : "findings.unknown",
     values: {
       value: amount(finding.value),
       baseline: amount(finding.baseline),
@@ -102,5 +112,6 @@ export function findingMessage(
       ...(ratio ? { bytes: formatBytes(finding.bytes ?? 0, language) } : {}),
       examples: (finding.examples ?? []).slice(0, 3).join(", "),
     },
+    ...(areas ? { areas } : {}),
   };
 }

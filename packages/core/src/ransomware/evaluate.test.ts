@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ActivityReport } from "./activity.js";
 import {
+  areaDropsOf,
   baselineOf,
   changeRateThreshold,
   evaluateSuspicion,
@@ -286,6 +287,89 @@ describe("judging a restore point", () => {
       settings,
     });
     expect(result.findings.map((f) => f.code)).toEqual(["change_rate_bytes"]);
+  });
+});
+
+describe("deletions of a mailbox or IMAP account (0.6.0)", () => {
+  const mailbox = (areaDrops: RunMetrics["areaDrops"]): RunMetrics => ({
+    itemsChanged: 40,
+    itemsTotal: 8_000,
+    bytesAdded: 5 * 1024 ** 2,
+    activity: null,
+    areaDrops,
+  });
+
+  it("counts per area what left the account, not what moved between folders", () => {
+    expect(
+      areaDropsOf(
+        { mail: { items: 7_000 }, calendar: { items: 200 }, contacts: { items: 0 } },
+        { mail: { items: 2_000 }, calendar: { items: 210 } },
+      ),
+    ).toEqual([
+      { area: "calendar", removed: 0, before: 200 },
+      { area: "mail", removed: 5_000, before: 7_000 },
+    ]);
+    // A message moved to another folder of the same area leaves the count as it is.
+    expect(areaDropsOf({ mail: { items: 7_000 } }, { mail: { items: 7_000 } })).toEqual([
+      { area: "mail", removed: 0, before: 7_000 },
+    ]);
+  });
+
+  it("fires on an area that lost many items and a large share of them", () => {
+    const result = evaluateSuspicion({
+      current: mailbox([
+        { area: "calendar", removed: 0, before: 200 },
+        { area: "mail", removed: 5_000, before: 7_000 },
+      ]),
+      history,
+      settings,
+    });
+    expect(result.verdict).toBe("suspicious");
+    expect(result.signals.deletions).toBe("fired");
+    expect(result.findings).toContainEqual({
+      code: "mass_deletions",
+      value: 5_000,
+      threshold: 1_000,
+      share: 0.714,
+      examples: ["mail"],
+    });
+  });
+
+  it("stays clear below the count or the share, and says so", () => {
+    for (const drop of [
+      { area: "mail", removed: 900, before: 1_200 },
+      { area: "mail", removed: 2_000, before: 40_000 },
+    ]) {
+      const result = evaluateSuspicion({ current: mailbox([drop]), history, settings });
+      expect(result.signals.deletions).toBe("clear");
+      expect(result.findings.map((f) => f.code)).not.toContain("mass_deletions");
+    }
+  });
+
+  it("is not available without the counts of both restore points, and off when switched off", () => {
+    expect(evaluateSuspicion({ current: mailbox(null), history, settings }).signals.deletions).toBe(
+      "unavailable",
+    );
+    const off = resolveRansomwareSettings({ deletions: { enabled: false } });
+    expect(
+      evaluateSuspicion({
+        current: mailbox([{ area: "mail", removed: 5_000, before: 7_000 }]),
+        history,
+        settings: off,
+      }).signals.deletions,
+    ).toBe("off");
+  });
+
+  it("leaves the activity report in charge where there is one", () => {
+    const result = evaluateSuspicion({
+      current: {
+        ...mailbox([{ area: "mail", removed: 5_000, before: 7_000 }]),
+        activity: activity({ removed: 0 }),
+      },
+      history,
+      settings,
+    });
+    expect(result.signals.deletions).toBe("clear");
   });
 });
 
