@@ -70,8 +70,13 @@ Nicht-Ziele:
 | `command` | Ein Befehl im Gast endet mit Exit-Code 0 (Beispiel: `pg_isready`, `mysqladmin ping`) | im Gast über den Gast-Agenten |
 | `script` | Ein hinterlegtes Skript des Admins endet mit 0 | im Gast über den Gast-Agenten |
 
-- Jeder Test hat eine Wartezeit (Standard 5 Minuten ab "System gestartet") und wird bis dahin
-  wiederholt. Bestanden ist er beim ersten Erfolg.
+- Jeder Test hat eine Wartezeit ab "System gestartet" und wird bis dahin wiederholt; bestanden
+  ist er beim ersten Erfolg. Der Admin legt sie je Test fest (1 bis 120 Minuten, Standard 10
+  Minuten), weil große Maschinen und Anwendungen mit langem Start (Datenbanken nach einem
+  Absturz-Recovery, Verzeichnisdienste) mehr Zeit brauchen. Dazu kommt eine Obergrenze für alle
+  Tests eines Gasts zusammen (Standard 60 Minuten), damit ein Test den Knoten nicht unbegrenzt
+  belegt. Die Wartezeit des Starttests selbst (heute je Sicherungsauftrag einstellbar, Standard
+  5 Minuten) bleibt getrennt davon.
 - Vorlagen für häufige Fälle (Webserver, PostgreSQL, MySQL/MariaDB, SQL Server, Verzeichnisdienst
   mit DNS und LDAP), damit niemand Ports auswendig wissen muss. Restow kennt aus dem Inventar oft
   schon, was auf einem Gast läuft (Datenbanken-Modul, SQL-Inventar); die Vorlage wird dann
@@ -189,14 +194,15 @@ Oberfläche. A5 ist unabhängig von den anderen.
 
 1. ~~**Einordnung**~~: entschieden (Dezember 2026): A1 und A2 als kleines Paket in 0.6.x, A3 und
    A4 mit 0.7, A5 und A6 später.
-2. **Edition:** Starttest bleibt, wo er ist; Anwendungstests und Gruppen ab Business, der Scan in
-   allen Editionen? Oder anders?
-3. **Skripte:** eigene Skripte zulassen (mächtig, aber Pflegeaufwand beim Kunden) oder nur die
-   festen Testarten mit Vorlagen?
+2. ~~**Edition**~~: entschieden (Dezember 2026): Anwendungstests ab Business. Gruppen und Scan
+   noch offen (mit A3 bzw. A5).
+3. ~~**Skripte**~~: entschieden (Dezember 2026): eigene Skripte zulassen, neben den festen
+   Testarten mit Vorlagen.
 4. **Scanner:** Welcher Open-Source-Scanner, und darf der optionale Container seine Signaturen
    selbst aus dem Netz laden?
 5. **Gruppen über Knoten hinweg:** Gäste auf verschiedenen Knoten eines Clusters zusammen prüfen
    (braucht eine isolierte Bridge über Knoten, etwa ein eigenes VLAN ohne Uplink) oder in A3 nur
    je Knoten?
-6. **Schwellen:** Wartezeit je Test 5 Minuten, Abstand der Stände in einer Gruppe 2 Stunden, Takt
-   des Vollscans wöchentlich: so übernehmen?
+6. **Schwellen:** Wartezeit je Test entschieden (Dezember 2026): vom Admin je Test einstellbar,
+   Standard 10 Minuten (3.1). Offen: Abstand der Stände in einer Gruppe 2 Stunden (A3), Takt des
+   Vollscans wöchentlich (A5).
