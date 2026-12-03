@@ -30,6 +30,7 @@
  */
 import {
   type ActivityReport,
+  areaDropsOf,
   evaluateSuspicion,
   looksEncrypted,
   opensSuspicionEpisode,
@@ -44,12 +45,14 @@ import {
   type Database,
   endpoints,
   fileShares,
+  parseContentSummary,
   protectedObjects,
   pveGuests,
   restorePointSuspicions,
   SUSPICION_HOLDS_SQL,
   type SuspicionBreakdownJson,
   settings as settingsTable,
+  summarizeSnapshotContent,
   suspicionHolds,
 } from "@restow/db";
 import { and, desc, eq, lt, type SQL, sql } from "drizzle-orm";
@@ -296,6 +299,66 @@ async function baselineOf(
     .map(source.metrics);
 }
 
+/** The kinds of protected objects judged by their item counts per area (0.6.0). */
+const AREA_COUNTED_KINDS: ReadonlySet<string> = new Set(["mailbox", "group", "imap"]);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A mailbox's, group mailbox's or IMAP account's items per area against its previous restore
+ * point (docs/RANSOMWARE.md, "Signals per kind"): from the content summaries both keep
+ * (`snapshots.content_summary`, 0.6.0), computed from the index for a restore point made before
+ * that is still there. These backups send no activity report, so this is what their deletion
+ * signal judges. Other kinds keep their metrics as they are.
+ */
+export async function withAreaDrops(
+  tx: TenantTx,
+  tenantId: string,
+  restorePointId: string,
+  current: RunMetrics,
+): Promise<RunMetrics> {
+  if (!UUID.test(restorePointId)) return current;
+  const result = await tx.execute<{
+    kind: string;
+    current_summary: unknown;
+    current_status: string;
+    previous_id: string | null;
+    previous_summary: unknown;
+    previous_status: string | null;
+  }>(sql`
+    SELECT po.kind::text AS kind,
+           cur.content_summary AS current_summary, cur.status::text AS current_status,
+           prev.id AS previous_id, prev.content_summary AS previous_summary,
+           prev.status::text AS previous_status
+    FROM snapshots cur
+    JOIN protected_objects po ON po.id = cur.protected_object_id
+    LEFT JOIN LATERAL (
+      SELECT p.id, p.content_summary, p.status
+      FROM snapshots p
+      WHERE p.protected_object_id = cur.protected_object_id
+        AND p.sequence < cur.sequence AND p.completed_at IS NOT NULL
+      ORDER BY p.sequence DESC
+      LIMIT 1
+    ) prev ON true
+    WHERE cur.id = ${restorePointId}::uuid AND cur.tenant_id = ${tenantId}::uuid
+  `);
+  const row = result.rows[0];
+  if (!row || !AREA_COUNTED_KINDS.has(row.kind)) return current;
+  const summaryOf = async (id: string, stored: unknown, status: string | null) =>
+    parseContentSummary(stored) ??
+    (status === "active" ? await summarizeSnapshotContent(tx, tenantId, id) : null);
+  const previous = row.previous_id
+    ? await summaryOf(row.previous_id, row.previous_summary, row.previous_status)
+    : null;
+  const now = previous
+    ? await summaryOf(restorePointId, row.current_summary, row.current_status)
+    : null;
+  return {
+    ...current,
+    areaDrops: previous && now ? areaDropsOf(previous.areas, now.areas) : null,
+  };
+}
+
 /** The name the bell and the mails use, and the detail that says which object it is. */
 async function describeObject(
   tx: TenantTx,
@@ -357,7 +420,10 @@ export function describeFinding(finding: SuspicionFinding): string {
     case "change_rate_bytes":
       return `${finding.value} bytes added, usually about ${finding.baseline ?? 0}`;
     case "mass_deletions":
-      return `${finding.value} files deleted${share}`;
+      // A mailbox or IMAP account names the areas that lost their items (0.6.0).
+      return finding.examples?.length
+        ? `${finding.value} items deleted from ${finding.examples.join(", ")}${share}`
+        : `${finding.value} files deleted${share}`;
     case "mass_renames":
       return `${finding.value} files renamed to another extension${share}${examples}`;
     case "known_extensions":
@@ -500,7 +566,11 @@ async function judge(
   await withTenantTx(deps.db, row.tenant_id, async (tx) => {
     const at = dateOf(row.at);
     const history = await baselineOf(tx, source, row, settings);
-    const current = source.metrics(row);
+    const measured = source.metrics(row);
+    const current =
+      source.kind === "m365"
+        ? await withAreaDrops(tx, row.tenant_id, row.restore_point_id, measured)
+        : measured;
     const result = evaluateSuspicion({ current, history, settings });
     const breakdown = changeBreakdown(current.activity, settings);
     const [previous] = await tx
@@ -540,6 +610,7 @@ async function judge(
           compressionRatio: current.compressionRatio ?? null,
           dedupRatio: current.dedupRatio ?? null,
           breakdown,
+          ...(current.areaDrops !== undefined ? { areaDrops: current.areaDrops } : {}),
         },
         signaturesVersion: result.signaturesVersion,
       })

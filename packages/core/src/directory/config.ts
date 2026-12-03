@@ -94,6 +94,12 @@ export interface DirectoryState {
   /** Sign-in disabled members with an address, as of the last run. */
   readonly sharedOrBlockedIds: readonly string[];
   readonly lastRun: DirectoryLastRun | null;
+  /**
+   * Mailboxes the last run left out because the licence's mailbox limit was reached
+   * (docs/LICENSING.md "Limits"), and when; null when it left none out. The next run that finds
+   * room protects them.
+   */
+  readonly mailboxLimit: { readonly skipped: number; readonly at: string } | null;
 }
 
 /**
@@ -120,6 +126,7 @@ export const EMPTY_DIRECTORY_STATE: DirectoryState = {
   fullSyncRequestedAt: null,
   sharedOrBlockedIds: [],
   lastRun: null,
+  mailboxLimit: null,
 };
 
 export interface ProtectionConfig {
@@ -282,6 +289,7 @@ export function readDirectoryState(config: unknown): DirectoryState {
     fullSyncRequestedAt: asString(directory.fullSyncRequestedAt),
     sharedOrBlockedIds: asStringList(directory.sharedOrBlockedIds),
     lastRun: asLastRun(directory.lastRun),
+    mailboxLimit: asMailboxLimit(directory.mailboxLimit),
   };
 }
 
@@ -299,8 +307,18 @@ export function writeDirectoryState(config: unknown, state: DirectoryState): Sou
       fullSyncRequestedAt: state.fullSyncRequestedAt,
       sharedOrBlockedIds: [...state.sharedOrBlockedIds],
       lastRun: state.lastRun,
+      mailboxLimit: state.mailboxLimit,
     },
   };
+}
+
+function asMailboxLimit(value: unknown): DirectoryState["mailboxLimit"] {
+  const record = asRecord(value);
+  const skipped = record.skipped;
+  const at = asString(record.at);
+  return typeof skipped === "number" && Number.isSafeInteger(skipped) && skipped > 0 && at
+    ? { skipped, at }
+    : null;
 }
 
 /** Keep the first warnings and the total, so a tenant-wide failure stays readable. */

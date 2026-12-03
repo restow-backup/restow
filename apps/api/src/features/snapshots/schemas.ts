@@ -31,6 +31,8 @@ export const attachmentParamSchema = snapshotEntryParamSchema.extend({
 
 export const listSnapshotsQuerySchema = z.object({
   objectId: z.string().uuid().optional(),
+  /** Only restore points completed at or before this instant (jump to a point in time). */
+  before: z.string().datetime({ offset: true }).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
 });
 export type ListSnapshotsQuery = z.infer<typeof listSnapshotsQuerySchema>;
@@ -68,14 +70,52 @@ export const versionsQuerySchema = z.object({
 });
 export type VersionsQuery = z.infer<typeof versionsQuerySchema>;
 
-export const searchQuerySchema = z.object({
-  q: z.string().trim().min(2).max(200),
-  /** Restrict to one protected object (otherwise every visible object is searched). */
-  objectId: z.string().uuid().optional(),
-  /** Search this snapshot instead of the latest snapshot of each object. */
-  snapshotId: z.string().uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(500).default(100),
-});
+export const searchQuerySchema = z
+  .object({
+    /** The text to match; may be left out when `from` or `to` narrows the search by date. */
+    q: z.string().trim().min(2).max(200).optional(),
+    /** Restrict to one protected object (otherwise every visible object is searched). */
+    objectId: z.string().uuid().optional(),
+    /** Search this snapshot instead of the latest snapshot of each object. */
+    snapshotId: z.string().uuid().optional(),
+    /**
+     * Only items dated in this window (mail: received, event: start, anything else: modified),
+     * `from` inclusive, `to` exclusive. Folders have no date and are left out once it is set.
+     */
+    from: z.string().datetime({ offset: true }).optional(),
+    to: z.string().datetime({ offset: true }).optional(),
+    /**
+     * `point` (default): the named snapshot, else the latest of each object. `period`: every
+     * snapshot of the object (`objectId`, or the named snapshot's object) completed from `from`
+     * to `to`, plus the one in effect at `from`, each item once in its newest version there, so
+     * items deleted in the meantime are found too.
+     */
+    across: z.enum(["point", "period"]).default("point"),
+    limit: z.coerce.number().int().min(1).max(500).default(100),
+    offset: z.coerce.number().int().min(0).max(100_000).default(0),
+  })
+  .refine((query) => query.q !== undefined || query.from !== undefined || query.to !== undefined, {
+    message: "a search needs q, from or to",
+    path: ["q"],
+  })
+  .refine(
+    (query) =>
+      query.from === undefined ||
+      query.to === undefined ||
+      Date.parse(query.to) > Date.parse(query.from),
+    { message: "to must be after from", path: ["to"] },
+  )
+  .refine(
+    (query) =>
+      query.across === "point" ||
+      ((query.objectId !== undefined || query.snapshotId !== undefined) &&
+        query.from !== undefined &&
+        query.to !== undefined),
+    {
+      message: "a search across a period needs objectId or snapshotId, from and to",
+      path: ["across"],
+    },
+  );
 export type SearchQuery = z.infer<typeof searchQuerySchema>;
 
 /** At most this many days between `from` and `to` of one calendar view (ten years). */

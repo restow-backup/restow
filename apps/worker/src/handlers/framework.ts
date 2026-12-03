@@ -81,6 +81,7 @@ import {
   storageGeneration,
   storageMigrations,
   storageTargets,
+  summarizeSnapshotContent,
   tenantKeys,
 } from "@restow/db";
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
@@ -396,17 +397,22 @@ export class PgSnapshotIndex implements SnapshotIndex {
   }
 
   async complete(snapshotId: string, input: CompleteSnapshotInput): Promise<void> {
-    await this.run((tx) =>
-      tx
+    await this.run(async (tx) => {
+      // What the restore point holds per area, from the objects `recordObjects` just mirrored:
+      // the explorer and its account list read it from the row (0.6.0).
+      const contentSummary = await summarizeSnapshotContent(tx, this.tenantId, snapshotId);
+      await tx
         .update(snapshots)
         .set({
           manifestPath: input.manifestPath,
           itemCount: input.itemCount,
           byteSize: input.byteSize,
           completedAt: input.completedAt,
+          contentSummary,
+          ...(input.sourceSignal ? { sourceSignal: input.sourceSignal } : {}),
         })
-        .where(and(eq(snapshots.tenantId, this.tenantId), eq(snapshots.id, snapshotId))),
-    );
+        .where(and(eq(snapshots.tenantId, this.tenantId), eq(snapshots.id, snapshotId)));
+    });
   }
 
   /**

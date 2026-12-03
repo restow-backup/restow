@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * Go dependency check (CI). The endpoint agent in agent/ uses the Go standard library
- * only (agent/README.md, "Dependencies"), so there are no Go module licenses to track.
- * This check keeps it that way: it fails as soon as agent/ depends on a module other
- * than its own, in the build or in the tests, for any of the five shipped targets
- * (the same list as agent/build.sh). A third-party Go module needs a license check
- * (allowlist as for npm, see scripts/ci/license-policy.json) before it can be added.
+ * Go dependency check (CI). The endpoint agent in agent/ uses the Go standard library and,
+ * from 0.6.0, exactly the modules whose licenses are vendored in licenses/agent-deps/ (the
+ * SQLite library modernc.org/sqlite and what it needs, docs/DATABASES.md 4.1; agent/README.md,
+ * "Dependencies"). This check keeps it that way: it fails as soon as agent/ compiles a module,
+ * in the build or in the tests, for any of the five shipped targets (the same list as
+ * agent/build.sh), that is not vendored at that version, and when a vendored module is no longer
+ * compiled anywhere. A new or updated Go module needs its license vendored and checked first
+ * (`node scripts/restic-licenses.mjs vendor --agent`, scripts/ci/license-policy.json).
  *
- * It asks `go list`: `go list -m all` for the module graph and
- * `go list -deps -test ./...` for the packages that are really compiled.
+ * It asks `go list -deps -test ./...` for the packages that are really compiled; the module
+ * graph (`go list -m all`) also names modules only the dependencies' own tests and tools use,
+ * which never reach a binary.
  *
  * Usage: node scripts/ci/check-go-deps.mjs
  * With `go` on the PATH it runs that; otherwise it runs the pinned golang image of
@@ -49,6 +52,47 @@ export function foreignPackages(output) {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+}
+
+/** The vendored modules (licenses/agent-deps/modules.json). */
+export const VENDORED = fileURLToPath(
+  new URL("../../licenses/agent-deps/modules.json", import.meta.url),
+);
+
+/**
+ * Pure: the problems between what the targets compile ({target: ["path@version", ...]}) and the
+ * vendored modules ([{path, version, targets?}]); empty when they agree.
+ */
+export function compareWithVendored(compiled, vendored) {
+  const problems = [];
+  const byPath = new Map(vendored.map((module) => [module.path, module]));
+  const used = new Set();
+  for (const [target, labels] of Object.entries(compiled)) {
+    for (const label of labels) {
+      const at = label.lastIndexOf("@");
+      const path = label.slice(0, at);
+      const version = label.slice(at + 1);
+      const module = byPath.get(path);
+      used.add(path);
+      if (!module) {
+        problems.push(
+          `agent/ compiles ${label} on ${target}, which is not vendored (node scripts/restic-licenses.mjs vendor --agent)`,
+        );
+      } else if (module.version !== version) {
+        problems.push(
+          `agent/ compiles ${label} on ${target}, vendored is ${module.version} (node scripts/restic-licenses.mjs vendor --agent)`,
+        );
+      }
+    }
+  }
+  for (const module of vendored) {
+    if (!used.has(module.path)) {
+      problems.push(
+        `${module.path} ${module.version} is vendored in licenses/agent-deps/ but agent/ compiles it nowhere; vendor again`,
+      );
+    }
+  }
+  return problems;
 }
 
 /** Pure: GO_IMAGE from the text of agent/tools.env. */
@@ -111,25 +155,26 @@ function main() {
     return;
   }
   const go = makeRunner();
-  const found = new Set(foreignModules(go(["list", "-m", "-f", MODULE_FORMAT, "all"])));
+  const compiled = {};
   for (const { goos, goarch } of TARGETS) {
     const output = go(["list", "-deps", "-test", "-f", DEPS_FORMAT, "./..."], {
       GOOS: goos,
       GOARCH: goarch,
     });
-    for (const name of foreignPackages(output)) {
-      found.add(name);
-    }
+    compiled[`${goos}-${goarch}`] = [...new Set(foreignPackages(output))].sort();
   }
-  if (found.size > 0) {
-    console.error(
-      `::error::agent/ depends on third-party Go modules (${[...found].sort().join(", ")}). The agent is standard library only; a Go module needs a license check first (scripts/ci/check-go-deps.mjs).`,
-    );
+  const vendored = existsSync(VENDORED) ? JSON.parse(readFileSync(VENDORED, "utf8")).modules : [];
+  const problems = compareWithVendored(compiled, vendored);
+  if (problems.length > 0) {
+    for (const problem of problems) {
+      console.error(`::error::${problem}`);
+    }
     process.exitCode = 1;
     return;
   }
+  const all = new Set(Object.values(compiled).flat());
   console.log(
-    `check-go-deps: agent/ uses the Go standard library only (module graph and ${TARGETS.length} targets checked)`,
+    `check-go-deps: agent/ compiles the Go standard library and ${all.size} vendored modules, nothing else (${TARGETS.length} targets checked)`,
   );
 }
 

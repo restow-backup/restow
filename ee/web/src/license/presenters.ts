@@ -54,11 +54,19 @@ export const VENDOR_WEBSITE_URL = "https://restowbackup.com";
 const isGerman = (language: string | undefined) =>
   language?.toLowerCase().startsWith("de") ?? false;
 
-/** The license terms a key is issued under, in the language of the interface. */
-export function licenseTermsUrl(language: string | undefined): string {
+/**
+ * The license terms a key is issued under, in the language of the interface: a key with an
+ * update period (sold from 1.0 on) is under terms 4.0, every other key (pre-sale) under the
+ * terms at the base address (3.0).
+ */
+export function licenseTermsUrl(
+  language: string | undefined,
+  key?: { updates?: { until: string | null } | null } | null,
+): string {
+  const version = key?.updates?.until ? "4-0/" : "";
   return isGerman(language)
-    ? `${VENDOR_WEBSITE_URL}/de/lizenzbedingungen/`
-    : `${VENDOR_WEBSITE_URL}/en/license-terms/`;
+    ? `${VENDOR_WEBSITE_URL}/de/lizenzbedingungen/${version}`
+    : `${VENDOR_WEBSITE_URL}/en/license-terms/${version}`;
 }
 
 /** Where the editions are compared and a key is requested, in the language of the interface. */

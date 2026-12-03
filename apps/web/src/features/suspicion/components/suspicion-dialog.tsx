@@ -38,8 +38,11 @@ export function FindingList({ judgement }: { judgement: Suspicion }) {
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm" data-slot="suspicion-findings">
       {judgement.findings.map((finding) => {
-        const { key, values } = findingMessage(finding, i18n.language);
-        return <li key={`${finding.code}-${finding.value}`}>{t(key, values)}</li>;
+        const { key, values, areas } = findingMessage(finding, i18n.language);
+        const examples = areas
+          ? areas.map((area) => t(`areas.${area}`, { defaultValue: area })).join(", ")
+          : values.examples;
+        return <li key={`${finding.code}-${finding.value}`}>{t(key, { ...values, examples })}</li>;
       })}
     </ul>
   );

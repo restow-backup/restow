@@ -1,8 +1,19 @@
+import { Readable } from "node:stream";
 import { Hono } from "hono";
+import { z } from "zod";
+import { db } from "../../db.js";
 import { clientIp } from "../../lib/request.js";
 import { guardBrowserRequest } from "../../middleware/session.js";
 import { ProblemError } from "../../problem.js";
 import { parseJsonBody, parseOrProblem } from "../../schemas.js";
+import {
+  agentFetchHealth,
+  agentHealthSamplesSchema,
+  agentReportHealth,
+} from "../databases/health.js";
+import { agentFetchRun, agentFinishRun, agentRunDump } from "../databases/runs.js";
+import { healthTaskParamSchema, probeParamSchema } from "../databases/schemas.js";
+import { agentFetchProbe, agentFinishProbe } from "../databases/service.js";
 import { type AgentEnv, authFailures, requireAgent } from "./agent-auth.js";
 import {
   agentConfig,
@@ -15,6 +26,9 @@ import {
   startRun,
 } from "./agent-service.js";
 import { instanceUrl } from "./instance-url.js";
+
+const runParamSchema = z.object({ runId: z.string().uuid() });
+
 import { ENDPOINT_PROBLEMS } from "./problems.js";
 import {
   type EnrollInput,
@@ -41,6 +55,12 @@ import {
  *   POST /runs/:runId/progress        progress of a running run
  *   POST /runs/:runId/finish          result, samples and log tail
  *   GET  /update                      a newer agent binary, or null
+ *   GET  /databases/probes/:probeId          a connection test of task `db_probe`, with its
+ *                                            credentials, once (docs/DATABASES.md 4.3)
+ *   POST /databases/probes/:probeId/result   the facts it found (the server judges them)
+ *   GET  /databases/health/:taskId           the health checks of task `db_health`, with the
+ *                                            credentials, once (docs/DATABASES.md 8)
+ *   POST /databases/health/:taskId/samples   what they found (the server judges them)
  */
 export const agentRoutes = new Hono<AgentEnv>();
 
@@ -126,4 +146,53 @@ agentRoutes.get("/update", async (c) => {
   const instance = await instanceUrl(c);
   c.header("cache-control", "no-store");
   return c.json(await agentUpdate(c.get("agent"), instance.url));
+});
+
+agentRoutes.get("/databases/probes/:probeId", async (c) => {
+  const { probeId } = parseOrProblem(probeParamSchema, c.req.param());
+  c.header("cache-control", "no-store");
+  return c.json(await agentFetchProbe(db, c.get("agent"), probeId));
+});
+
+agentRoutes.post("/databases/probes/:probeId/result", async (c) => {
+  const { probeId } = parseOrProblem(probeParamSchema, c.req.param());
+  const raw: unknown = await c.req.json().catch(() => null);
+  await agentFinishProbe(db, c.get("agent"), probeId, raw);
+  return c.body(null, 204);
+});
+
+// Databases D3 (docs/DATABASES.md 4.3): a backup or restore run, once with its credentials.
+agentRoutes.get("/databases/runs/:runId", async (c) => {
+  const { runId } = parseOrProblem(runParamSchema, c.req.param());
+  const instance = await instanceUrl(c);
+  c.header("cache-control", "no-store");
+  return c.json(await agentFetchRun(db, c.get("agent"), runId, instance.url));
+});
+
+// A restore run reads its one dump from the server, never the source's repository.
+agentRoutes.get("/databases/runs/:runId/dump", async (c) => {
+  const { runId } = parseOrProblem(runParamSchema, c.req.param());
+  const file = await agentRunDump(db, c.get("agent"), runId);
+  c.header("content-type", "application/octet-stream");
+  c.header("cache-control", "no-store");
+  return c.body(Readable.toWeb(file.stream) as ReadableStream);
+});
+
+agentRoutes.post("/databases/runs/:runId/finish", async (c) => {
+  const { runId } = parseOrProblem(runParamSchema, c.req.param());
+  const raw: unknown = await c.req.json().catch(() => null);
+  await agentFinishRun(db, c.get("agent"), runId, raw);
+  return c.body(null, 204);
+});
+
+agentRoutes.get("/databases/health/:taskId", async (c) => {
+  const { taskId } = parseOrProblem(healthTaskParamSchema, c.req.param());
+  c.header("cache-control", "no-store");
+  return c.json(await agentFetchHealth(db, c.get("agent"), taskId));
+});
+
+agentRoutes.post("/databases/health/:taskId/samples", async (c) => {
+  const { taskId } = parseOrProblem(healthTaskParamSchema, c.req.param());
+  const input = await parseJsonBody(c.req, agentHealthSamplesSchema);
+  return c.json(await agentReportHealth(db, c.get("agent"), taskId, input));
 });

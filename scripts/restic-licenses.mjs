@@ -23,6 +23,11 @@
  *       A license the classifier below does not recognise stops it: add the module to
  *       REVIEWED with the identifier you checked. Review the diff before committing it.
  *
+ *   node scripts/restic-licenses.mjs vendor --agent <restow-agent binary>...
+ *   node scripts/restic-licenses.mjs check --agent <restow-agent binary>...
+ *       The same for the Go modules the agent compiles in (0.6.0: the SQLite library,
+ *       docs/DATABASES.md 4.1), into licenses/agent-deps/; once per change of agent/go.mod.
+ *
  *   node scripts/restic-licenses.mjs check <restic binary>...
  *       CI. Every module in each binary's build information is vendored at the same version
  *       and hash, every vendored module listed for the binary's target is in it, and the
@@ -46,6 +51,33 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const VENDOR_DIR = "licenses/restic-deps";
 export const MANIFEST = `${VENDOR_DIR}/modules.json`;
+
+/**
+ * The binaries whose Go modules are vendored: restic, and (from 0.6.0) the agent itself, which
+ * compiles in the SQLite library modernc.org/sqlite and what it needs (docs/DATABASES.md 4.1).
+ * The agent's modules have no pinned version of their own: agent/go.mod and go.sum pin them,
+ * scripts/ci/check-go-deps.mjs allows exactly the vendored ones.
+ */
+export const SETS = {
+  restic: {
+    name: "restic",
+    dir: VENDOR_DIR,
+    manifest: MANIFEST,
+    main: "github.com/restic/restic/cmd/restic",
+    flag: "",
+    comment:
+      "The Go modules compiled into the restic release binaries (a module with `targets` is only in the binaries of those targets, every other module is in all of them), with the license texts and NOTICE files of each module at that exact version, fetched through the Go module proxy and checked against the hash in the binary. Written by `node scripts/restic-licenses.mjs vendor`, licenses reviewed by hand; scripts/third-party-notices.mjs prints them, scripts/ci/check-licenses.mjs checks them against license-policy.json.",
+  },
+  agent: {
+    name: "restow-agent",
+    dir: "licenses/agent-deps",
+    manifest: "licenses/agent-deps/modules.json",
+    main: "github.com/restow-backup/restow/agent/cmd/restow-agent",
+    flag: " --agent",
+    comment:
+      "The Go modules compiled into the restow-agent binaries (a module with `targets` is only in the binaries of those targets), with the license texts and NOTICE files of each module at that exact version, fetched through the Go module proxy and checked against the hash in the binary. Written by `node scripts/restic-licenses.mjs vendor --agent`, licenses reviewed by hand; scripts/third-party-notices.mjs prints them, scripts/ci/check-licenses.mjs checks them against license-policy.json and scripts/ci/check-go-deps.mjs allows exactly these modules in agent/.",
+  },
+};
 
 /** The markers around the module information in a Go binary (cmd/go, modload: infoStart, infoEnd). */
 const INFO_START = Buffer.from("3077af0c9274080241e1c107e6d618e6", "hex");
@@ -150,7 +182,18 @@ export function classifyLicense(text) {
  * Modules whose license the classifier cannot tell from the text (or tells wrongly),
  * checked by hand: "path@version" -> SPDX expression. Empty for restic 0.19.1.
  */
-const REVIEWED = {};
+const REVIEWED = {
+  // Checked by hand (November 2026) for the agent's SQLite library (docs/DATABASES.md 4.1):
+  // LICENSE, LICENSE-GO and LICENSE-MMAP-GO are BSD-3-Clause; LICENSE-LOGO only names where the
+  // logo image comes from, and the image is not compiled in.
+  "modernc.org/memory@v1.12.1": "BSD-3-Clause",
+  // BSD-3-Clause, and LICENSE-3RD-PARTY.md: musl libc, go-netdb and nixpkgs (MIT), Go (BSD-3-Clause).
+  "modernc.org/libc@v1.80.1": "BSD-3-Clause AND MIT",
+  // BSD-3-Clause, the SQLite C code it translates (public domain, LICENSE-SQLITE) and, in
+  // LICENSE-3RD-PARTY.md, the modules above; sqlite-vec (MIT, LICENSE-SQLITE_VEC) is only in
+  // modernc.org/sqlite/vec, which the agent does not import.
+  "modernc.org/sqlite@v1.63.0": "BSD-3-Clause AND blessing",
+};
 
 /** Pure: the license of a module from its texts (several licenses: all of them, joined with AND). */
 export function moduleLicense(label, texts, reviewed = REVIEWED) {
@@ -222,18 +265,18 @@ export function unionOfModules(infos) {
  * Pure: the problems between the vendored manifest and the build information of
  * restic binaries; empty when they agree.
  */
-export function compareWithBinaries(manifest, infos, pinnedVersion) {
+export function compareWithBinaries(manifest, infos, pinnedVersion, set = SETS.restic) {
   const problems = [];
   if (pinnedVersion && manifest.restic !== pinnedVersion) {
     problems.push(
-      `${MANIFEST} is for restic ${manifest.restic}, agent/tools.env pins ${pinnedVersion}: run node scripts/restic-licenses.mjs vendor with the new binaries`,
+      `${set.manifest} is for restic ${manifest.restic}, agent/tools.env pins ${pinnedVersion}: run node scripts/restic-licenses.mjs vendor with the new binaries`,
     );
   }
   const vendored = new Map(manifest.modules.map((module) => [module.path, module]));
   for (const { file, info } of infos) {
     const target = targetOf(info);
-    if (info.path !== "github.com/restic/restic/cmd/restic") {
-      problems.push(`${file} is not a restic binary (main package ${info.path || "unknown"})`);
+    if (info.path !== set.main) {
+      problems.push(`${file} is not a ${set.name} binary (main package ${info.path || "unknown"})`);
       continue;
     }
     const seen = new Set();
@@ -242,7 +285,7 @@ export function compareWithBinaries(manifest, infos, pinnedVersion) {
       const entry = vendored.get(dep.path);
       if (!entry) {
         problems.push(
-          `${file} (${target}) contains ${dep.path} ${dep.version}, which is not vendored`,
+          `${file} (${target}) contains ${dep.path} ${dep.version}, which is not vendored (node scripts/restic-licenses.mjs vendor${set.flag})`,
         );
       } else if (entry.version !== dep.version || (dep.sum && entry.sum !== dep.sum)) {
         problems.push(
@@ -332,9 +375,9 @@ function downloadModules(specs, cacheDir) {
   return found;
 }
 
-function vendor(binaries) {
+function vendor(binaries, set = SETS.restic) {
   if (binaries.length === 0) {
-    throw new Error("name the restic binaries of every target (agent/dist/*/restic*)");
+    throw new Error(`name the ${set.name} binaries of every target (agent/dist/*/${set.name}*)`);
   }
   const infos = binaries.map((file) => ({ file, info: readBuildInfo(readFileSync(file)) }));
   const union = unionOfModules(infos);
@@ -348,7 +391,7 @@ function vendor(binaries) {
     cacheDir,
   );
 
-  const outDir = join(ROOT, VENDOR_DIR);
+  const outDir = join(ROOT, set.dir);
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const modules = [];
@@ -391,20 +434,19 @@ function vendor(binaries) {
     });
   }
   const manifest = {
-    $comment:
-      "The Go modules compiled into the restic release binaries (a module with `targets` is only in the binaries of those targets, every other module is in all of them), with the license texts and NOTICE files of each module at that exact version, fetched through the Go module proxy and checked against the hash in the binary. Written by `node scripts/restic-licenses.mjs vendor`, licenses reviewed by hand; scripts/third-party-notices.mjs prints them, scripts/ci/check-licenses.mjs checks them against license-policy.json.",
-    restic: pinnedResticVersion(),
+    $comment: set.comment,
+    ...(set === SETS.restic ? { restic: pinnedResticVersion() } : {}),
     modules,
   };
-  writeFileSync(join(ROOT, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(join(ROOT, set.manifest), `${JSON.stringify(manifest, null, 2)}\n`);
   try {
     // The repository's formatter has the last word on the layout (short arrays on one line).
-    execFileSync("pnpm", ["exec", "biome", "format", "--write", MANIFEST], {
+    execFileSync("pnpm", ["exec", "biome", "format", "--write", set.manifest], {
       cwd: ROOT,
       stdio: "ignore",
     });
   } catch {
-    console.warn(`restic-licenses: could not format ${MANIFEST} with biome; run pnpm format`);
+    console.warn(`restic-licenses: could not format ${set.manifest} with biome; run pnpm format`);
   }
   rmSync(cacheDir, { recursive: true, force: true });
   const counts = {};
@@ -422,20 +464,25 @@ function vendor(binaries) {
   );
 }
 
-function check(binaries) {
-  if (!existsSync(join(ROOT, MANIFEST))) {
-    throw new Error(`${MANIFEST} is missing`);
+function check(binaries, set = SETS.restic) {
+  if (!existsSync(join(ROOT, set.manifest))) {
+    throw new Error(`${set.manifest} is missing`);
   }
   if (binaries.length === 0) {
-    throw new Error("name at least one restic binary to compare with");
+    throw new Error(`name at least one ${set.name} binary to compare with`);
   }
-  const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(ROOT, set.manifest), "utf8"));
   const infos = binaries.map((file) => ({ file, info: readBuildInfo(readFileSync(file)) }));
-  const problems = compareWithBinaries(manifest, infos, pinnedResticVersion());
+  const problems = compareWithBinaries(
+    manifest,
+    infos,
+    set === SETS.restic ? pinnedResticVersion() : undefined,
+    set,
+  );
   for (const module of manifest.modules) {
     for (const file of [...module.licenseFiles, ...module.noticeFiles]) {
-      if (!existsSync(join(ROOT, VENDOR_DIR, file))) {
-        problems.push(`${VENDOR_DIR}/${file} is missing`);
+      if (!existsSync(join(ROOT, set.dir, file))) {
+        problems.push(`${set.dir}/${file} is missing`);
       }
     }
   }
@@ -447,18 +494,22 @@ function check(binaries) {
     return;
   }
   console.log(
-    `restic-licenses: the ${manifest.modules.length} vendored modules match ${binaries.length} restic ${manifest.restic} binar${binaries.length === 1 ? "y" : "ies"}`,
+    `restic-licenses: the ${manifest.modules.length} vendored modules match ${binaries.length} ${set.name}${manifest.restic ? ` ${manifest.restic}` : ""} binar${binaries.length === 1 ? "y" : "ies"}`,
   );
 }
 
 function main() {
-  const [command, ...files] = process.argv.slice(2);
+  const [command, ...rest] = process.argv.slice(2);
+  const set = rest[0] === "--agent" ? SETS.agent : SETS.restic;
+  const files = rest[0] === "--agent" ? rest.slice(1) : rest;
   if (command === "vendor") {
-    vendor(files);
+    vendor(files, set);
   } else if (command === "check") {
-    check(files);
+    check(files, set);
   } else {
-    console.error("usage: node scripts/restic-licenses.mjs vendor|check <restic binary>...");
+    console.error(
+      "usage: node scripts/restic-licenses.mjs vendor|check [--agent] <restic or restow-agent binary>...",
+    );
     process.exitCode = 2;
   }
 }

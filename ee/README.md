@@ -50,10 +50,10 @@ compiled into the app that loads them); it has no entry of its own.
 
 | Part | Where |
 | --- | --- |
-| Editions, `RESTOW_EDITION` (demo only, see below) | `licensing/src/editions.ts` |
+| Editions, the edition without a key (Community) | `licensing/src/editions.ts` |
 | Capability table (`CAPABILITIES`, `CAPABILITY_MIN_EDITION`, `hasCapability`) | `licensing/src/capabilities.ts` |
 | Key format `restow-license-v1`, offline verification, key id | `licensing/src/token.ts` |
-| Embedded verification key, `RESTOW_LICENSE_PUBLIC_KEY` override, fingerprint | `licensing/src/public-key.ts` |
+| Embedded verification key, `RESTOW_LICENSE_PUBLIC_KEY` (builds without an embedded key only), fingerprint | `licensing/src/public-key.ts` |
 | The installed license (active row of the `license` table; earlier keys stay as inactive rows, the history), `RESTOW_RUN_AS_COMMUNITY` | `licensing/src/store.ts` |
 | Signing keys by `kid` (rotation of the vendor key) | `licensing/src/keyring.ts` |
 | Update entitlement: which releases a key covers (series, `updates_until`, the release date) | `licensing/src/entitlement.ts`, docs/LICENSING.md |
@@ -72,10 +72,10 @@ Tests sign with a throwaway key from `licensing/testing/test-signer.mjs`
 smoke uses it too). `api/src/license/testing.ts` writes an active `license`
 row directly for the Postgres suites.
 
-`RESTOW_EDITION` is honoured only together with `RESTOW_DEMO=true`: the
-read-only public demo shows the Service Provider functions without a key
-(deploy/demo/README.md, "Edition"). Anywhere else it has no effect and an
-installation without a key runs as Community.
+Without a key every installation runs as Community; no variable and no mode
+unlocks an edition. The public demo runs on a Service Provider key of its own
+(deploy/demo/README.md, "Edition"). `RESTOW_EDITION`, which it set before
+0.6.0, has no effect.
 
 ## What lives where
 
@@ -95,6 +95,8 @@ installation without a key runs as Community.
 | Customer monthly report (0.5.0): HTML mail and PDF to a tenant's contacts | `reports.customer` (Service Provider) | `api/src/reports/customer.ts` | `reportCustomer` feature hook, feature gate `reports.customer` |
 | Further tenants beyond the installation's first | `provider.tenantManagement` (Service Provider) | `api/src/license/gate.ts`, nav lock of the core's tenants entry in `web/src/license` | feature gate `tenants.additional`, nav locks |
 | Cross-tenant provider API (`/provider/*`) and provider API keys (Installation → Provider API) | `provider.crossTenantApi` (Service Provider) | `api/src/provider-api`, `web/src/provider-api` | integration routes, feature gate `apiKeys.provider`, `installationSections` |
+| Monthly billing close (0.6.0): a daily sample per tenant and billed quantity with the prices in force that day, the month closed automatically on the 1st at 00:00 in the installation's time zone at the month's peak and the month-end prices, immutable, with correction entries (`/provider/billing/periods`); Installation › Billing with the months, corrections and a CSV export | `provider.crossTenantApi` (Service Provider) | `api/src/billing-close`, `api/src/provider-api`, `web/src/billing` | background service, integration routes, session routes (guarded), feature gate `apiKeys.provider`, `installationSections` |
+| The provider's own webhooks (0.6.0): events of the installation (`billing.period_closed`), signed, delivered by the core's webhook worker (`/provider/webhooks`, Installation › Provider API) | `provider.crossTenantApi` (Service Provider) | `api/src/provider-webhooks`, `web/src/provider-api` | integration routes, session routes (guarded), feature gate `apiKeys.provider` |
 | Provider view of the dashboard (tenant matrix, alerts) and statistics across tenants | `provider.tenantReporting` (Service Provider) | `api/src/provider-dashboard`, `web/src/provider-dashboard` | `providerDashboard` feature hook, `dashboard.provider` slot, feature gates `dashboard.allTenants` and `stats.allTenants` |
 
 ### Extension points of the core

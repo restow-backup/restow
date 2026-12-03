@@ -199,7 +199,7 @@
     "lastFull": "Letzte Vollprüfung",
     "noFull": "Noch keine Vollprüfung",
     "coverage": "Umfang",
-    "packs": "{checked} von {total} Packs geprüft, {bytes} gelesen",
+    "packs": "{checked} von {total} Packs geprüft, {bytes} gelesen: die gespeicherten Daten aller Konten und aller Sicherungsstände dieses Mandanten, dedupliziert und komprimiert, nicht die Größe eines Postfachs.",
     "never": "Es lief noch keine Speicherprüfung.",
     "corruptTitle": "{count, plural, one {# Pack ist beschädigt} other {# Packs sind beschädigt}}",
     "corrupt": "In keinem Repository gibt es eine intakte Kopie, daher ließ sich der Schaden nicht reparieren. Jedes Objekt, dessen Daten in diesen Packs liegen, gilt als nicht wiederherstellbar.",
@@ -318,7 +318,7 @@
       "title": "Geprüfte Sicherung",
       "sequence": "Sicherungsstand #{sequence}",
       "completed": "Abgeschlossen am {when}",
-      "items": "{count, plural, one {# Element} other {# Elemente}}",
+      "items": "{count, plural, one {# Eintrag in diesem Sicherungsstand (E-Mails, Termine, Kontakte, Dateien und Ordner zusammen)} other {# Einträge in diesem Sicherungsstand (E-Mails, Termine, Kontakte, Dateien und Ordner zusammen)}}",
       "none": "Es war keine abgeschlossene Sicherung vorhanden.",
       "completedUnknown": "Abschlusszeit unbekannt"
     },

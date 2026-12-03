@@ -156,6 +156,30 @@ function LicenseDetails({ state, closed }: { state: LicenseState; closed: boolea
             <dd>{formatDateTime(key.issuedAt, language) ?? unknown}</dd>
             <dt className="text-muted-foreground">{t("key.installedAt")}</dt>
             <dd>{formatDateTime(key.installedAt, language) ?? unknown}</dd>
+            {key.limits && (key.limits.mailboxes !== null || key.limits.tenants !== null) ? (
+              <>
+                <dt className="text-muted-foreground">{t("limits.label")}</dt>
+                <dd className="space-y-0.5" data-slot="key-limits">
+                  {key.limits.mailboxes !== null ? (
+                    <p>
+                      {t("limits.mailboxes", {
+                        used: state.usage?.mailboxes ?? "?",
+                        limit: key.limits.mailboxes,
+                      })}
+                    </p>
+                  ) : null}
+                  {key.limits.tenants !== null ? (
+                    <p>
+                      {t("limits.tenants", {
+                        used: state.usage?.tenants ?? "?",
+                        limit: key.limits.tenants,
+                      })}
+                    </p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">{t("limits.hint")}</p>
+                </dd>
+              </>
+            ) : null}
             {updates ? (
               <>
                 <dt className="text-muted-foreground">{t("updates.label")}</dt>
@@ -165,7 +189,7 @@ function LicenseDetails({ state, closed }: { state: LicenseState; closed: boolea
             <dt className="text-muted-foreground">{t("about.terms")}</dt>
             <dd>
               <a
-                href={licenseTermsUrl(language)}
+                href={licenseTermsUrl(language, key)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2 hover:no-underline"

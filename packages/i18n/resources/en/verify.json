@@ -199,7 +199,7 @@
     "lastFull": "Last full check",
     "noFull": "No full check yet",
     "coverage": "Coverage",
-    "packs": "{checked} of {total} packs checked, {bytes} read",
+    "packs": "{checked} of {total} packs checked, {bytes} read: the stored data of every account and every restore point of this tenant, deduplicated and compressed, not the size of one mailbox.",
     "never": "No storage check has run yet.",
     "corruptTitle": "{count, plural, one {# pack is damaged} other {# packs are damaged}}",
     "corrupt": "No intact copy exists in any repository, so the damage could not be repaired. Every object whose data sits in these packs is rated not restorable.",
@@ -318,7 +318,7 @@
       "title": "Checked backup",
       "sequence": "Restore point #{sequence}",
       "completed": "Completed {when}",
-      "items": "{count, plural, one {# item} other {# items}}",
+      "items": "{count, plural, one {# entry in this restore point (mails, appointments, contacts, files and folders together)} other {# entries in this restore point (mails, appointments, contacts, files and folders together)}}",
       "none": "No completed backup was available.",
       "completedUnknown": "Completion time unknown"
     },

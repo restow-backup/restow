@@ -150,7 +150,11 @@ function IsoLocalState({ iso }: { iso: RecoveryIso }) {
   );
 }
 
-function IsoStep({ iso }: { iso: RecoveryIso }) {
+/**
+ * The recovery ISO with its download, checksums, verify commands and the release key's
+ * fingerprint: a step of the wizard and the section Installation › Recovery ISO.
+ */
+export function RecoveryIsoDetails({ iso }: { iso: RecoveryIso }) {
   const { t } = useTranslation("endpoints");
   const format = useEndpointFormat();
   const { tenantId } = useTenantScope();
@@ -572,7 +576,7 @@ export function BaremetalWizardView({
         ) : null}
       </StepCard>
       <StepCard step="iso" index={2}>
-        <IsoStep iso={iso} />
+        <RecoveryIsoDetails iso={iso} />
       </StepCard>
       <StepCard step="code" index={3}>
         <p className="text-sm text-muted-foreground">{t("recovery.wizard.codeIntro")}</p>

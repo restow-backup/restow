@@ -295,6 +295,8 @@ describe("snapshots", () => {
       byteSize: 2048,
       startedAt: AT,
       completedAt: AT,
+      sourceSignal: null,
+      contentSummary: null,
       createdAt: AT,
       updatedAt: AT,
       ...overrides,

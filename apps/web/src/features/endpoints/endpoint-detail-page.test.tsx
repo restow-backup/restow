@@ -12,9 +12,19 @@ import "./i18n.js";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn(), error: vi.fn() }));
 vi.mock("@/components/ui/sonner", () => ({ toast, Toaster: () => null }));
+const sessionModules = vi.hoisted(() => ({ value: undefined as string[] | undefined }));
 vi.mock("@/lib/session", () => ({
-  useSession: () => ({ status: "authenticated", activeTenant: { id: "t-1", name: "Contoso" } }),
+  useSession: () => ({
+    status: "authenticated",
+    activeTenant: { id: "t-1", name: "Contoso" },
+    modules: sessionModules.value,
+  }),
 }));
+const fetchConnections = vi.hoisted(() => vi.fn());
+vi.mock("@/features/databases/api.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/databases/api.js")>();
+  return { ...actual, fetchConnections: (...args: unknown[]) => fetchConnections(...args) };
+});
 vi.mock("radix-ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("radix-ui")>();
   const InPlacePortal = ({ children }: { children?: unknown }) => children;
@@ -287,6 +297,9 @@ describe("EndpointDetailPage", () => {
       fn.mockReset();
     }
     fetchEndpointAgentPolicy.mockResolvedValue(MACHINE_POLICY);
+    sessionModules.value = undefined;
+    fetchConnections.mockReset();
+    fetchConnections.mockResolvedValue({ connections: [] });
     for (const fn of Object.values(toast)) fn.mockReset();
     fetchEndpoint.mockResolvedValue(detail());
     fetchRun.mockResolvedValue(failedRun);
@@ -294,7 +307,7 @@ describe("EndpointDetailPage", () => {
   });
   afterEach(() => page?.unmount());
 
-  async function open(tab: "overview" | "snapshots" | "settings" = "overview") {
+  async function open(tab: "overview" | "snapshots" | "settings" | "sql" = "overview") {
     page = mount();
     await page.render(<EndpointDetailPage endpointId={ID} tab={tab} onTabChange={onTabChange} />);
     await page.settle();
@@ -869,6 +882,40 @@ describe("EndpointDetailPage", () => {
     expect(page.text()).toContain("Folders to back up");
     expect(page.text()).toContain("Restore without Restow");
     expect(page.text()).toContain("Stop backing up this machine");
+  });
+
+  it("lists the database connections this machine's agent runs on the tab Databases", async () => {
+    sessionModules.value = ["endpoints", "databases"];
+    const connection = (id: string, name: string, endpointId: string | null) => ({
+      id,
+      name,
+      engine: "sqlite",
+      state: "ok",
+      databaseCount: 3,
+      enabled: true,
+      schedule: { kind: "interval", intervalMinutes: 60 },
+      executor: { kind: "agent", endpointId, hostname: null, online: true, lastSeenAt: null },
+    });
+    fetchConnections.mockResolvedValue({
+      connections: [
+        connection("c-1", "App files", ID),
+        connection("c-2", "Other machine", "99999999-9999-4999-8999-999999999999"),
+      ],
+    });
+    await open("sql");
+    expect(page.text()).toContain("Databases on this machine");
+    expect(page.text()).toContain("App files");
+    expect(page.text()).toContain("3 databases");
+    expect(page.text()).not.toContain("Other machine");
+  });
+
+  it("offers no tab Databases while the module is off and the machine reports no SQL Server", async () => {
+    sessionModules.value = ["endpoints"];
+    await open("sql");
+    expect(page.text()).not.toContain("Databases on this machine");
+    const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+    expect(tabs).toContain("Overview");
+    expect(tabs).not.toContain("Databases");
   });
 
   it("says when the machine does not exist, without a retry", async () => {

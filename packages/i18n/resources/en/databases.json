@@ -1,0 +1,478 @@
+{
+  "nav": {
+    "label": "Databases"
+  },
+  "list": {
+    "title": "Databases",
+    "description": "Databases {appName} protects by address and user, without backing up the whole server.",
+    "refresh": "Refresh",
+    "add": "Add database",
+    "loadError": "The databases could not be loaded",
+    "noTenant": {
+      "title": "No tenant selected",
+      "description": "Choose a tenant at the top to see its databases."
+    },
+    "empty": {
+      "title": "No database yet",
+      "description": "Enter an address and a user. {appName} recognises the engine, shows what the user allows, and only then saves."
+    },
+    "noneMatch": "No database matches these filters.",
+    "unknown": "unknown",
+    "never": "never",
+    "filters": {
+      "engine": "Engine",
+      "connection": "Connection",
+      "rating": "Rating",
+      "allEngines": "All engines",
+      "allConnections": "All connections",
+      "allRatings": "All ratings"
+    },
+    "columns": {
+      "database": "Database",
+      "engine": "Engine",
+      "connection": "Connection",
+      "mode": "Mode",
+      "size": "Size",
+      "lastBackup": "Last backup",
+      "lastCheck": "Last check",
+      "reachability": "Reachability",
+      "rating": "Rating"
+    },
+    "connections": {
+      "title": "Connections",
+      "description": "Each connection is one instance or one SQLite file with its sign-in, executor and schedule.",
+      "name": "Connection",
+      "executor": "Executor",
+      "state": "State"
+    }
+  },
+  "suggestions": {
+    "title": "Found, not protected",
+    "description": "The agents of your machines found these databases. A connection exists only once you test and save it.",
+    "found": "{engine} {name} on {hostname}",
+    "protect": "Protect",
+    "noPort": "Runs in a container without a published port; enter the address yourself."
+  },
+  "add": {
+    "title": "Add database",
+    "description": "An address, a user and a password are enough. Test the connection; it is saved only after that.",
+    "address": "Address",
+    "addressHint": "A URL (postgresql://, mysql://, mariadb://, sqlserver://), host:port, only the host, or the path of an SQLite file. A user and password in the URL move into their fields.",
+    "patterns": "File patterns (for a folder only)",
+    "patternsHint": "When the address is a folder, the agent backs up the SQLite files in it whose names match a pattern, not recursive, at most 50. Empty: *.db, *.sqlite, *.sqlite3. A file is recognised by its header, not by its extension.",
+    "executor": "Executor",
+    "executorHint": "Who opens the connection: the {appName} server itself (PostgreSQL, MySQL, MariaDB) or an agent in the database's network. SQLite and SQL Server need an agent on their own machine.",
+    "executorServer": "{appName} server",
+    "executorAgent": "Agent on {hostname}",
+    "executorAgentOffline": "Agent on {hostname} (not reachable right now)",
+    "socket": "Sign in over the local socket, without a password",
+    "socketHint": "Only with an agent on the database machine: PostgreSQL as postgres (peer), MariaDB and MySQL as root.",
+    "user": "User",
+    "userHint": "A backup user of its own is recommended; an admin user works too.",
+    "password": "Password",
+    "unencrypted": "Connect unencrypted when the server offers no TLS",
+    "unencryptedHint": "The notice stays with the connection. The {appName} server never connects to a public address without TLS.",
+    "test": "Test connection",
+    "waiting": "The agent is testing the connection",
+    "waitingHint": "It picks the test up at its next contact, within about five minutes. You can keep this window open.",
+    "expired": "The agent did not report for 15 minutes. Check that it runs, or choose another executor.",
+    "name": "Name",
+    "nameHint": "Without one, the connection is named after its address.",
+    "mode": "Mode",
+    "modeHint": "Point-in-time and the warm copy follow in later releases.",
+    "interval": "Backup",
+    "selection": "Protected databases",
+    "selectionHint": "Databases added later are included automatically.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Connection {name} saved."
+  },
+  "probe": {
+    "engine": "Engine",
+    "engineUnknown": "not recognised",
+    "port": "(port {port})",
+    "tls": "Encryption",
+    "tlsUsed": "TLS, certificate with this fingerprint (SHA-256):",
+    "tlsNotOffered": "The server offers no TLS.",
+    "tlsNotUsed": "Without TLS",
+    "certificate": "Issued to {subject}, by {issuer}",
+    "copyFingerprint": "Copy fingerprint",
+    "databases": "{count, plural, one {# database found} other {# databases found}}",
+    "identityUnknown": "This user cannot read the identity of the instance; a change of instance would then go unnoticed.",
+    "schemasByName": "Schemas are recognised by their name: a schema dropped and created again under the same name counts as the same one."
+  },
+  "rights": {
+    "title": "What this user allows",
+    "capability": "Capability",
+    "status": "State",
+    "missing": "Missing",
+    "capabilities": {
+      "backup": "Backup",
+      "verifyOnInstance": "Check and restore on the same instance",
+      "pitr": "Point-in-time"
+    },
+    "state": {
+      "granted": "Allowed",
+      "missing": "Missing",
+      "partial": "Partly",
+      "unknown": "Cannot be checked",
+      "notApplicable": "Does not apply"
+    },
+    "notes": {
+      "pg_before_14": "Before PostgreSQL 14 the right to read every object cannot be checked in advance.",
+      "pg_hba_unchecked": "{appName} cannot see the replication entry in pg_hba.conf with this user.",
+      "binlog_off": "The binlog is off.",
+      "some_databases": "Only for some databases.",
+      "sqlserver_later": "SQL Server is still backed up by the native backup on the machine's page.",
+      "not_signed_in": "Not signed in.",
+      "grants_truncated": "The server's list of grants was too long to read in full, so missing rights cannot be determined reliably."
+    },
+    "admin": {
+      "title": "Admin user",
+      "description": "This user may do everything ({rights}). {appName} only needs the rights of the backup user below."
+    },
+    "grant": {
+      "missing": "These statements create a backup user restow_backup with exactly the missing rights:",
+      "recommended": "Recommended: a backup user restow_backup with exactly these rights:",
+      "copy": "Copy SQL",
+      "savesAnyway": "You can save the connection anyway; it can then do what the user allows."
+    }
+  },
+  "modes": {
+    "backup": "Backup",
+    "pitr": "Point-in-time",
+    "warm_copy": "Warm copy"
+  },
+  "intervals": {
+    "minutes": "{count, plural, =15 {every 15 minutes} =30 {every 30 minutes} =60 {hourly} =120 {every 2 hours} =240 {every 4 hours} =360 {every 6 hours} =720 {every 12 hours} =1440 {daily} other {every # minutes}}"
+  },
+  "rating": {
+    "red": "Red",
+    "overdue": "Overdue",
+    "unverified": "Backed up, unchecked",
+    "notProtected": "Not backed up yet",
+    "green": "Checked"
+  },
+  "reachability": {
+    "reachable": "Reachable",
+    "unreachable": "Not reachable",
+    "unknown": "Unknown",
+    "slow": "Slow"
+  },
+  "executor": {
+    "server": "{appName} server",
+    "agentOnline": "Agent on {hostname}",
+    "agentOffline": "Agent on {hostname}, no contact for more than 15 minutes",
+    "missing": "No executor (the machine was removed)"
+  },
+  "connection": {
+    "loadError": "The connection could not be loaded",
+    "test": "Test connection",
+    "testResult": "Result of the test",
+    "facts": "Connection",
+    "engine": "Engine",
+    "address": "Address",
+    "executor": "Executor",
+    "signIn": "Sign-in",
+    "socket": "Over the local socket, without a password",
+    "integrated": "Signed in as NT SERVICE\\RestowAgent (no stored password)",
+    "credentialSet": "User and password are stored encrypted",
+    "credentialMissing": "No credentials stored",
+    "tls": "TLS certificate",
+    "tlsConfirmed": "Confirmed by {by} on {at}",
+    "unencrypted": "Unencrypted (explicitly allowed)",
+    "approval": "Private network",
+    "approvedBy": "Approved by {by} on {at}",
+    "mode": "Mode",
+    "schedule": "Schedule",
+    "lastCheck": "Last test",
+    "identity": "Instance",
+    "databases": "Databases",
+    "databasesDescription": "A database dropped and created again under the same name is another database with a history of its own.",
+    "dropped": "Gone since {at}",
+    "excluded": "Left out of the selection",
+    "delete": "Delete connection",
+    "deleteTitle": "Delete connection {name}?",
+    "deleteDescription": "The connection, its databases and the stored credentials are deleted. Type the name to confirm.",
+    "deleted": "Connection {name} deleted.",
+    "state": {
+      "ok": "Sign-in works",
+      "attention": "Needs attention",
+      "red": "Red",
+      "unchecked": "Not tested yet"
+    }
+  },
+  "confirm": {
+    "tlsTitle": "Another TLS certificate",
+    "tlsDescription": "The server shows another certificate than the confirmed one. Until you confirm it, {appName} does not connect again. Check the fingerprint:",
+    "tlsQuestion": "Confirm only if you know the certificate was renewed. The confirmation is recorded in the audit log.",
+    "tlsAction": "Confirm new certificate",
+    "instanceTitle": "Another instance under the address",
+    "instanceDescription": "Another instance answers under the address, for example after a move or a failover. {appName} does not keep backing up silently.",
+    "instanceQuestion": "Confirm that the new instance has the same job. Its databases get a history of their own; the old instance's stays separate. The confirmation is recorded in the audit log.",
+    "instanceAction": "Confirm new instance",
+    "fromHealth": "The health check sees it and did not sign in for it. Test the connection (\"Test connection\") to confirm it afterwards."
+  },
+  "settings": {
+    "title": "Settings",
+    "newUser": "New user",
+    "newPassword": "New password",
+    "credentialsHint": "Leave empty to keep the stored credentials. Stored credentials are never shown.",
+    "enabled": "Connection active",
+    "save": "Save",
+    "saved": "Settings saved."
+  },
+  "database": {
+    "loadError": "The database could not be loaded",
+    "facts": "Database",
+    "identity": "Identity",
+    "identityKnown": "By the database's name and id",
+    "identityByName": "By its name",
+    "firstSeen": "First found",
+    "selection": "Selection",
+    "dropped": "Gone",
+    "noBackups": {
+      "title": "No backup yet",
+      "description": "Backups and check reports appear here once the database is backed up."
+    }
+  },
+  "codes": {
+    "db_unreachable": "Not reachable",
+    "db_login_failed": "Sign-in refused",
+    "db_permission_missing": "Rights missing",
+    "db_engine_changed": "Another engine answers under the address",
+    "db_instance_changed": "Another instance answers under the address",
+    "db_target_is_restow": "This is the database of this {appName} installation",
+    "db_private_network": "Address in a private network",
+    "db_forbidden_address": "Address refused (link-local or reserved)",
+    "db_tls_changed": "Another TLS certificate",
+    "db_tls_missing": "No TLS",
+    "db_not_a_database": "No known database answers under the address",
+    "db_engine_unsupported": "This engine needs an agent on its own machine",
+    "db_auth_unsupported": "The sign-in over the socket is not possible here",
+    "db_dump_failed": "Dump failed",
+    "db_snapshot_failed": "Snapshot failed",
+    "db_tool_missing": "Program missing",
+    "db_tool_too_old": "Program too old",
+    "db_no_space": "No space",
+    "db_restore_name_taken": "Name already taken",
+    "db_restore_failed": "Restore failed",
+    "db_backup_mismatch": "Checksum differs",
+    "db_sqlite_busy": "The file stayed locked",
+    "db_restore_unchecked": "A statement of the backup could not be checked",
+    "db_verify_no_space": "No space for the check",
+    "db_verify_timeout": "Check stopped (time limit)",
+    "db_runner_offline": "Executor not reachable",
+    "db_platform_unsupported": "Not on this executor's platform yet",
+    "db_pitr_slot_unbounded": "Replication slot without a limit",
+    "db_pitr_gap": "Gap in the log",
+    "db_warm_copy_name_taken": "Name already taken on the target",
+    "db_probe_failed": "Test failed",
+    "db_nontransactional_tables": "Tables without transactions",
+    "db_version_untested": "Version not tested",
+    "db_too_large_to_verify": "Too large to check",
+    "db_run_overlap": "Run skipped, the previous one was still running",
+    "db_run_slow": "Run takes long",
+    "db_unencrypted": "Unencrypted",
+    "db_sqlite_too_many_files": "More than 50 matching files in the folder",
+    "db_too_large_for_sqlite_copy": "Too large to copy (over 20 GiB)"
+  },
+  "problems": {
+    "generic": "That did not work. Try again.",
+    "invalid": "The details are not complete.",
+    "address": "The address is not valid.",
+    "executor": "This executor cannot open the connection.",
+    "db_private_network": "The address is in a private network or is a container name. Only a provider admin can approve it for the {appName} server; an agent in that network can reach it.",
+    "db_forbidden_address": "The address is link-local or reserved (such as a cloud's metadata service). The {appName} server never connects there.",
+    "probe-required": "Test the connection before you save it.",
+    "tls-missing": "The server offers no TLS. Tick the box for unencrypted connections to save it anyway.",
+    "target-is-restow": "This is the database of this {appName} installation. It is protected by the installation's backup, not in this module.",
+    "name-taken": "Another connection already has this name.",
+    "probe-limit": "Too many tests in a short time. Try again in a few minutes.",
+    "probe-used": "This test was already fetched.",
+    "probe-busy": "Other tests are running. Try again in a moment.",
+    "credentials-required": "Enter the password again: stored credentials only go to the executor they were stored for.",
+    "own-database-unknown": "The {appName} server cannot tell right now where its own database is, so it tests no connections. Try again in a moment.",
+    "confirm": "There is nothing to confirm. Test the connection again.",
+    "server-connection-limit": "This tenant already runs as many connections on the {appName} server as allowed. Run this connection on an agent.",
+    "run-active": "This connection is running a backup or a restore right now. Try again when it has ended.",
+    "restore-name": "The new database's name is too long (at most 63 bytes).",
+    "backup-gone": "This backup is no longer available.",
+    "restore-target": "Choose a connection of the same engine.",
+    "platform-unsupported": "Backups and restores by an agent on Windows come with a later version. Choose an agent on Linux or macOS, or the {appName} server, as the executor."
+  },
+  "health": {
+    "title": "Health checks",
+    "description": "{appName} checks the connection {count, plural, one {every minute} other {every # minutes}} with the backup user, read-only, as its executor sees it.",
+    "notMonitoring": "No replacement for monitoring: it measures only what the backup needs.",
+    "range": {
+      "label": "Period",
+      "day": "24 hours",
+      "week": "7 days",
+      "month": "30 days"
+    },
+    "availability": {
+      "day": "Availability 24 hours",
+      "week": "Availability 7 days",
+      "month": "Availability 30 days",
+      "none": "No check"
+    },
+    "now": {
+      "label": "Now",
+      "never": "No check yet. The first follows within the connection's interval, for an agent with its next heartbeat.",
+      "ok": "Last checked {at}, response time {latency}",
+      "failing": "{count, plural, one {One check} other {# checks in a row}} failed since {since}",
+      "alerted": "The alert \"Database not reachable\" was sent; \"reachable again\" follows with the first success.",
+      "paused": "The connection is switched off; no health checks run."
+    },
+    "latency": {
+      "title": "Response time",
+      "description": "Connection, TLS, sign-in and SELECT 1, mean and maximum per interval",
+      "mean": "Mean",
+      "max": "Maximum",
+      "summary": "Response time in the period: last {last}, at most {max}."
+    },
+    "connections": {
+      "title": "Connections in use",
+      "description": "Maximum per interval against the instance's max_connections",
+      "used": "In use",
+      "max": "Limit (max_connections)",
+      "summary": "Connections in the period: last {used} of {max}."
+    },
+    "empty": {
+      "title": "No checks in this period",
+      "description": "Once the executor checks the connection, response time and connections appear here."
+    },
+    "loadError": "The health check history could not be loaded",
+    "events": {
+      "title": "Events",
+      "none": "No events in this period.",
+      "unreachable": "Not reachable from {from} to {to}",
+      "unreachableOpen": "Not reachable since {from}",
+      "restart": "Instance restarted at {startedAt}",
+      "version": "Version {from} → {to}",
+      "tls": "Another TLS certificate seen"
+    },
+    "lastError": "Last failed check {at}",
+    "interval": "Health check",
+    "intervalChoice": "{count, plural, one {every minute} other {every # minutes}}",
+    "band": {
+      "label": "Reachability of the last 24 hours",
+      "summary": "Last 24 hours: {ok} hours reachable, {problem} with outages, {none} without a check.",
+      "hour": "{time}: {state}",
+      "state": {
+        "ok": "reachable",
+        "slow": "slow",
+        "down": "not reachable",
+        "mixed": "partly not reachable",
+        "none": "no check"
+      }
+    }
+  },
+  "size": {
+    "title": "Size per day",
+    "description": "Read at most once an hour; the last value of each day.",
+    "series": "Size",
+    "growth": "Growth since the day before",
+    "summary": "Size last {last}, {change} in the period.",
+    "empty": {
+      "title": "No size yet",
+      "description": "The health checks read the size at most once an hour."
+    },
+    "loadError": "The size history could not be loaded"
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "Every backup is a snapshot of its own in the connection's repository. Unverified until the check in the verification service arrives.",
+    "now": "Back up now",
+    "queued": "The backup is planned. It appears here once it is done.",
+    "none": "No backup yet. The first one comes with the connection's schedule or with “Back up now”.",
+    "snapshot": "Snapshot {id}",
+    "unverified": "Unverified",
+    "download": "Download",
+    "guide": "Restore guide",
+    "downloadFailed": "The download failed. Try again.",
+    "restore": "Restore",
+    "restoreTitle": "Restore “{name}”",
+    "restoreDescription": "{appName} always creates a new database and restores the backup into it. An existing database is never overwritten.",
+    "restoreFrom": "Backup of {at}",
+    "restoreTarget": "Connection",
+    "restoreName": "Name of the new database",
+    "restoreNamePlaceholder": "{name}_restored_<time>",
+    "restoreFile": "Name or path of the new file",
+    "restoreFilePlaceholder": "{name} with .restored-<time> before the extension",
+    "restoreFileHint": "A file name puts the new file beside the old one (for a folder: into the connection's folder), an absolute path into an existing folder of the agent's machine. An existing file is never overwritten; the new one gets the old one's owner and permissions.",
+    "restoreNameHint": "Leave empty for the suggestion. PostgreSQL: at most 63 bytes; MySQL and MariaDB: at most 64 characters; the name must not be taken.",
+    "restoreNameInvalid": "The name is too long, contains control characters or starts or ends with a blank.",
+    "restoreStart": "Restore",
+    "restoreQueued": "The restore into “{name}” is planned.",
+    "restoreOwners": "Owners and privileges are not carried over. The restore guide describes how to set them up.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "restoreOtherConnection": "The executor of the target connection receives the content of this one backup through {appName}, not the source connection's repository.",
+    "globalsTitle": "Roles and global objects",
+    "globalsDescription": "The instance's roles, with their password hashes where the user could read them. Administrators only; every download is logged.",
+    "globalsDownload": "Download {file}",
+    "platformUnsupported": "Backups and restores by an agent on Windows come with a later version. Choose an agent on Linux or macOS, or the {appName} server, as the executor.",
+    "nativeTitle": "SQL Server's native backup",
+    "nativeDescription": "The machine's agent backs this database up with the machine's backup job, as a copy-only full in the machine's repository. Restore, check and the restore script are on the machine's page.",
+    "nativeOpen": "Open the machine"
+  },
+  "native": {
+    "title": "SQL Server's native backup",
+    "description": "The agent of the instance's machine backs it up as a copy-only full into the machine's repository: with the machine's backup job, signed in as NT SERVICE\\RestowAgent, or on its own schedule, then also with an SQL login. These settings took the place of the SQL Server section of the job.",
+    "databases": "Databases",
+    "allBut": "All but the ticked ones",
+    "only": "Only the ticked ones",
+    "excludeOne": "Leave out {name}",
+    "staging": "Staging folder",
+    "stagingHint": "A local folder such as E:\\SqlStaging; empty: the agent's own. It applies to all SQL Server connections of this machine.",
+    "verify": "Weekly check (CHECKDB)",
+    "weekday": "Weekday",
+    "time": "Time",
+    "maxGiB": "In full up to (GiB)",
+    "maxGiBHint": "Above it CHECKDB checks the physical structure only.",
+    "withJob": "With the machine's backup job",
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "schedule": {
+      "withJobTitle": "Schedule: with the machine's backup job",
+      "withJobText": "The instance is backed up with every run of the backup job, signed in as the agent. An SQL login comes with an own schedule only.",
+      "leave": "Use an own schedule",
+      "agentTooOld": "An own schedule needs the agent from 0.6.0 on this machine.",
+      "ownTitle": "Schedule and sign-in",
+      "oneWay": "With an own schedule the instance leaves the machine's backup job for good; there is no way back.",
+      "signIn": "Sign-in",
+      "sqlLogin": "SQL login",
+      "keepLogin": "Keep the stored login",
+      "confirmLeave": "Use the own schedule"
+    }
+  },
+  "jobSql": {
+    "description": "The native backup of the SQL Server databases moved into the module Databases: one connection per machine and instance, backing up with this job. Databases, staging folder and the weekly check are set there.",
+    "none": "The machines of this job have no SQL Server connection yet.",
+    "ownSchedule": "Own schedule",
+    "off": "off",
+    "adopt": "Take over the reported instances",
+    "adopted": "{count, plural, =0 {No new instance} one {# instance taken over} other {# instances taken over}}",
+    "adoptFailed": "The instances could not be taken over.",
+    "open": "Open the module Databases",
+    "afterSave": "Instances can be taken over once the job is saved.",
+    "legacyTitle": "Settings from 0.5.x",
+    "legacyDescription": "Some machines of this job have not reported an instance yet. Until they do they back up with these settings; then they become connections in the module."
+  },
+  "machine": {
+    "title": "Databases on this machine",
+    "description": "Connections of the module “Databases” that this machine's agent runs. Change their settings on the connection's page.",
+    "add": "Add connection",
+    "none": "This machine runs no database connection yet.",
+    "databases": "{count, plural, one {# database} other {# databases}}"
+  }
+}

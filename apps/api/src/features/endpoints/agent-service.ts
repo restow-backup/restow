@@ -6,6 +6,7 @@ import {
   bandwidthTimeZone,
   buildCause,
   cleanDataFolderReport,
+  DB_INVENTORY_MAX_BYTES,
   DEFAULT_SCHEDULE_TIMEZONE,
   ENDPOINT_QUEUES,
   type EndpointJobPayload,
@@ -24,6 +25,7 @@ import {
   isValidTimeZone,
   judgeAgentRestoreTest,
   parseActivityReport,
+  parseDbInventory,
   parseRunConsistency,
   policyBandwidthDefault,
   policyOnlyOnAcPower,
@@ -45,6 +47,7 @@ import {
   type Endpoint,
   type EndpointAgentFacts,
   type EndpointConfig,
+  type EndpointDatabaseInventory,
   type EndpointRun,
   type EndpointRunStats,
   endpointEnrollmentTokens,
@@ -67,6 +70,7 @@ import { loadTenantDek, storeSecret } from "../../lib/secrets.js";
 import { type Transaction, withTenantTx } from "../../lib/tenant-context.js";
 import { emitWebhookEvent } from "../../lib/webhooks.js";
 import { ProblemError } from "../../problem.js";
+import { planAgentHealthTask } from "../databases/health.js";
 import { pgBossExecutor } from "../jobs/pg-boss-tx.js";
 import { jobQueue } from "../jobs/queue.js";
 import { RESTORE_MODE_TASK_HOLD_MESSAGE, restoreModeTaskHoldBefore } from "../restore-mode/hold.js";
@@ -141,7 +145,11 @@ export interface AgentTask {
     | "uninstall"
     | "sql_restore"
     | "sql_verify"
-    | "sql_inventory";
+    | "sql_inventory"
+    | "db_probe"
+    | "db_health"
+    | "db_backup"
+    | "db_restore";
   params: Record<string, unknown>;
 }
 
@@ -594,6 +602,37 @@ function settingsWithFacts(facts: EndpointAgentFacts, now: Date): SQL {
     ELSE ${endpoints.settings} END`;
 }
 
+/**
+ * Keep the database inventory of a heartbeat in `settings.databaseInventory` (3.4): at most
+ * {@link DB_INVENTORY_MAX_BYTES}, checked entry by entry; a malformed one is dropped and the
+ * heartbeat still counts. A heartbeat without one leaves the stored one.
+ */
+async function recordDatabaseInventory(
+  tx: Transaction,
+  agent: AgentContext,
+  raw: unknown,
+  now: Date,
+): Promise<void> {
+  if (JSON.stringify(raw ?? null).length > DB_INVENTORY_MAX_BYTES) {
+    return;
+  }
+  const inventory = parseDbInventory(raw);
+  if (!inventory) {
+    return;
+  }
+  const stored: EndpointDatabaseInventory = {
+    collectedAt: inventory.collectedAt,
+    receivedAt: now.toISOString(),
+    instances: inventory.instances,
+  };
+  await tx
+    .update(endpoints)
+    .set({
+      settings: sql`jsonb_set(${endpoints.settings}, '{databaseInventory}', ${JSON.stringify(stored)}::jsonb)`,
+    })
+    .where(and(eq(endpoints.id, agent.endpointId), eq(endpoints.tenantId, agent.tenantId)));
+}
+
 /** Record a heartbeat and hand out what is waiting for the agent. */
 export async function heartbeat(
   agent: AgentContext,
@@ -638,7 +677,28 @@ export async function heartbeat(
     // The SQL inventory (W2a): only a Windows agent sends one, at most every 6 hours or after an
     // `sql_inventory` task.
     if (input.sqlInventory !== undefined && agent.os === "windows") {
-      await recordSqlInventory(tx, agent, input.sqlInventory, now);
+      const inventory = await recordSqlInventory(tx, agent, input.sqlInventory, now);
+      // Its job's `sql` settings become connections now that the instances are known (D5).
+      const { jobWithSqlOfMachineTx, syncSqlServerDatabasesTx } = await import(
+        "../databases/sqlserver.js"
+      );
+      const job = await jobWithSqlOfMachineTx(tx, agent.tenantId, agent.endpointId);
+      if (job) {
+        const { syncEndpointConfigs } = await import("../backup-jobs/endpoint-sync.js");
+        const { SYSTEM_ACTOR } = await import("../backup-jobs/service-types.js");
+        await syncEndpointConfigs(tx, agent.tenantId, job, { actor: SYSTEM_ACTOR, now });
+      }
+      // The module lists the native connections' databases from the inventory.
+      await syncSqlServerDatabasesTx(tx, agent.endpointId, now);
+      // It is the health check of the connections that sign in as the agent.
+      if (inventory) {
+        const { recordInventoryHealthTx } = await import("../databases/health.js");
+        await recordInventoryHealthTx(tx, agent, inventory.instances, now);
+      }
+    }
+    // The database inventory (databases D1, docs/DATABASES.md 3.4): suggestions only.
+    if (input.databaseInventory !== undefined) {
+      await recordDatabaseInventory(tx, agent, input.databaseInventory, now);
     }
 
     // Tasks nobody picked up in time end here.
@@ -708,12 +768,17 @@ export async function heartbeat(
 
     const tasks: AgentTask[] = [];
     const finishedOnDelivery = waiting
-      // `sql_inventory` (W2a) has no run: the agent answers with its next heartbeat.
+      // `sql_inventory` (W2a) has no run: the agent answers with its next heartbeat. `db_probe`
+      // (databases D1) neither: the agent posts its result to the probe.
       .filter(
         (task) =>
           task.kind === "update_config" ||
           task.kind === "uninstall" ||
-          task.kind === "sql_inventory",
+          task.kind === "sql_inventory" ||
+          task.kind === "db_probe" ||
+          // Databases D3: the agent fetches the run once and reports to it.
+          task.kind === "db_backup" ||
+          task.kind === "db_restore",
       )
       .map((task) => task.id);
     for (const task of waiting) {
@@ -757,6 +822,21 @@ export async function heartbeat(
         .returning();
       if (created) {
         tasks.push(toAgentTask({ id: created.id, kind: "update_config", params: created.params }));
+      }
+    }
+
+    // The health checks of the database connections this agent runs (databases D2,
+    // docs/DATABASES.md 8): one bundled `db_health` task at most every 4 minutes, never in restore
+    // mode (no checks with credentials) and never beside an uninstall.
+    if (!holdBefore && !waiting.some((task) => task.kind === "uninstall")) {
+      const health = await planAgentHealthTask(
+        tx,
+        agent,
+        input.capabilities ?? endpoint.settings.agent?.capabilities,
+        now,
+      );
+      if (health) {
+        tasks.push(toAgentTask(health));
       }
     }
 

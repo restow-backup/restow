@@ -23,6 +23,26 @@ type ScriptRunner interface {
 	Run(ctx context.Context, req Request, progress func(Line)) Result
 }
 
+// WithLogin is r signing in with login on every request (nil: r itself, the
+// agent's integrated sign-in).
+func WithLogin(r ScriptRunner, login *Login) ScriptRunner {
+	if login == nil {
+		return r
+	}
+	return loginRunner{inner: r, login: *login}
+}
+
+type loginRunner struct {
+	inner ScriptRunner
+	login Login
+}
+
+func (r loginRunner) Run(ctx context.Context, req Request, progress func(Line)) Result {
+	login := r.login
+	req.Login = &login
+	return r.inner.Run(ctx, req, progress)
+}
+
 // Result is how one script run ended: Data on success, else Problem.
 type Result struct {
 	Data    json.RawMessage

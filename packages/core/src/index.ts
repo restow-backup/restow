@@ -31,6 +31,8 @@ export * from "./chunker.js";
 export * from "./chunkId.js";
 // Storage format
 export * from "./crypto.js";
+// Databases: address, engine detection, rights matrix, identity, network protection (docs/DATABASES.md)
+export * from "./databases/index.js";
 export * from "./directory/index.js";
 // Endpoint backup: the agent contract, the restic REST endpoint, restic on the server
 export * from "./endpoints/index.js";
@@ -77,6 +79,7 @@ export * from "./storage/local.js";
 export * from "./storage/progress-marker.js";
 export * from "./storage/restore-mode-guard.js";
 export * from "./storage/s3.js";
+export * from "./storage/s3-retry.js";
 export * from "./storage/transfer.js";
 export * from "./storage/write-once.js";
 // Usage figures: the rule for counting protected mailboxes

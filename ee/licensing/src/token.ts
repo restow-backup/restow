@@ -14,14 +14,15 @@ import { keyringOf, type LicenseKeyring, signingKeyFor } from "./keyring.js";
  *
  *   { "edition", "mailbox_limit", "multi_tenant", "licensee", "installation_id", "issued_at" }
  *
- * and the optional members `series`, `updates_until` and `kid` (0.4.5). Any other
+ * and the optional members `series`, `updates_until` and `kid` (0.4.5) and `tenant_limit`,
+ * `license_id` and `revision` (0.6.0). Any other
  * member is ignored: the payload is signed, so a member a later issuer adds can
  * never have been slipped in, and a key carrying it still verifies on every
  * build from 0.4.5 on. The contract for the issuer is ee/licensing/KEY-FORMAT.md.
  *
- * (`mailbox_limit` is a reserved member of the v1 format: Restow has no mailbox
- * limit, newly issued keys carry `null`, and a value in an older key is accepted
- * and has no effect) and `<signature>` the base64url Ed25519 signature over the ASCII text
+ * (`mailbox_limit` and `tenant_limit` are the most mailboxes and customer tenants the key
+ * covers, null or absent for none, enforced from 0.6.0 when something is added and never on
+ * what runs: docs/LICENSING.md "Limits") and `<signature>` the base64url Ed25519 signature over the ASCII text
  * `restow-license-v1.<payload>` (prefix included, so a signature can never be
  * replayed into a future format). Tokens carry no expiry: a key is valid for
  * the lifetime of the installation, and verification never consults a clock or
@@ -35,7 +36,7 @@ export const LICENSE_TOKEN_PREFIX = "restow-license-v1";
 /** The signed payload, in its documented wire spelling. */
 export interface LicensePayload {
   edition: KeyedEdition;
-  /** Reserved. Always null in issued keys; read, validated and ignored on verification. */
+  /** The most mailboxes the key covers (from 0.6.0); null: no limit. */
   mailbox_limit: number | null;
   multi_tenant: boolean;
   /** Name of the operator the key was issued to. */
@@ -59,6 +60,12 @@ export interface LicensePayload {
    * Absent: the original vendor key, the one every key without `kid` is signed with.
    */
   kid?: string | null;
+  /** Optional (0.6.0). The most customer tenants a Service Provider key covers; null: no limit. */
+  tenant_limit?: number | null;
+  /** Optional (0.6.0). The licence a key belongs to, the same over its upgrades. */
+  license_id?: string | null;
+  /** Optional (0.6.0). The upgrade of the licence this key is (1, 2, ...); absent: 1. */
+  revision?: number | null;
 }
 
 /** The series a key without `series` stands for: the beta licences, sold before 1.0. */
@@ -81,6 +88,14 @@ export interface VerifiedLicense {
   updatesUntil: string | null;
   /** The `kid` the key named, or null for the original vendor key. */
   signingKeyId: string | null;
+  /** The most mailboxes the key covers; null: no limit (every key issued before 0.6.0). */
+  mailboxLimit: number | null;
+  /** The most customer tenants the key covers; null: no limit. */
+  tenantLimit: number | null;
+  /** The licence the key belongs to over its upgrades; null for keys without one. */
+  licenseId: string | null;
+  /** The upgrade of the licence (1 for keys without the member). */
+  revision: number;
 }
 
 /** Why a token was not accepted. */
@@ -152,6 +167,9 @@ function isMailboxLimit(value: unknown): value is number | null {
   return value === null || (Number.isSafeInteger(value) && (value as number) > 0);
 }
 
+/** What a `license_id` may look like (the issuer's id of the licence, a UUID in practice). */
+export const LICENSE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * Validate a decoded payload: the six required members present and well-typed,
  * a tenancy flag that matches the edition (only Service Provider is
@@ -172,7 +190,14 @@ export function parseLicensePayload(value: unknown): LicensePayload | null {
   const series = record.series ?? null;
   const updatesUntil = record.updates_until ?? null;
   const kid = record.kid ?? null;
+  const tenantLimit = record.tenant_limit ?? null;
+  const licenseId = record.license_id ?? null;
+  const revision = record.revision ?? null;
   if (
+    !isMailboxLimit(tenantLimit) ||
+    (licenseId !== null &&
+      (typeof licenseId !== "string" || !LICENSE_ID_PATTERN.test(licenseId))) ||
+    (revision !== null && !(Number.isSafeInteger(revision) && (revision as number) >= 1)) ||
     (series !== null && (typeof series !== "string" || !SERIES_PATTERN.test(series))) ||
     (updatesUntil !== null && !isCalendarDate(updatesUntil)) ||
     (kid !== null && (typeof kid !== "string" || !KID_PATTERN.test(kid)))
@@ -200,6 +225,9 @@ export function parseLicensePayload(value: unknown): LicensePayload | null {
     series,
     updates_until: updatesUntil,
     kid,
+    tenant_limit: tenantLimit,
+    license_id: licenseId as string | null,
+    revision: revision as number | null,
   };
 }
 
@@ -307,6 +335,10 @@ export function verifyLicenseToken(
     series: payload.series ?? DEFAULT_LICENSE_SERIES,
     updatesUntil: payload.updates_until ?? null,
     signingKeyId: payload.kid ?? null,
+    mailboxLimit: payload.mailbox_limit,
+    tenantLimit: payload.tenant_limit ?? null,
+    licenseId: payload.license_id ?? null,
+    revision: payload.revision ?? 1,
   };
   if (
     options.installationId !== undefined &&

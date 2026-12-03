@@ -127,6 +127,7 @@ describe("who opens the installation page", () => {
       "Branding",
       "Microsoft multi-tenant app",
       "Default repository & network shares",
+      "Recovery ISO",
       "Cluster",
       "Database",
       "Restore mode",

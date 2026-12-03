@@ -48,6 +48,45 @@ not weaken a test: park it and report the deviation.
 The self-test is `scripts/ci/check-claims.test.mjs` (the job **Unit and Postgres tests** runs
 it with the other `scripts/ci/*.test.mjs`, also against the real register).
 
+## Postgres suites
+
+The job **Unit and Postgres tests** runs every Postgres suite against the service container
+`postgres:16-alpine` (`RESTOW_TEST_DATABASE_URL`). That server offers no TLS, so the suite that
+proves the server probe's encrypted path (`packages/core/src/databases/probe/postgres.pg.test.ts`:
+TLS before the sign-in, SCRAM, the facts, the rights matrix, the health check with the pinned
+certificate) needs a second one: the step "Start a PostgreSQL with TLS" runs
+`scripts/ci/start-postgres-tls.sh`, which
+
+- makes a throwaway self-signed certificate (two days, nothing secret leaves the job);
+- starts the same image with `ssl = on` on port 5432 of the container's own address (the suite
+  recognises the engine from the host alone, so no other port), copying the key into place for
+  the `postgres` user first;
+- waits until it answers over TCP, fails when `SHOW ssl` is not `on`, and writes
+  `RESTOW_TEST_DATABASE_TLS_URL` to `$GITHUB_ENV`.
+
+The suite skips itself without `RESTOW_TEST_DATABASE_TLS_URL`; the Postgres guard
+(`pnpm test:pg-guard`, `scripts/ci/assert-pg-suites.mjs`) then fails the job: it asks for the
+variable as soon as a Postgres test file reads it, besides `RESTOW_TEST_DATABASE_URL` for all of
+them, and fails on every skipped Postgres test. Locally, point the variable at any PostgreSQL 16
+with `ssl = on` on port 5432 (for example the one `RESTOW_TEST_DATABASE_URL` names, if it has a
+certificate), or run the script with Docker.
+
+### MySQL and MariaDB suites
+
+The D4 suites (`apps/worker/src/databases/mysql-runs.pg.test.ts`, and the agent's
+`agent/internal/dbrun/mysql_run_pg_test.go` when run by hand) run against real servers with TLS.
+The step "Start MySQL and MariaDB with TLS" runs `scripts/ci/start-mysql-tls.sh`, which starts
+MySQL 8.4 and 8.0 and MariaDB 11.8 and 10.6, each in its own container with a throwaway
+self-signed certificate (the key copied into place for the `mysql` user), on port 3306 of its
+own address, waits until a connection that requires TLS gets a cipher, and writes
+`RESTOW_TEST_MYSQL_URL`, `RESTOW_TEST_MYSQL80_URL`, `RESTOW_TEST_MARIADB_URL` and
+`RESTOW_TEST_MARIADB106_URL` (as root) to `$GITHUB_ENV`. "Install the MySQL and MariaDB client
+programs" (`scripts/ci/install-mysql-tools.sh`) puts the MySQL 8.4 archive the Dockerfile pins
+(SHA-256 and Oracle's signature) into `/opt/mysql` and the MariaDB client of the runner's
+distribution on the runner. The Postgres guard asks for each of the four variables as soon as a
+Postgres test file reads it. Locally, run the script with the servers wanted
+(`scripts/ci/start-mysql-tls.sh mysql84 mariadb118`) and export the lines it prints.
+
 ## Dependency licenses and Dependabot
 
 The job **Dependency licenses** of `ci.yml` installs the workspace and runs
@@ -297,8 +336,10 @@ image).
      multi-arch manifest per image, the demo images with the same tags), the cosign
      signatures of all seven images (the recovery lab with one platform), an SBOM per image
      and architecture, the Debian sources of the recovery lab image
-     (`restow-lab_<version>_sources.tar` and `.txt`, `scripts/docker/lab-sources.sh`), and
-     publishes the draft release.
+     (`restow-lab_<version>_sources.tar` and `.txt`, `scripts/docker/lab-sources.sh`), the
+     source code of the MySQL and MariaDB client programs in the application images
+     (`restow-db-clients_<version>_sources.tar` and `.txt`, `scripts/docker/db-client-sources.sh`,
+     GPL-2.0), and publishes the draft release.
 4. Docker tags (`scripts/ci/release-lib.mjs`): `0.x.y` gets
    `:<version>` and `:beta`; from 1.0.0 a stable release gets `:<version>`, `:MAJOR.MINOR`,
    `:MAJOR` and `:latest`; a pre-release (`-rc.N`) gets only `:<version>`. A 0.x release is
@@ -540,7 +581,7 @@ need the same suffix and `--version <version>-dev`. The Community run uses its o
 `smoke-out/run-community`), so both runs can go side by side.
 
 **The license key of the full build.** The Business and Service Provider checks need a
-real key: `RESTOW_EDITION` is honoured only in demo mode (`RESTOW_DEMO=true`). The smoke
+real key: without one every installation runs as Community. The smoke
 makes a throwaway Ed25519 key pair per run with the test-only signer
 `ee/licensing/testing/test-signer.mjs` (never part of an image, see "Image assertions"),
 puts its public key into the stack's `.env` as `RESTOW_LICENSE_PUBLIC_KEY` (the release
@@ -548,7 +589,13 @@ compose file hands `.env` to the api), and right after the setup in check 3 inst
 Service Provider key for the installation the way an operator does it (`GET
 /api/v1/license` for the installation id, `POST /api/v1/license` with the key). Then the
 api is restarted, because the journal receiver reads its capability at start. The
-private key exists only in the memory of the smoke process.
+private key exists only in the memory of the smoke process. An image that embeds the vendor's
+verification key ignores `RESTOW_LICENSE_PUBLIC_KEY`, so the stack does not run the image under
+test itself but a test image made from it (`<tag>-license`, `scripts/smoke/lib/license.mjs`): the
+vendor key in its compiled code under `/prod` replaced by the placeholder of a build without one,
+nothing else. The build of that image fails when no file held the key or one still does. Every
+other use of the image (the inspection and migrations of check 1, the upgrade, the restore tool
+of check 7, the scans of check 9) takes the image under test unchanged.
 
 **The Community build** has no license API and exactly one tenant. Check 3 asserts both
 (`GET /api/v1/license` is 404; the one tenant is the operator's own organisation the setup

@@ -111,5 +111,11 @@
   },
   "feature": {
     "askProvider": "Freischalten kann die Administration der Installation (Ihr Provider)."
+  },
+  "limits": {
+    "label": "Grenzen",
+    "mailboxes": "Postfächer: {used} von {limit}",
+    "tenants": "Kunden-Mandanten: {used} von {limit}",
+    "hint": "Es zählen Postfächer von Konten, die sich anmelden können: freigegebene Postfächer und Ressourcen nicht. An der Grenze kommen keine weiteren hinzu; alles Geschützte läuft weiter."
   }
 }

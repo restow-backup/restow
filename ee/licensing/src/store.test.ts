@@ -21,17 +21,14 @@ describe("effectiveLicenseOf", () => {
     });
   });
 
-  it("is Community without a key outside demo mode", () => {
+  it("is Community without a key, in demo mode too", () => {
     expect(effectiveLicenseOf(null, { RESTOW_EDITION: "service_provider" })).toEqual({
       edition: "community",
       source: "environment",
     });
-  });
-
-  it("honours the demo's RESTOW_EDITION without a key", () => {
     expect(
       effectiveLicenseOf(null, { RESTOW_DEMO: "true", RESTOW_EDITION: "service_provider" }),
-    ).toEqual({ edition: "service_provider", source: "environment" });
+    ).toEqual({ edition: "community", source: "environment" });
   });
 });
 

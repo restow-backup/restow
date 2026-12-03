@@ -1036,7 +1036,7 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Stand: belegt
 
 ### LICENSE-009
-- Aussage: Ohne Schlüssel läuft die Installation als Community; `RESTOW_EDITION` zählt nur im Demo-Modus.
+- Aussage: Ohne Schlüssel läuft die Installation als Community, auch im Demo-Modus; `RESTOW_EDITION` hat keine Wirkung.
 - Fundstelle: docs/LICENSING.md (Einleitung), docs/CI.md (Abschnitt „The license key of the full build“)
 - Öffentliche Seite: nicht abgeglichen
 - Tests: ee/licensing/src/editions.test.ts, ee/api/src/license/gate.test.ts, ee/licensing/src/capabilities.test.ts
@@ -1052,11 +1052,11 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Stand: belegt
 
 ### LICENSE-011
-- Aussage: Postfach- und Mandantenzahlen sind keine Grenze in der Software: Das Feld `mailbox_limit` eines Schlüssels hat keine Wirkung.
-- Fundstelle: README.md (Abschnitt „Editions“: „Mailbox and tenant counts are an honour rule of the license terms, not a limit in the software“), docs/LICENSING.md (Abschnitt „What does not change“)
+- Aussage: Eine Grenze des Lizenzschlüssels hält nie an, was geschützt ist, läuft oder wiederherstellbar ist: An der Grenze wird nur das Hinzufügen weiterer Postfächer oder Kunden-Mandanten abgelehnt; neue Postfächer, die der Microsoft-365-Abgleich findet, warten als ausgeschlossen und werden geschützt, sobald Platz ist. Schlüssel vor 0.6.0 und Vorverkaufsschlüssel haben keine Grenzen.
+- Fundstelle: docs/LICENSING.md (Abschnitt „Limits“), README.md (Abschnitt „Editions“)
 - Öffentliche Seite: nicht abgeglichen
-- Tests: ee/api/src/license/license.pg.test.ts, ee/licensing/src/token.test.ts
-- Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml; die Bewertungsregel zusätzlich als Einheitentest)
+- Tests: apps/api/src/lib/license-limits.pg.test.ts, apps/worker/src/handlers/directory-license-limit.pg.test.ts
+- Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml; die Grenzen kommen im API-Test aus einer Test-Lizenzprüfung, die nur die Grenzen liefert)
 - Stand: belegt
 
 ### LICENSE-012
@@ -1194,6 +1194,133 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Öffentliche Seite: nicht abgeglichen
 - Tests: ee/api/src/audit-log/chain.test.ts, apps/worker/src/handlers/audit-anchor.test.ts
 - Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml)
+- Stand: belegt
+
+## Abrechnung (BILLING)
+
+### BILLING-001
+- Aussage: Ein abgeschlossener Monat ändert sich nie: Weder ein späterer Preis noch eine späte Messung noch ein zweiter Abschluss ändert ihn, und die Datenbank weist jede Änderung und Löschung des Monats, seiner Mandantenzeilen und seiner Korrekturen ab; eine Korrektur ist immer ein eigener Eintrag.
+- Fundstelle: docs/ARCHITECTURE.md (Abschnitt „Monatsabschluss der Abrechnung“), ee/README.md (Zeile „Monthly billing close“), CHANGELOG.md (Unreleased, „Monthly billing close“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/api/src/billing-close/billing-close.pg.test.ts
+- Belegt gegen: echtes System (PostgreSQL 16 mit den Rollen der Installation, Job test in ci.yml)
+- Stand: belegt
+- Hinweis: Der Trigger und die entzogenen Rechte schützen gegen die Anwendungsrollen und gegen versehentliche Änderungen; wer Eigentümerrechte an der Datenbank hat, kann den Trigger entfernen (wie beim Audit-Log). Belegt sind UPDATE und DELETE durch den Eigentümer (Trigger) und durch die Installationsrolle (keine Rechte).
+
+## Datenbanken (DB)
+
+### DB-001
+- Aussage: Restow erkennt PostgreSQL, MySQL, MariaDB und SQL Server an der Adresse allein: am ersten Austausch des Protokolls (Begrüßung von MySQL und MariaDB, Antwort auf die `SSLRequest` von PostgreSQL, Antwort auf ein TDS-`PRELOGIN` von SQL Server), ohne Port in der Reihenfolge 5432, 3306, 1433.
+- Fundstelle: docs/DATABASES.md (Abschnitt 3.1 "Adresse und Erkennung der Engine", Abschnitt 12)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/databases/probe/probe.test.ts, packages/core/src/databases/probe/postgres.pg.test.ts, agent/internal/dbprobe/probe_test.go, agent/internal/dbprobe/postgres_test.go
+- Belegt gegen: beides (PostgreSQL 16 echt mit TLS für die Prüfung des Restow-Servers, Job test in ci.yml mit einem zweiten Server mit `ssl = on`, scripts/ci/start-postgres-tls.sh; MySQL, MariaDB und SQL Server als Simulator nach der Protokollbeschreibung, echte Server wären MySQL 8.0/8.4, MariaDB 10.6 bis 11.8 und SQL Server 2019/2022. Der Agent prüft gegen dieselben Simulatoren; sein Test gegen echtes PostgreSQL läuft nur mit RESTOW_TEST_DATABASE_URL, die der Job agent nicht setzt.)
+- Stand: belegt
+- Hinweis: Die Versionsmatrix gegen echte Server je Version ist Stufe D7 (docs/DATABASES.md 13).
+
+### DB-002
+- Aussage: Zugangsdaten einer Datenbank liegen nur verschlüsselt auf dem Server und erscheinen in keiner API-Antwort und keinem Fehlertext; Fehlertexte der Clients werden vor dem Speichern um URL, Benutzer und Kennwort bereinigt.
+- Fundstelle: docs/DATABASES.md (Abschnitt 3.2 "Zugangsdaten", Abschnitt 10, Abschnitt 12)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/databases/sanitize.test.ts, packages/core/src/databases/probe/probe.test.ts, packages/core/src/databases/probe/postgres.pg.test.ts, apps/api/src/features/databases/databases.pg.test.ts, apps/api/src/features/databases/health.pg.test.ts, agent/internal/dbprobe/probe_test.go, packages/core/src/databases/relay.test.ts, apps/worker/src/databases/runs.pg.test.ts, apps/api/src/features/databases/runs.pg.test.ts, agent/internal/dbrun/relay_test.go, agent/internal/dbrun/trust_test.go, agent/internal/dbrun/platform_test.go, packages/core/src/databases/mysql-tools.test.ts, agent/internal/dbrun/scanner_test.go
+- Belegt gegen: beides (PostgreSQL 16 echt, Job test in ci.yml: Geheimnisspeicher, Antworten, Audit-Log, gespeicherte Prüfungen und Healthchecks; MySQL als Simulator; die Optionsdatei der MySQL- und MariaDB-Programme als Einheitentest)
+- Stand: belegt
+- Hinweis: "keine Kommandozeile" gilt mit den Dump-Programmen ab Stufe D3 und wird dort belegt; für MySQL und MariaDB (D4) steht das Kennwort nur in einer Optionsdatei (0600, `--defaults-file`) im privaten Ordner des Laufs.
+
+### DB-003
+- Aussage: Der Restow-Server verbindet sich als Ausführer nur mit öffentlichen Adressen und mit Adressen in privaten Netzen, die ein Provider-Admin freigegeben hat (oder die Installation mit `RESTOW_DB_ALLOW_PRIVATE_NETWORKS=true`); link-local und reservierte Adressen (Cloud-Metadaten) nie, eine öffentliche Adresse nie ohne TLS.
+- Fundstelle: docs/DATABASES.md (Abschnitt 4.2 "Restow-Server", Abschnitt 3.2 "TLS", Abschnitt 12)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/databases/network.test.ts, packages/core/src/databases/probe/probe.test.ts, packages/core/src/databases/probe/limits.test.ts, packages/core/src/databases/probe/postgres.pg.test.ts, apps/api/src/features/databases/databases.pg.test.ts, apps/api/src/features/databases/own-database.test.ts, packages/core/src/databases/own-database.test.ts, agent/internal/dbprobe/limits_test.go, packages/core/src/databases/relay.test.ts, packages/core/src/databases/relay.pg.test.ts, agent/internal/dbrun/relay_test.go, agent/internal/dbprobe/pinned_test.go, agent/internal/dbrun/trust_test.go, packages/core/src/databases/mysql-relay.test.ts, agent/internal/dbrun/mysql_relay_test.go, apps/worker/src/databases/mysql-runs.pg.test.ts
+- Belegt gegen: Logik (Einheitentests der Regel und des Sockets; das MySQL-Relais gegen einen Testserver: anderes Zertifikat, eigene Datenbank, nicht freigegebene Adresse, zweiter Client, volle Anmeldung von caching_sha2_password ohne TLS abgelehnt, Klartextverfahren, keine lokalen Dateien, Server erst mit dem Programm verbunden) und echtes System (PostgreSQL 16, Job test in ci.yml: Freigabe des Provider-Admins beim Speichern, auditiert; MySQL 8.4 und 8.0, MariaDB 11.8 und 10.6 mit TLS: anderes Zertifikat)
+- Stand: belegt
+
+### DB-004
+- Aussage: Der Healthcheck einer gespeicherten Verbindung sendet die Zugangsdaten nur an das bestätigte TLS-Zertifikat: Zeigt der Server ein anderes oder kein TLS, endet die Prüfung nach dem TLS-Handshake und vor der Anmeldung (`db_tls_changed`, `db_tls_missing`). Er läuft im Rahmen der Prüfung aus D1: eine Frist von 10 Sekunden, nach der alle Sockets geschlossen sind, ein Lesebudget für alle Verbindungen, Werte beim Lesen gekürzt, auch für die Größen. Der Restow-Server erreicht dabei private Adressen nur mit dem Schalter der Installation oder genau die Adressen der Freigabe, nie Restows eigene Datenbank, und prüft nicht, solange deren Ort unbekannt ist; ein Healthcheck erneuert keine Freigabe und übernimmt kein Zertifikat. Die Prüfungen des Servers verteilen sich reihum auf die Mandanten, keine beginnt nach 40 Sekunden eines Durchlaufs, Prüfungen zu öffentlichen Zielen zählen gegen ein ausgehendes Budget je Mandant (Vorgabe 600 je Stunde), und ein Mandant hat höchstens `RESTOW_DB_SERVER_CONNECTIONS_PER_TENANT` Verbindungen auf dem Server (eine weitere wird beim Speichern und beim Wechsel mit 422 abgelehnt).
+- Fundstelle: docs/DATABASES.md (Abschnitt 8 "Healthchecks und Verlauf", Abschnitt 3.2 "TLS", Abschnitt 4.2, Abschnitt 16 "D2")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/databases/probe/probe.test.ts, packages/core/src/databases/probe/postgres.pg.test.ts, packages/core/src/databases/probe/health-check.test.ts, apps/worker/src/databases/health.pg.test.ts, apps/api/src/features/databases/health.pg.test.ts, agent/internal/dbprobe/health_test.go, packages/core/src/databases/probe/limits.test.ts, agent/internal/dbprobe/health_unix_test.go, apps/api/src/features/databases/databases.pg.test.ts
+- Belegt gegen: beides (PostgreSQL 16 echt, Job test in ci.yml; MariaDB und PostgreSQL als Simulatoren, die festhalten, ob eine Anmeldung ankam, Notizen tröpfeln lassen oder fluten, für den Server und den Agenten; eine Pipe statt der SQLite-Datei; der Worker gegen echtes PostgreSQL mit einer nachgestellten Prüfung: Zertifikat, Adressen der Freigabe und Ort der eigenen Datenbank gehen an jede Prüfung)
+- Stand: belegt
+
+### DB-005
+- Aussage: Drei fehlgeschlagene Healthchecks einer Datenbankverbindung in Folge lösen `database.unreachable` einmal je Episode aus, der erste erfolgreiche danach `database.reachable`; eine Verbindung, die nur ab und zu ausfällt, löst nichts aus. Eine Bewertung ändert den Zustand einer Verbindung höchstens einmal, Prüfungen näher als ein halbes Intervall zählen nicht, und eine flatternde Verbindung löst höchstens ein Paar je 30 Minuten aus (ein Alarm in der Ruhezeit kommt, wenn die Störung danach noch andauert). Ein Agent kann je Aufgabe nicht mehr Prüfungen melden, als das Fenster im Intervall erlaubt.
+- Fundstelle: docs/DATABASES.md (Abschnitt 2.4 "Bewertung und Alarme", Abschnitt 8, Abschnitt 16 "D2")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/databases/health.test.ts, apps/worker/src/databases/health.pg.test.ts, apps/api/src/features/databases/health.pg.test.ts
+- Belegt gegen: beides (Einheitentest der Episode, der Ruhezeit und des Abstands; der Durchlauf des Workers gegen PostgreSQL 16, Job test in ci.yml, mit Prüfungen des Servers und gemeldeten Prüfungen eines Agenten, auch gebündelt und flatternd; die Meldungen eines Agenten gegen PostgreSQL 16 mit Obergrenze und Abstand)
+- Stand: belegt
+
+
+### DB-006
+- Aussage: Ein abgebrochener oder fehlgeschlagener Dump wird nie zu einer Sicherung: restic legt mit `--stdin-from-command` keinen Snapshot an, wenn das Dump-Programm mit einem Fehler endet, und der Lauf meldet die Datenbank als fehlgeschlagen.
+- Fundstelle: docs/DATABASES.md (Abschnitt 5.1, Abschnitt 12, Abschnitt 16 "D3")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/worker/src/databases/runs.pg.test.ts, agent/internal/dbrun/run_pg_test.go
+- Belegt gegen: beides (restic 0.19.1 echt, PostgreSQL 16 echt mit TLS, Job test in ci.yml; das Dump-Programm, das mittendrin abbricht, ist ein Skript, das einen Teil eines Archivs schreibt und mit Fehler endet)
+- Stand: belegt
+
+### DB-007
+- Aussage: Der Restow-Server sichert jede ausgewählte PostgreSQL-Datenbank und jedes ausgewählte MySQL- oder MariaDB-Schema einer Verbindung als eigenen restic-Snapshot im Repository der Verbindung, mit SHA-256, Größe und Objektzählung, dazu einmal je Instanz die Rollen und Tablespaces bzw. die Benutzer und Rechte; die Programme erreichen den Server nur über das Relais mit dem bestätigten Zertifikat. Eine Sicherung, die ein Agent meldet, trägt der Server nur ein, wenn er den Snapshot unter seiner vollen ID als den dieses Laufs und dieser Verbindung im Repository findet (höchstens eine je Datenbank und Lauf, Zeiten vom Server), und die Aufbewahrung vergisst nur mit voller ID, was das Repository für die Verbindung führt.
+- Fundstelle: docs/DATABASES.md (Abschnitte 4.3, 4.4, 5.1, 5.2, 5.3, 16 "D3", 16 "D4")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/worker/src/databases/runs.pg.test.ts, agent/internal/dbrun/run_pg_test.go, apps/api/src/features/databases/runs-contract.test.ts, apps/api/src/features/databases/runs.pg.test.ts, apps/worker/src/databases/mysql-runs.pg.test.ts, agent/internal/dbrun/mysql_run_pg_test.go, packages/core/src/databases/mysql-tools.test.ts, agent/internal/dbrun/scanner_test.go
+- Belegt gegen: beides (PostgreSQL 16 echt mit TLS und pg_dump 16, restic 0.19.1 echt auf einem lokalen Speicherziel, Job test in ci.yml; gemeldete Snapshots eines anderen Laufs, eines anderen Hosts, unter einem Präfix und erfundene IDs; MySQL 8.4 und 8.0, MariaDB 11.8 und 10.6 echt mit TLS im Job test, mysqldump 8.4 und mariadb-dump der Distribution; der Agent gegen dieselben Server nur lokal, sein Job startet keine)
+- Stand: belegt
+
+### DB-008
+- Aussage: Eine Wiederherstellung legt immer eine neue Datenbank bzw. ein neues Schema an (auf derselben oder einer anderen Verbindung), nie über eine vorhandene; ohne `CREATEDB` bzw. das Recht, ein Schema anzulegen, wird sie abgelehnt, und scheitert sie, löscht Restow nur die Datenbank, die dieser Lauf angelegt hat (an Name und OID erkannt, bei MySQL und MariaDB an der Markertabelle `__restow_run_<id>`). Bei MySQL und MariaDB entfernt sie die DEFINER-Klausel nur aus den Kopfzeilen, die mysqldump und mariadb-dump für Sichten, Routinen, Trigger und Ereignisse schreiben, nie aus Datenzeilen, legt Ereignisse nie eingeschaltet an (und schaltet sie danach noch einmal ab); eine Kopfzeile, die der Filter nicht prüfen kann, bricht den Restore ab.
+- Fundstelle: docs/DATABASES.md (Abschnitt 7.1, Abschnitt 16 "D3" O3, Abschnitt 16 "D4" M3)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/worker/src/databases/runs.pg.test.ts, apps/api/src/features/databases/runs.pg.test.ts, apps/web/src/features/databases/database-page.dom.test.tsx, packages/core/src/databases/relay.test.ts, agent/internal/dbrun/trust_test.go, agent/internal/dbprobe/pinned_test.go, agent/internal/api/dump_internal_test.go, apps/worker/src/databases/mysql-runs.pg.test.ts, packages/core/src/databases/mysql-tools.test.ts, agent/internal/dbrun/scanner_test.go, apps/api/src/features/databases/runs-guide.test.ts
+- Belegt gegen: beides (PostgreSQL 16 echt mit TLS, pg_restore 16, restic 0.19.1 echt, Job test in ci.yml; ein Name mit `\'` und eine Rolle mit `standard_conforming_strings = off`; MySQL 8.4 und 8.0, MariaDB 11.8 und 10.6 echt mit TLS, ein Benutzer ohne das Recht, Definer zu setzen, ein Binärlog ohne `log_bin_trust_function_creators`, ein einmaliges Ereignis bei eingeschaltetem `event_scheduler`, das in der Quelle läuft und in der Kopie nie; der DEFINER-Filter gegen feindliche und über 64 KiB lange Zeilen als Einheitentest)
+- Stand: belegt
+
+### DB-009
+- Aussage: Eine SQLite-Datei oder die SQLite-Dateien eines Ordners, deren Namen zu den Mustern passen (nicht rekursiv, höchstens 50, erkannt am Dateikopf), sichert der Agent auf ihrem Rechner, auch unter Windows, mit der Online-Backup-API von SQLite in einem Lesevorgang: Die Kopie enthält, was ein anderer Prozess bis dahin geschrieben hat, auch was nur im WAL steht. Die Quelle öffnet er nur lesend und nie über einen Link, sie muss vor und nach der Kopie dieselbe Datei sein, und die Kopie liegt nur bis zum Ende des Laufs im Ordner des Agenten. Ein Restore schreibt immer eine neue Datei neben die alte oder in einen absoluten Ordner des Rechners, nie über eine vorhandene Datei und nie durch einen Link, vergleicht den SHA-256 mit der Sicherung und lässt bei einem Fehler nichts zurück. Der Server trägt die Kopien nur unter der Identität der Datei oder des Ordners ein.
+- Fundstelle: docs/DATABASES.md (Abschnitte 4.1, 5.4, 16 "D5")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/dbrun/sqlite_run_test.go, agent/internal/dbprobe/limits_test.go, apps/api/src/features/databases/runs-sqlite.pg.test.ts, packages/core/src/databases/sqlite.test.ts
+- Belegt gegen: beides (SQLite 3 echt über modernc.org/sqlite im WAL-Modus mit offener Verbindung und ohne Checkpoint, restic 0.19.1 echt, ein Ordner mit einer Datei, die nur so heißt, einem Link und einer SQLite-Datei mit anderer Endung, eine ersetzte Datei, ein Link am Zielort; die Abnahme des Servers gegen restic 0.19.1 und Postgres mit einem Agenten unter Windows als Datensatz, der Agent selbst unter Windows nur übersetzt)
+- Stand: belegt
+### DB-010
+- Aussage: Beim Update auf 0.6.0 sichert ein Rechner mit der nativen SQL-Server-Sicherung aus 0.5.x weiter wie vorher, auch mit einem Agenten 0.5.x: Die Einstellungen seines Jobs werden je Instanz, die der Rechner gemeldet hat, zu einer Verbindung im Modul "Datenbanken", und die Konfiguration, die der Agent liest, entsteht aus diesen Verbindungen mit denselben Instanzen, Datenbanken, Ausnahmen, demselben Staging-Ordner und Prüfzeitfenster. Ein Rechner, der noch keine Instanz gemeldet hat, behält die Einstellungen des Jobs, bis er es tut. Wird eine solche Verbindung im Modul gelöscht, sichert der Agent diese Instanz nicht mehr.
+- Fundstelle: docs/DATABASES.md (Abschnitt 16 "D5 (Entscheidungen)" S2, 16 "D5 SQL Server")
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/api/src/features/databases/sqlserver.pg.test.ts, packages/core/src/endpoints/sql/connections.test.ts
+- Belegt gegen: beides (Postgres echt mit Job, Mitgliedern, Rechnern mit und ohne Inventur, dem Heartbeat des Vertrags mit Inventur über die Agent-Route und dem Schritt beim Start mit der Rolle der Installation; die Umrechnung als Einheitentest)
+- Stand: belegt
+
+### DB-011
+- Aussage: Eine SQL-Server-Verbindung kann den Sicherungsjob ihres Rechners einmal und endgültig für einen eigenen Zeitplan verlassen, wenn der Agent des Rechners 0.6.0 oder neuer ist; ihre Läufe schreiben ins Repository des Rechners und erscheinen dort wie die Läufe mit dem Job. Nur mit eigenem Zeitplan meldet sie sich auf Wunsch mit einem SQL-Login an; dessen Zugangsdaten gelangen nie in die Konfiguration des Rechners, sondern nur in den einmaligen Abruf eines Laufs. Ein Agent älter als 0.6.0 bekommt keinen solchen Lauf.
+- Fundstelle: docs/DATABASES.md (Abschnitt 16 "D5 SQL Server"), docs/BAREMETAL-WINDOWS.md (5.1.2)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/api/src/features/databases/sqlserver.pg.test.ts, apps/worker/src/databases/runs.pg.test.ts
+- Belegt gegen: Simulator (Postgres echt mit Rechner, Job, Verbindung, Lauf und Sicherungen des Rechners; der Agent mit aufgezeichneten Antworten des Skripts statt eines echten SQL Server, agent/internal/core/sql_test.go)
+- Stand: belegt
+
+### LICENSE-014
+- Aussage: Zur Postfach-Grenze zählen nur Postfächer von Konten, die sich anmelden können: freigegebene Postfächer, Ressourcenpostfächer (Räume, Geräte) und gesperrte Konten nicht, ebenso wenig ihr OneDrive; zur Mandanten-Grenze zählen nur Kunden-Mandanten, nie die eigene Organisation. Die Grenzen stehen im signierten Schlüssel und werden offline gelesen.
+- Fundstelle: docs/LICENSING.md (Abschnitt „Limits“), ee/licensing/KEY-FORMAT.md
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/licensing/src/token.test.ts, ee/api/src/license/license.pg.test.ts, apps/worker/src/handlers/directory-license-limit.pg.test.ts, packages/core/src/usage/mailboxes.test.ts
+- Belegt gegen: beides (PostgreSQL 16 für Speichern, Lizenzprüfung und Zählung über Mandanten; die Zählregel als Einheitentest; Microsoft 365 nur über den Vermerk „Anmeldung gesperrt“ des Abgleichs, nicht gegen einen echten Mandanten)
+- Stand: belegt
+
+### LICENSE-015
+- Aussage: Ein Upgrade einer Lizenz (höhere Grenze, andere Edition) ist ein neuer Schlüssel derselben Lizenz mit höherer Revision; ist eine Revision einmal eingespielt, nimmt die Installation keine niedrigere Revision derselben Lizenz mehr an.
+- Fundstelle: docs/LICENSING.md (Abschnitt „Upgrades“), ee/licensing/KEY-FORMAT.md
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/api/src/license/license.pg.test.ts
+- Belegt gegen: echtes System (PostgreSQL 16, Job test in ci.yml)
+- Stand: belegt
+
+### LICENSE-016
+- Aussage: Ein Build mit eingebettetem Prüfschlüssel (jedes Release-Image) prüft Lizenzschlüssel nur gegen die eingebetteten Schlüssel des Herstellers; `RESTOW_LICENSE_PUBLIC_KEY` gilt nur in einem Build ohne eingebetteten Schlüssel, und ein gesetzter, aber unbeachteter Wert steht beim Start im Log.
+- Fundstelle: docs/ARCHITECTURE.md (Abschnitt zu `ee/licensing`), docs/CI.md (Abschnitt „The license key of the full build“), .env.example
+- Öffentliche Seite: nicht abgeglichen
+- Tests: ee/licensing/src/public-key.test.ts, ee/api/src/license/startup-check.test.ts
+- Belegt gegen: Logik (Einheitentest ohne Fremdsystem, Job test in ci.yml)
 - Stand: belegt
 
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen

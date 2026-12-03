@@ -1,0 +1,133 @@
+{
+  "$comment": "The Go modules compiled into the restow-agent binaries (a module with `targets` is only in the binaries of those targets), with the license texts and NOTICE files of each module at that exact version, fetched through the Go module proxy and checked against the hash in the binary. Written by `node scripts/restic-licenses.mjs vendor --agent`, licenses reviewed by hand; scripts/third-party-notices.mjs prints them, scripts/ci/check-licenses.mjs checks them against license-policy.json and scripts/ci/check-go-deps.mjs allows exactly these modules in agent/.",
+  "modules": [
+    {
+      "path": "github.com/dustin/go-humanize",
+      "version": "v1.1.0",
+      "sum": "h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=",
+      "license": "MIT",
+      "source": "https://github.com/dustin/go-humanize",
+      "ref": "refs/tags/v1.1.0",
+      "subdir": "",
+      "licenseFiles": ["github.com_dustin_go-humanize@v1.1.0/LICENSE"],
+      "noticeFiles": []
+    },
+    {
+      "path": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "sum": "h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=",
+      "targets": ["darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64"],
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/google/uuid",
+      "ref": "refs/tags/v1.6.0",
+      "subdir": "",
+      "licenseFiles": ["github.com_google_uuid@v1.6.0/LICENSE"],
+      "noticeFiles": []
+    },
+    {
+      "path": "github.com/mattn/go-isatty",
+      "version": "v0.0.24",
+      "sum": "h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=",
+      "targets": ["darwin-amd64", "darwin-arm64", "windows-amd64"],
+      "license": "MIT",
+      "source": "https://github.com/mattn/go-isatty",
+      "ref": "refs/tags/v0.0.24",
+      "subdir": "",
+      "licenseFiles": ["github.com_mattn_go-isatty@v0.0.24/LICENSE"],
+      "noticeFiles": []
+    },
+    {
+      "path": "github.com/ncruces/go-strftime",
+      "version": "v1.1.0",
+      "sum": "h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL47Hk=",
+      "targets": ["darwin-amd64", "darwin-arm64", "windows-amd64"],
+      "license": "MIT",
+      "source": "https://github.com/ncruces/go-strftime",
+      "ref": "refs/tags/v1.1.0",
+      "subdir": "",
+      "licenseFiles": ["github.com_ncruces_go-strftime@v1.1.0/LICENSE"],
+      "noticeFiles": []
+    },
+    {
+      "path": "github.com/remyoudompheng/bigfft",
+      "version": "v0.0.0-20230129092748-24d4a6f8daec",
+      "sum": "h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/remyoudompheng/bigfft",
+      "ref": "",
+      "subdir": "",
+      "licenseFiles": [
+        "github.com_remyoudompheng_bigfft@v0.0.0-20230129092748-24d4a6f8daec/LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "path": "golang.org/x/sys",
+      "version": "v0.49.0",
+      "sum": "h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=",
+      "license": "BSD-3-Clause",
+      "source": "https://go.googlesource.com/sys",
+      "ref": "refs/tags/v0.49.0",
+      "subdir": "",
+      "licenseFiles": ["golang.org_x_sys@v0.49.0/LICENSE"],
+      "noticeFiles": []
+    },
+    {
+      "path": "modernc.org/libc",
+      "version": "v1.80.1",
+      "sum": "h1:ejn7HtTV3GknNKbklqWQ1nvUrfX8mTxs1D+xp/JQwy4=",
+      "license": "BSD-3-Clause AND MIT",
+      "source": "https://gitlab.com/cznic/libc",
+      "ref": "refs/tags/v1.80.1",
+      "subdir": "",
+      "licenseFiles": [
+        "modernc.org_libc@v1.80.1/LICENSE",
+        "modernc.org_libc@v1.80.1/LICENSE-3RD-PARTY.md"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "path": "modernc.org/mathutil",
+      "version": "v1.7.1",
+      "sum": "h1:GCZVGXdaN8gTqB1Mf/usp1Y/hSqgI2vAGGP4jZMCxOU=",
+      "license": "BSD-3-Clause",
+      "source": "https://gitlab.com/cznic/mathutil",
+      "ref": "refs/tags/v1.7.1",
+      "subdir": "",
+      "licenseFiles": ["modernc.org_mathutil@v1.7.1/LICENSE"],
+      "noticeFiles": []
+    },
+    {
+      "path": "modernc.org/memory",
+      "version": "v1.12.1",
+      "sum": "h1:nFMiWrpStgZczNl6XI9GnIk/rWhYIyHGUaR04pGbp9g=",
+      "license": "BSD-3-Clause",
+      "source": "https://gitlab.com/cznic/memory",
+      "ref": "refs/tags/v1.12.1",
+      "subdir": "",
+      "licenseFiles": [
+        "modernc.org_memory@v1.12.1/LICENSE",
+        "modernc.org_memory@v1.12.1/LICENSE-GO",
+        "modernc.org_memory@v1.12.1/LICENSE-LOGO",
+        "modernc.org_memory@v1.12.1/LICENSE-MMAP-GO"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "path": "modernc.org/sqlite",
+      "version": "v1.63.0",
+      "sum": "h1:ClxazqRFNfr7XPHTVLbyzTVz2PjWPz+BfJNu2e8JDMs=",
+      "license": "BSD-3-Clause AND blessing",
+      "source": "https://gitlab.com/cznic/sqlite",
+      "ref": "refs/tags/v1.63.0",
+      "subdir": "",
+      "licenseFiles": [
+        "modernc.org_sqlite@v1.63.0/LICENSE",
+        "modernc.org_sqlite@v1.63.0/LICENSE-3RD-PARTY.md",
+        "modernc.org_sqlite@v1.63.0/LICENSE-SQLITE",
+        "modernc.org_sqlite@v1.63.0/LICENSE-SQLITE_VEC"
+      ],
+      "noticeFiles": []
+    }
+  ]
+}

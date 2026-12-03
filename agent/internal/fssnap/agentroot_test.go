@@ -585,7 +585,7 @@ func waitGone(t *testing.T, pid int) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	t.Fatalf("pid %d is still running after SIGKILL of its parent", pid)
+	t.Fatalf("pid %d is still running after SIGKILL of its parent\n%s", pid, procDiagnosis(pid))
 }
 
 // restServer starts rest-server (RESTOW_TEST_REST_SERVER) and returns a

@@ -53,7 +53,7 @@
     "emptyRoot": "This restore point contains no items.",
     "loadError": "The folder could not be loaded.",
     "rootLocation": "Top level",
-    "shown": "Showing {shown} of {total}",
+    "shown": "Showing {shown} of {total} entries",
     "accounts": {
       "title": "Accounts",
       "searchLabel": "Search accounts",
@@ -170,10 +170,10 @@
       "clear": "Clear search",
       "results": "{count, plural, =0 {No results} one {# result} other {# results}} for “{query}”",
       "none": "Nothing matches “{query}”",
-      "noneDescription": "The search covers names, paths and mail subjects at the selected restore point.",
+      "noneDescription": "The search covers names, paths, mail subjects, senders and recipients at the selected restore point.",
       "loadError": "The search failed.",
-      "scope": "Names, paths and subjects at this restore point were searched.",
-      "truncated": "Only the first {shown} results are shown. Refine the search to narrow them down."
+      "shown": "{shown} of {total} results loaded, newest first. More load as you scroll down.",
+      "shownPeriod": "{shown} of {total} results loaded, newest first, from every restore point of the range. An item from an older restore point opens in that restore point."
     },
     "whole": {
       "trigger": "Entire restore point",
@@ -245,6 +245,67 @@
         "notRecorded": "Some selected messages were archived before their content reference was recorded. They can only be exported.",
         "notInGap": "Some selected messages are not among the mail that reached the archive since the newest backup began, for example because a new backup has run since. Reload the list and select again."
       }
+    },
+    "range": {
+      "label": "Date range",
+      "from": "From",
+      "to": "To",
+      "clear": "Clear dates",
+      "across": "Search every restore point of this range: also finds items deleted in the meantime.",
+      "results": "{count, plural, =0 {No items} one {# item} other {# items}}",
+      "between": "dated from {from} to {to}",
+      "since": "dated from {from}",
+      "until": "dated until {to}",
+      "betweenPeriod": "dated from {from} to {to}, every restore point of the range",
+      "sincePeriod": "dated from {from}, every restore point of the range",
+      "untilPeriod": "dated until {to}, every restore point of the range",
+      "none": "Nothing is dated in this range",
+      "noneDescriptionPeriod": "Every restore point of the range was searched. Mail counts by when it arrived, appointments by when they start, files by when they last changed.",
+      "buttonBetween": "{from} to {to}",
+      "buttonSince": "from {from}",
+      "buttonUntil": "until {to}",
+      "periodShort": "all restore points"
+    },
+    "shownFolders": "{count, plural, one {# folder} other {# folders}}",
+    "jump": {
+      "trigger": "Point in time",
+      "label": "Restore point at a point in time",
+      "description": "Pick a date and time: the restore point in effect then opens, the newest one completed at or before it.",
+      "go": "Open",
+      "found": "Opened restore point #{sequence} from {date}.",
+      "noneBefore": "No restore point existed yet at that time. The oldest one is from {date}.",
+      "failed": "The restore point could not be looked up."
+    },
+    "summary": {
+      "label": "What this restore point holds",
+      "heading": "Restore point #{sequence} from {date} holds",
+      "empty": "Nothing: this restore point holds no items.",
+      "areas": {
+        "mail": "Mail",
+        "calendar": "Calendar",
+        "contacts": "Contacts",
+        "files": "Files"
+      },
+      "count": {
+        "mail": "{count, plural, one {{formatted} mail} other {{formatted} mails}}",
+        "calendar": "{count, plural, one {{formatted} appointment} other {{formatted} appointments}}",
+        "contacts": "{count, plural, one {{formatted} contact} other {{formatted} contacts}}",
+        "files": "{count, plural, one {{formatted} file} other {{formatted} files}}",
+        "other": "{count, plural, one {{formatted} item} other {{formatted} items}}"
+      },
+      "size": "{bytes} · {folders, plural, =0 {no folders} one {# folder} other {# folders}}",
+      "deleted": "{count, plural, one {plus {formatted} deleted at the source, still kept here} other {plus {formatted} deleted at the source, still kept here}}",
+      "source": "Microsoft 365 reported:",
+      "sourceAt": "Microsoft 365 reported ({date}):",
+      "sourceMailbox": "{visible} items in the mail folders, {hidden} in hidden folders.",
+      "sourceDrive": "{used} used, of it {deleted} in the recycle bin (versions and system lists count too).",
+      "sourceDriveRoot": "{bytes} below the root folder.",
+      "sourceUnknown": "no figures.",
+      "sourceNone": "No figures from Microsoft 365 for this restore point (made before 0.6.0, or Microsoft 365 did not answer).",
+      "archive": "Online archive: not backed up",
+      "note": "Sizes are the content of this restore point as a restore would bring it back (mail in MIME format, with attachments encoded, so usually larger than in Microsoft 365). Microsoft 365 counts the mailbox size differently. The space all restore points take on the storage target is under “Repositories”.",
+      "noteFiles": "Sizes are the content of this restore point as a restore would bring it back. Microsoft 365 also counts versions and the recycle bin. The space all restore points take on the storage target is under “Repositories”.",
+      "details": "Details of this restore point"
     }
   },
   "details": {

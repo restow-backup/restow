@@ -63,6 +63,17 @@ export interface FeatureGate {
    * `urn:restow:problem:feature-unavailable`.
    */
   unavailable?(db: DbExecutor, feature: GatedFeature): Promise<ProblemError>;
+  /**
+   * The limits of the key in effect (docs/LICENSING.md "Limits"): the most counted mailboxes and
+   * customer tenants; null for none. Asked when something is added, never for what runs.
+   */
+  limits?(db: DbExecutor): Promise<LicenseLimits>;
+}
+
+/** The limits a licence key sets; null: no limit. */
+export interface LicenseLimits {
+  mailboxes: number | null;
+  tenants: number | null;
 }
 
 /**

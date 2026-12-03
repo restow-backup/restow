@@ -31,7 +31,7 @@ import { importExport } from "./checks/11-import-export.mjs";
 import { fileShare } from "./checks/12-file-share.mjs";
 import { archiveCapture } from "./checks/13-archive-capture.mjs";
 import { run } from "./lib/exec.mjs";
-import { createLicenseSigner } from "./lib/license.mjs";
+import { buildLicenseTestImage, createLicenseSigner } from "./lib/license.mjs";
 import { CheckRun, formatDuration, RESULT, Report, Skip, StepFailure } from "./lib/report.mjs";
 import { APP_IMAGE, Stack, WEB_IMAGE } from "./lib/stack.mjs";
 
@@ -587,18 +587,31 @@ async function main() {
     `Restow release smoke: ${options.variant} build, version ${options.version}, ${ctx.platform}, project ${options.project}`,
   );
   ctx.images = await prepareImages(ctx);
+  let stackTag = options.tag;
   if (options.variant === "full" && needsStack) {
     // A throwaway Ed25519 key pair for this run (lib/license.mjs): the stack trusts its
     // public key, check 3 installs a Service Provider key signed with it. The private
-    // key never leaves this process.
+    // key never leaves this process. The image under test embeds the vendor's key and
+    // so ignores that variable; the stack runs a test image of it without the vendor key.
     ctx.licenseSigner = await createLicenseSigner(repoRoot);
+    stackTag = `${options.tag}-license`;
+    log(
+      `test image ${APP_IMAGE}:${stackTag}: the image under test without the vendor's licence verification key`,
+    );
+    await buildLicenseTestImage({
+      repoRoot,
+      base: ctx.images.app,
+      target: `${APP_IMAGE}:${stackTag}`,
+      run,
+    });
+    await run("docker", ["tag", ctx.images.web, `${WEB_IMAGE}:${stackTag}`]);
   }
   ctx.stack = new Stack({
     repoRoot,
     dir: join(options.workDir, "stack"),
     project: options.project,
     portBase: options.portBase,
-    tag: options.tag,
+    tag: stackTag,
     garageImage: pinned.garage,
     licensePublicKey: ctx.licenseSigner?.publicKey,
   });

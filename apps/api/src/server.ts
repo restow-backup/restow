@@ -135,6 +135,46 @@ try {
   );
 }
 
+// SQL Server's native backup moves into the module "Databases" (0.6.0, D5): every job with `sql`
+// settings left syncs its machines, which turns them into connections as far as the machines
+// reported their instances (features/databases/sqlserver.ts). A failure never keeps the api from
+// starting; the jobs keep their settings and the step runs again at the next start.
+try {
+  const { convertSqlJobsAtStart } = await import("./features/databases/sqlserver.js");
+  const { db: sqlAppDb, providerDb: sqlProviderDb } = await import("./db.js");
+  const converted = await convertSqlJobsAtStart(sqlAppDb, sqlProviderDb, {
+    onError: (jobId, error) =>
+      console.warn(
+        JSON.stringify({
+          level: "warn",
+          component: "databases",
+          message: "a backup job's SQL Server settings could not move into the module yet",
+          jobId,
+          reason: error instanceof Error ? error.name : "unknown error",
+        }),
+      ),
+  });
+  if (converted.jobs > 0) {
+    console.log(
+      JSON.stringify({
+        level: "info",
+        component: "databases",
+        message: "backup jobs with SQL Server settings synced into the module",
+        ...converted,
+      }),
+    );
+  }
+} catch (error) {
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      component: "databases",
+      message: "the move of SQL Server's settings into the module failed",
+      reason: error instanceof Error ? error.name : "unknown error",
+    }),
+  );
+}
+
 // Restart requests for the api (packages/db restart-requests.ts) were recorded before this
 // process started, so it already runs with what they asked for: they are followed now. A
 // failure never keeps the api from starting; the notice stays until the next start clears it.

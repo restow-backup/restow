@@ -111,5 +111,11 @@
   },
   "feature": {
     "askProvider": "The administrators of the installation (your provider) can unlock it."
+  },
+  "limits": {
+    "label": "Limits",
+    "mailboxes": "Mailboxes: {used} of {limit}",
+    "tenants": "Customer tenants: {used} of {limit}",
+    "hint": "Mailboxes of accounts that can sign in count; shared mailboxes and resources do not. At the limit no more are added; everything protected keeps running."
   }
 }

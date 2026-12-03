@@ -166,7 +166,10 @@
     "branding": "Branding",
     "provider_notifications": "Provider notifications",
     "installation": "Installation",
-    "cluster": "Worker nodes"
+    "cluster": "Worker nodes",
+    "billing": "Billing",
+    "provider_webhook": "Provider webhooks",
+    "database_connection": "Databases"
   },
   "events": {
     "account": {
@@ -197,7 +200,10 @@
       },
       "provider": {
         "billing": {
-          "read": "Billing figures read via API"
+          "read": "Billing figures read via API",
+          "period": {
+            "read": "Closed billing month read via API"
+          }
         },
         "tenants": {
           "read": "Tenant contacts read via API"
@@ -818,6 +824,37 @@
         "join_refused": "Join of a worker node refused",
         "removed": "Worker node removed"
       }
+    },
+    "billing": {
+      "period": {
+        "closed": "Billing month closed",
+        "exported": "Closed billing month exported as CSV"
+      },
+      "correction": {
+        "created": "Correction to a closed billing month entered"
+      }
+    },
+    "provider_webhook": {
+      "created": "Provider webhook created",
+      "updated": "Provider webhook changed",
+      "deleted": "Provider webhook deleted",
+      "tested": "Test delivery to a provider webhook queued",
+      "secret_rotated": "Signing secret of a provider webhook replaced"
+    },
+    "database_connection": {
+      "created": "Database connection added",
+      "updated": "Database connection changed",
+      "deleted": "Database connection deleted",
+      "credentials_changed": "Credentials of a database connection changed",
+      "private_network_approved": "Database connection in a private network approved",
+      "tls_confirmed": "New TLS certificate of a database connection confirmed",
+      "instance_confirmed": "New instance under the address of a database connection confirmed",
+      "tested": "Database connection tested",
+      "backup_requested": "Backup of a database connection requested",
+      "restore_requested": "Restore of a database backup requested",
+      "backup_downloaded": "Database backup downloaded",
+      "globals_downloaded": "Roles and global objects of a database instance downloaded",
+      "restic_denied": "Forbidden repository access of a database run refused"
     }
   },
   "targetTypes": {
@@ -876,7 +913,11 @@
     "notification_recipients": "Notification recipients",
     "summary_report": "Summary report",
     "cluster_join_token": "Join token",
-    "cluster_node": "Worker node"
+    "cluster_node": "Worker node",
+    "billing_period": "Billing month",
+    "billing_correction": "Billing correction",
+    "provider_webhook": "Provider webhook",
+    "database_connection": "Database connection"
   },
   "sectionDescription": "The log of this {scope, select, organisation {organisation} other {tenant}}: who did what, when, with the hash chain that proves it was not changed.",
   "export": {

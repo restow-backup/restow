@@ -304,6 +304,15 @@ function SyncState({ source }: { source: DirectorySource }) {
         {sync.fullSyncPending ? <Badge variant="outline">{t("sync.fullPending")}</Badge> : null}
       </div>
       {pending ? <ThrottleWaitLine run={pending} now={now} className="text-xs" /> : null}
+      {sync.mailboxLimit ? (
+        <Alert variant="warning" data-slot="mailbox-limit">
+          <AlertTriangle />
+          <AlertTitle>
+            {t("sync.mailboxLimit.title", { count: sync.mailboxLimit.skipped })}
+          </AlertTitle>
+          <AlertDescription>{t("sync.mailboxLimit.description")}</AlertDescription>
+        </Alert>
+      ) : null}
 
       {lastRun === null ? (
         // A queued or running sync already says so in the badge above; "Not

@@ -33,6 +33,10 @@
       "copyleft": "none",
       "reason": "Public-domain dedication without conditions."
     },
+    "blessing": {
+      "copyleft": "none",
+      "reason": "SQLite's public-domain dedication (the \"blessing\" in its source files), without conditions: the SQLite C library that modernc.org/sqlite translates to Go and the agent compiles in (0.6.0, docs/DATABASES.md 4.1)."
+    },
     "Unlicense": {
       "copyleft": "none",
       "reason": "Public-domain dedication (isbot)."
@@ -118,7 +122,7 @@
     }
   },
   "redistributedBinaries": {
-    "$comment": "Programs Restow ships unmodified as separate binaries, in the images and to every endpoint, with the Go modules compiled into them. 'modules' is the vendored list (scripts/restic-licenses.mjs, checked against the pinned binaries in CI). A module passes with a license of 'allowed' whose copyleft is 'none', or when it is named under 'exceptions' with exactly the license it has. An exception covers that module inside that binary only.",
+    "$comment": "Programs Restow ships unmodified as separate binaries, in the images and to every endpoint, with the Go modules compiled into them. 'modules' is the vendored list (scripts/restic-licenses.mjs, checked against the pinned binaries in CI). A module passes with a license of 'allowed' whose copyleft is 'none', or when it is named under 'exceptions' with exactly the license it has. An exception covers that module inside that binary only. 'restow-agent' is Restow's own agent: the Go modules it compiles in (from 0.6.0 the SQLite library modernc.org/sqlite and what it needs, licenses/agent-deps/modules.json, written by `node scripts/restic-licenses.mjs vendor --agent`) pass only with a license of 'allowed' whose copyleft is 'none'; it has no exceptions, and scripts/ci/check-go-deps.mjs allows no other module in agent/.",
     "restic": {
       "modules": "licenses/restic-deps/modules.json",
       "exceptions": {
@@ -127,6 +131,10 @@
           "reason": "An LRU cache that restic uses, compiled unmodified into its release binary (restic 0.19.1: v2.0.7). MPL-2.0 is file-level copyleft: the executable may be passed on under any terms as long as its recipients are told where the source code of the MPL-covered files is (MPL 2.0, section 3.2); THIRD_PARTY_NOTICES.md and agent/THIRD_PARTY_NOTICES.txt say so in the module's entry. Allowed for this module in the restic binary only, never for Restow's own dependencies and never in ee/."
         }
       }
+    },
+    "restow-agent": {
+      "modules": "licenses/agent-deps/modules.json",
+      "exceptions": {}
     }
   }
 }

@@ -27,6 +27,26 @@ type Holders struct {
 	Swaps     string
 	// Unmount replaces syscall.Unmount (tests).
 	Unmount func(target string, flags int) error
+	// Sleep waits between two attempts (tests); nil waits for real.
+	Sleep func(ctx context.Context, d time.Duration) error
+}
+
+// releaseRetries are the pauses before the release is tried again while
+// something still holds the disk: a holder can go a moment after it was
+// stopped (udev, an automount coming back), about five seconds in all.
+var releaseRetries = []time.Duration{
+	250 * time.Millisecond, 500 * time.Millisecond, time.Second, time.Second, 2 * time.Second,
+}
+
+func sleepCtx(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
 }
 
 func (h *Holders) sys() string {
@@ -141,12 +161,39 @@ func (h *Holders) swapOf(name string) bool {
 }
 
 // Release stops everything that holds dev and checks that nothing is
-// left (holders_busy otherwise, with the list).
+// left (holders_busy otherwise, with the list). While something is left it
+// tries again a few times (releaseRetries) before it gives up.
 func (h *Holders) Release(ctx context.Context, dev string) error {
 	disk := strings.TrimPrefix(dev, "/dev/")
 	if r, err := filepath.EvalSymlinks(dev); err == nil && h.SysRoot == "" {
 		disk = strings.TrimPrefix(r, "/dev/")
 	}
+	sleep := h.Sleep
+	if sleep == nil {
+		sleep = sleepCtx
+	}
+	for attempt := 0; ; attempt++ {
+		busy, errs := h.releaseOnce(ctx, disk)
+		if len(busy) == 0 {
+			return nil
+		}
+		if attempt >= len(releaseRetries) || ctx.Err() != nil {
+			sort.Strings(busy)
+			msg := strings.Join(busy, ", ")
+			if len(errs) > 0 {
+				msg += " (" + strings.Join(errs, "; ") + ")"
+			}
+			return &problemError{code: ProblemHoldersBusy, err: errors.New(msg)}
+		}
+		if err := sleep(ctx, releaseRetries[attempt]); err != nil {
+			return err
+		}
+	}
+}
+
+// releaseOnce is one pass of Release: it stops what holds disk and returns
+// what still holds it and the errors on the way.
+func (h *Holders) releaseOnce(ctx context.Context, disk string) (busy, errs []string) {
 	unmount := h.Unmount
 	if unmount == nil {
 		unmount = syscall.Unmount
@@ -155,7 +202,6 @@ func (h *Holders) Release(ctx context.Context, dev string) error {
 		_, err := h.Exec.Run(ctx, RunSpec{Argv: argv, NoKill: true, Timeout: 5 * time.Minute})
 		return err
 	}
-	var errs []string
 	for _, n := range h.tree(disk) {
 		devnum := h.read(filepath.Join("class/block", n.name, "dev"))
 		for _, m := range h.mountsOf(devnum) {
@@ -201,7 +247,6 @@ func (h *Holders) Release(ctx context.Context, dev string) error {
 		}
 	}
 	// Nothing may hold the disk or its partitions now.
-	var busy []string
 	for _, n := range h.tree(disk) {
 		if n.depth > 1 || (n.depth == 1 && h.read(filepath.Join("class/block", n.name, "partition")) == "") {
 			busy = append(busy, n.name)
@@ -212,13 +257,5 @@ func (h *Holders) Release(ctx context.Context, dev string) error {
 			busy = append(busy, n.name)
 		}
 	}
-	if len(busy) > 0 {
-		sort.Strings(busy)
-		msg := strings.Join(busy, ", ")
-		if len(errs) > 0 {
-			msg += " (" + strings.Join(errs, "; ") + ")"
-		}
-		return &problemError{code: ProblemHoldersBusy, err: errors.New(msg)}
-	}
-	return nil
+	return busy, errs
 }

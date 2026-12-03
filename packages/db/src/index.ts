@@ -39,6 +39,11 @@ export {
   isConcurrentSetupConflict,
   retryConcurrentSetup,
 } from "./concurrent-setup.js";
+// What a restore point holds per area, for the explorer (0.6.0).
+export * from "./content-summary.js";
+// The health checks of database connections (docs/DATABASES.md 8): one judged check, the hours.
+export * from "./database-health.js";
+export * from "./database-runs.js";
 // Reporting a failed query without its SQL text and bound parameters.
 export { reportableError, safeErrorMessage, withoutQueryText } from "./errors.js";
 // Process liveness: heartbeat writer and the status /readyz reports.
@@ -47,6 +52,7 @@ export * from "./heartbeat.js";
 export * from "./installation-secrets.js";
 // New job starts paused for an update (#46): what the scheduler, the worker and the PVE heartbeat ask.
 export * from "./job-start-pause.js";
+export * from "./license-limits.js";
 // The manifest index as versions: mirroring a snapshot, retention, the 0.3.5 conversion, reading.
 export * from "./manifest-versions.js";
 // The database logins of worker nodes on other hosts (Installation > Cluster).

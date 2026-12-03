@@ -1,6 +1,7 @@
 import type { DemoMailbox, DemoTenant } from "./company.js";
 import { DEMO_PROVIDER_NAME, DEMO_TENANTS } from "./company.js";
 import { ApiClient, ApiRequestError } from "./http-client.js";
+import { demoLicenseClaims, installDemoLicense, pinInstallationId } from "./license-seed.js";
 
 /**
  * Bootstraps the demo installation over the real API, the same way an
@@ -24,6 +25,10 @@ export interface SeedConfig {
   imapPassword: string;
   /** How long to wait for a triggered backup or verify run to finish. */
   jobTimeoutMs: number;
+  /** The demo's Service Provider licence key (license-seed.ts). */
+  licenseKey: string;
+  /** The installation role's connection string (license-seed.ts pins the installation id). */
+  databaseUrl: string;
 }
 
 export interface SeedResult {
@@ -534,8 +539,12 @@ export async function seedInstallation(
     config.seedToken,
     new URL(config.publicUrl).origin,
   );
+  // The key names the installation it is for; a fresh installation takes that id before the
+  // setup, and the key is in place before the first customer tenant (Service Provider).
+  await pinInstallationId(config.databaseUrl, demoLicenseClaims(config.licenseKey).installationId);
   await ensureInstallation(client, config, log);
   await signInAdmin(client, config);
+  await installDemoLicense(client, config.licenseKey, log);
 
   const tenantIds = await createTenants(client, DEMO_TENANTS, log);
 

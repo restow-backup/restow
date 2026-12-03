@@ -221,7 +221,7 @@ export function ItemList({
   // relying on Tab to reach them one row at a time.
   //
   // `@container` (on the plain, role-less wrapper below): column visibility
-  // follows the *pane*'s own rendered width (via `@lg:`/`@xl:`/`@3xl:`
+  // follows the *pane*'s own rendered width (via `@lg:`/`@3xl:`/`@5xl:`
   // container-query variants), not the viewport. The pane can be much
   // narrower than the viewport (a resizable side pane at 1280px can be
   // under 400px wide), and a `lg:`/`xl:` viewport breakpoint would show
@@ -273,8 +273,8 @@ export function ItemList({
             <TableHead className={cn(calendar ? "w-64" : "w-48", "hidden @lg:table-cell")}>
               {columns.date}
             </TableHead>
-            <TableHead className="hidden w-44 @xl:table-cell">{columns.from}</TableHead>
-            <TableHead className="hidden w-44 @3xl:table-cell">{columns.to}</TableHead>
+            <TableHead className="hidden w-44 @3xl:table-cell">{columns.from}</TableHead>
+            <TableHead className="hidden w-44 @5xl:table-cell">{columns.to}</TableHead>
             <TableHead className="w-20 text-right">{t("explorer.columns.size")}</TableHead>
           </TableRow>
         </TableHeader>
@@ -387,17 +387,17 @@ export function ItemList({
                         ) : null}
                         {/* A narrow pane (a laptop-width window splits the
                           explorer into four panes) hides the Date and From
-                          columns below their `@lg`/`@xl` container-query
+                          columns below their `@lg`/`@3xl` container-query
                           breakpoints — see the header comment above. Without
                           this line, a common laptop width shows a mail list
                           with no sender or date at all. It mirrors exactly
                           the columns it stands in for: the date half hides
                           again once the real Date column reappears at `@lg`,
                           and the whole line hides once the real From column
-                          also reappears at `@xl`, so nothing is ever shown
+                          also reappears at `@3xl`, so nothing is ever shown
                           twice. */}
                         {entry.kind !== "folder" ? (
-                          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground @xl:hidden">
+                          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground @3xl:hidden">
                             {entry.kind === "mail" && entry.mail?.from ? (
                               <span className="min-w-0 truncate">{entry.mail.from}</span>
                             ) : null}
@@ -476,14 +476,14 @@ export function ItemList({
                   >
                     {dateText ?? "–"}
                   </TableCell>
-                  <TableCell className="hidden w-44 truncate text-muted-foreground @xl:table-cell">
+                  <TableCell className="hidden w-44 truncate text-muted-foreground @3xl:table-cell">
                     {entry.kind === "mail"
                       ? (entry.mail?.from ?? "–")
                       : entry.kind === "event"
                         ? (entry.event?.location ?? "–")
                         : "–"}
                   </TableCell>
-                  <TableCell className="hidden w-44 text-muted-foreground @3xl:table-cell">
+                  <TableCell className="hidden w-44 text-muted-foreground @5xl:table-cell">
                     {(() => {
                       if (entry.kind === "event") {
                         return (

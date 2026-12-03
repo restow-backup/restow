@@ -8,6 +8,417 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
+## [0.6.0] - 2026-12-03
+
+Beta release.
+
+### Summary
+
+Restow 0.6.0 adds the module "Databases": backups, restores and health checks of PostgreSQL,
+MySQL, MariaDB and SQLite, and SQL Server's native backup moves into it. Service providers get a
+monthly billing close and webhooks of their own, and keys from 0.6.0 on may carry licence limits.
+Backups and storage checks now ride out short outages of an S3 provider (`503`); the migrations
+0107 to 0117 run at the first start, and SQL Server jobs become connections of the module by
+themselves.
+
+### Breaking Changes
+
+None for an installation. The integration API contract moves from 1.10.0 to 1.11.0; every change
+is additive. `RESTOW_EDITION` no longer sets an edition and release images ignore
+`RESTOW_LICENSE_PUBLIC_KEY` (see Changed); neither was meant for a production installation.
+
+### Added
+
+- Licence limits (docs/LICENSING.md "Limits", ee/licensing/KEY-FORMAT.md): keys from 0.6.0 on
+  may carry `mailbox_limit` (Business: 250), `tenant_limit` (Service Provider: 25), and for
+  upgrades `license_id` and `revision`. Keys issued before, and pre-sale keys, have no limits.
+  - Mailboxes count when their account can sign in: shared mailboxes, resource mailboxes and
+    blocked accounts do not; IMAP accounts always do. Customer tenants count, the own
+    organisation does not.
+  - At a limit only adding is refused (409 `urn:restow:problem:license-limit` with the limit,
+    what is in use and where to ask for a quote): a further customer tenant, an included
+    mailbox, an imported IMAP list (as a whole). New mailboxes the Microsoft 365 sync finds wait
+    as excluded, the source names how many, and the next sync with room protects them.
+    Nothing protected, running or restorable ever stops.
+  - An upgrade is a key of the same licence with a higher revision; a lower revision of a
+    licence installed before is refused (`superseded_revision`).
+  - The licence page shows each limit with what counts towards it now. Migration 0115 adds
+    the columns of the `license` table.
+  - A key with these members still installs on 0.4.5 to 0.5.x, which do not apply them.
+
+- Installation › Recovery ISO: the signed recovery ISO for bare metal restores of Linux
+  machines, with its version, download, SHA-256, verify commands and the release key's
+  fingerprint, independent of a machine, to prepare a stick before it is needed. It showed
+  only in the restore wizard of a Linux machine with a whole machine backup before. The
+  section belongs to the module "Servers & clients"; the download needs the same rights as
+  before (configure).
+
+- The module "Databases" (docs/DATABASES.md, stage D1 of 0.6.0): connections to PostgreSQL,
+  MySQL, MariaDB, SQL Server and SQLite by address and user, without backing up the whole server.
+  Backups, health checks and restore checks of the module follow in the next stages; nothing is
+  backed up yet.
+  - A new module `databases` in Installation › Modules and the setup wizard, off unless chosen.
+    Migration 0107 switches it off in installations that update, unless a backup job (or one of
+    its members) has the native SQL Server backup on, which moves into the module later.
+  - "Add database" takes a URL (`postgresql://`, `mysql://`, `mariadb://`, `sqlserver://`),
+    `host:port`, a bare host or the path of an SQLite file; a user and a password in the URL move
+    into their fields and are never stored as typed. "Test connection" recognises the engine from
+    the first exchange of its protocol (the MySQL and MariaDB greeting, the PostgreSQL SSLRequest,
+    the TDS PRELOGIN of SQL Server, ports 5432, 3306 and 1433 without a port), uses TLS whenever
+    the server offers it and shows the certificate's SHA-256 fingerprint, signs in (SCRAM-SHA-256,
+    MD5, mysql_native_password, caching_sha2_password) and shows the version, the databases and
+    what the user allows: backup, check and restore on the same instance, point-in-time, with the
+    SQL that creates a backup user `restow_backup` with exactly the missing rights. A connection
+    is saved only from a finished test and takes engine, address, identity, certificate and
+    databases from it.
+  - Executor: the Restow server itself (PostgreSQL, MySQL, MariaDB) or an agent of the tenant
+    (every agent from 0.6.0 announces `db_runner_v1`); SQLite, SQL Server and the sign-in over the
+    local socket (PostgreSQL `peer` as postgres, MariaDB and MySQL as root) need an agent. An
+    agent's test is the task `db_probe`; it fetches the credentials once
+    (`GET /agent/v1/databases/probes/:id`) and posts facts only
+    (`POST /agent/v1/databases/probes/:id/result`), which the server judges.
+  - Credentials are sealed with the tenant key in the secret store (`database_credentials`) and
+    never appear in an answer, the audit log or a stored error text (the user name is removed from
+    stored facts too). The Restow server as executor connects only to public addresses; a private
+    address or a container name needs a provider admin's approval per connection (audited) or
+    `RESTOW_DB_ALLOW_PRIVATE_NETWORKS=true`; link-local and reserved addresses are always refused,
+    a public address is never used without TLS, and Restow's own database is refused
+    (`db_target_is_restow`, by its address before the sign-in and by its system identifier
+    after it, which is the backstop; where it listens is read from the database URLs, with
+    `PGHOST`, `PGPORT` and `PGHOSTADDR` for what a URL leaves out, and from keyword/value strings;
+    while Restow cannot tell where its own database is, the server tests no connection). An approval holds the address the approved test signed in on;
+    the server's connections reach no other private address under the name. Tests are limited to
+    30 per tenant in ten minutes, counted from the stored tests, and to two at a time per tenant
+    on the server.
+  - A test is bounded as a whole: one deadline for every step, at most 1 MiB per message and
+    8 MiB in all, long values cut while they are read, a fixed number of messages and rows, SCRAM with at most 100000 rounds (off the event loop on
+    the server), and every socket closed when the test ends. A stored connection's confirmed
+    certificate travels with the test: the executor stops right after the TLS handshake, before
+    anything of the sign-in is sent, when the server shows another one or no TLS.
+    A line of MySQL's `SHOW GRANTS` is read up to 64 KiB (a long column list), 1 MiB in all; a
+    list cut even so rates no right as missing but as not checkable (`grants_truncated`). An
+    agent's test result and health samples may be up to 4 MiB per request (413 beyond); the agent
+    cuts what it sends to fit. The agent opens an SQLite
+    file with the `openat2` number of its architecture (MIPS has its own).
+  - Saving a connection keeps exactly the credentials its test used, within 30 minutes of the
+    test; the scheduler deletes credentials of tests that may no longer use them. Moving a
+    connection to another executor needs the password again (audited).
+  - Identity: the cluster's `system_identifier` (PostgreSQL), `@@server_uuid` (MySQL), server id
+    and data directory (MariaDB), path, device and inode (SQLite). A database dropped and created
+    again under its name is another database; another instance or another certificate under the
+    address turns the connection red until an administrator confirms it (audited).
+  - The Linux agent reports the database instances of its machine (pg_lsclusters, systemd units,
+    Docker containers, sockets) at most every 6 hours; the Databases page offers them as "found,
+    not protected" and opens the dialog prefilled. The inventory never creates a connection.
+  - Session API `/api/v1/databases` (databases, connections, `connections/test`, suggestions,
+    runners); administrators change, restore operators read. Audit actions
+    `database_connection.*`.
+- Health checks of database connections (docs/DATABASES.md 8, stage D2 of 0.6.0), for every
+  engine the module detects:
+  - Every enabled connection is checked every 5 minutes (1 to 60 per connection) by its executor
+    with the backup user, read-only, within 10 seconds: sign-in and `SELECT 1` (the response time),
+    the instance's start time (a restart becomes an event), connections in use against
+    `max_connections`, the version, the certificate and, at most once an hour, the size of each
+    database. SQLite checks the file, SQL Server answers its PRELOGIN (sign-in follows with D5).
+  - Every check passes the confirmed TLS certificate: another one ends the check after the
+    handshake, before any credential is sent (`db_tls_changed`), and turns the connection red; the
+    page sends the administrator to a test to confirm it. One deadline closes every socket of a
+    check. The Restow server checks its own connections in the worker (one pass a minute, the
+    network protection of the module on every connection); an agent gets a bundled `db_health`
+    task at most every 4 minutes, fetches the checks with their credentials once
+    (`GET /agent/v1/databases/health/:taskId`) and posts each sample
+    (`POST /agent/v1/databases/health/:taskId/samples`). No checks while restore mode is on.
+  - An agent cannot flood the history: per task and connection the server takes at most the
+    checks the window allows at the interval, none closer than half the interval to another, one
+    per point in time. The server's checks are shared fairly: tenants take turns in each pass, no
+    check starts after 40 seconds of a pass, checks to public targets count toward an outbound
+    budget per tenant (`RESTOW_DB_HEALTH_PUBLIC_CHECKS_PER_TENANT_HOUR`, default 600 an hour), and
+    a tenant has at most `RESTOW_DB_SERVER_CONNECTIONS_PER_TENANT` (default 20) connections on the
+    Restow server (422 `database-server-connection-limit` beyond it).
+  - History in `database_health_samples` (migration 0110): raw samples 14 days, then hourly means
+    and extremes 400 days, folded in bounded batches. The events of a connection are read from
+    its newest samples (ranges over 14 days by the hour).
+  - Alerts `database.unreachable` (three failed checks in a row, once per episode) and
+    `database.reachable` (the first good check after), group "Jobs", de and en. One change of
+    state per connection and evaluation, and a flapping connection raises at most one pair in 30
+    minutes (an episode that still lasts after that is alerted then). The evaluation runs first in
+    each pass of the worker, independent of slow checks.
+  - The Databases list shows reachability (reachable, slow, not reachable, unknown) with a band of
+    the last 24 hours; the connection page shows availability over 24 hours, 7 and 30 days,
+    response time, connections in use and the events (not reachable from/until, restart, version
+    change, another certificate); the database page shows its size and growth per day. Session API
+    `GET /api/v1/databases/connections/:id/health` and `GET /api/v1/databases/:id/health`; a
+    connection's `healthIntervalMinutes` is changed with `PATCH`.
+- Backups and restores of PostgreSQL databases (docs/DATABASES.md, stage D3 of 0.6.0):
+  - Every enabled connection is backed up on its schedule (at least every 15 minutes), by the
+    Restow server (queue `db`, `DB_CONCURRENCY`) or by the agent chosen as its executor: one restic
+    snapshot per database (`pg_dump --format=custom --compress=0` through
+    `restic backup --stdin-from-command`, so a dump that fails never becomes a backup) and the
+    instance's roles and tablespaces once (`pg_dumpall --globals-only`), with SHA-256, size and
+    the objects counted, in the connection's own repository `db/<connection>`.
+  - `pg_dump` and `pg_restore` reach the server only through a relay of the executor: Restow's
+    hardened client connects (address rules, never Restow's own database, TLS and the confirmed
+    certificate before any sign-in) and hands the program a Unix socket of its own (one client,
+    0700, removed afterwards); the password goes to it in a `PGPASSFILE` in memory, never on a
+    command line or in its environment.
+  - Restore always into a new database, on the same or another connection of the tenant
+    (`POST /api/v1/databases/:id/restore`, audited): refused without `CREATEDB` or when the name
+    is taken; when it fails, only the database the run created is dropped. Download of the dump
+    and a restore guide without secrets; "Back up now" on the database page.
+  - Retention per database decided by the server from the runs' reports (30 daily, 12 weekly,
+    12 monthly). The application images carry `postgresql-client-18` from the PGDG archive (key
+    pinned in the repository). Migration 0111 (`database_runs`, `database_backups`).
+- Backups and restores of MySQL and MariaDB schemas (docs/DATABASES.md, stage D4 of 0.6.0), by the
+  Restow server or an agent (not under Windows), like PostgreSQL:
+  - One restic snapshot per selected schema (`mysqldump` or `mariadb-dump` with
+    `--single-transaction --quick`, routines, events and triggers, `<engine>/<schema>.sql`) and the
+    instance's users and grants once (`<engine>/users.sql`, for administrators only, never
+    restored automatically). Tables of a non-transactional engine (MyISAM, Aria, MEMORY) are
+    reported as a notice; the objects are counted from the statement headers only.
+  - The programs reach the server only through a relay that signs them in: once the program has
+    connected to a Unix socket of its own, Restow's hardened client opens the connection (address
+    rules, TLS and the confirmed certificate), the program gets the server's own greeting, and
+    TLS starts with the program's login; without TLS (an agent's "connect unencrypted") the relay
+    refuses the full sign-in of `caching_sha2_password` (`db_tls_missing`, use TLS) and any method
+    that would send the password in clear. No LOAD DATA LOCAL: the relay and the client's option
+    file switch local files off. User and password go to the program in an option file (0600, in
+    memory), never on a command line or in its environment.
+  - Restore always into a new schema with the source's character set and collation, stopping at
+    the first error; the DEFINER clauses of the dump programs' view, routine, trigger and event
+    headers are removed on the way (never in data), every event is created disabled (and switched
+    off once more at the end), a header the filter cannot check stops the restore
+    (`db_restore_unchecked`), and when the run fails only a schema carrying its marker table is
+    dropped. The run reports how many objects run with the restoring user's rights (routines and
+    views with SQL SECURITY DEFINER, triggers, events); a restore user of its own is recommended.
+    A restoring user who lacks a right (also a trigger or routine while the binary log is on)
+    gets `db_permission_missing`. The restore guide runs the client in binary mode and without
+    its commands that reach the file system.
+  - The rights matrix asks for `SHOW_ROUTINE` on MySQL 8.0.20 and later and, for check and
+    restore, for `CREATE VIEW`, `SHOW VIEW`, `TRIGGER` and `EVENT`.
+  - The application images carry MySQL 8.4's `mysqldump`, `mysql` and `mysqlbinlog` in
+    `/opt/mysql` (Oracle's archive, pinned by SHA-256 and checked against Oracle's key) and the
+    MariaDB 11.8 client from MariaDB's archive (key pinned in the repository), about 120 MB per
+    image; on arm64 the MySQL programs are stripped of their symbols. Every release carries the
+    source code of exactly these client versions (GPL-2.0) as `restow-db-clients_<v>_sources.tar`
+    and `.txt`. Migration 0112 (`database_backups.engine_options`).
+- Backups and restores of SQLite databases (docs/DATABASES.md 5.4, stage D5 of 0.6.0), by the
+  agent on the database's machine, on Linux, macOS and Windows.
+  - A connection names one SQLite file or a folder; for a folder, the agent backs up the files in
+    it whose names match its patterns (default `*.db`, `*.sqlite`, `*.sqlite3`, not recursive, at
+    most 50; more gives the note `db_sqlite_too_many_files`), recognised by the header
+    `SQLite format 3`, not by the extension. New files join at the next run. "Add database" takes
+    the patterns when the address is a path.
+  - A run copies each file with SQLite's online backup API in one read transaction: the copy holds
+    what the application wrote until then, also what is only in the WAL. The source is opened read
+    only and never through a link, and must be the same file before and after the copy
+    (`db_instance_changed` otherwise). The copy lies in a private folder of the agent's temporary
+    folder (the space is checked first, `db_no_space`) only until restic took it; files over
+    20 GiB are skipped with `db_too_large_for_sqlite_copy`. Objects are counted from
+    `sqlite_schema` (tables, indexes, triggers, views).
+  - A restore writes a new file, never over an existing one and never through a link: beside the
+    old file (default `<name>.restored-<UTC time><extension>`), in the connection's folder, or
+    under an absolute path of the machine (no network path, no `..`). It compares the SHA-256
+    with the backup, checks the file with `PRAGMA quick_check` and gives it the old file's owner
+    and mode (else the folder's owner, mode 0600). Download and restore guide as for the other
+    engines; the download is the database file itself.
+  - The agent compiles in the SQLite library `modernc.org/sqlite` (pure Go, BSD-3-Clause, SQLite
+    itself public domain) and nine modules it needs (MIT, BSD-3-Clause). Their license texts are
+    vendored in `licenses/agent-deps/` and listed in `THIRD_PARTY_NOTICES.md` and
+    `THIRD_PARTY_NOTICES.txt`; `scripts/ci/check-go-deps.mjs` allows exactly these modules. The
+    agent binary grows by about 6 MB.
+
+- SQL Server's native backup moves into the module "Databases" (docs/DATABASES.md 16 "D5 SQL
+  Server", first step). A backup job's SQL Server settings become one connection per machine and
+  instance, with the schedule "with the job" and the sign-in as the agent
+  (`NT SERVICE\RestowAgent`, as before); the machine's configuration, which agents 0.5.x read
+  too, is made from these connections. The backups stay in the machine's repository, with their
+  checks, restores and retention as in 0.5.x. Deleting such a connection in the module stops the
+  native backup of that instance. The module lists the databases of the machine's SQL inventory
+  (known by their `family_guid`, without tempdb) with their newest backup and the backups of the
+  machine's repository; restore, check and the restore script stay on the machine's page, where
+  the database page leads.
+  - The settings of such a connection (which databases, the staging folder of the machine, the
+    weekly check, on or off) are changed on its page in the module; the address, the agent, the
+    sign-in and the schedule stay as they are. The staging folder is one per machine and applies
+    to all of its instances.
+  - The backup job's dialog shows, instead of the SQL Server switch, the job machines' SQL Server
+    connections and "Take over reported instances" (`POST /databases/sqlserver/adopt`), which
+    makes a connection for every instance a machine of the job reported and that has none yet.
+    A job with SQL settings of 0.5.x still shows them while a machine reported no instance.
+  - A machine's page has the tab "Databases" (while the module is on, or when the machine
+    reports SQL Server) with every connection its agent runs; the native restore and check of
+    SQL Server stay there below the list. The URL stays `?tab=sql`.
+  - Own schedule: a connection can leave the machine's backup job once (never back) for an
+    interval of its own, when the machine's agent is 0.6.0 or newer (capability
+    `db_sqlserver_v1`). The worker plans it like the other engines; the agent runs it in its job
+    queue, under the machine's run lock, as one sql run of the machine into the machine's
+    repository, and the run of the module names that run (`endpointRunId`) and takes its
+    backups over (`endpoint_sql_backups.database_run_id`). Checks, restores, chain and
+    retention are the same as with the job. "Back up now" on the database page runs it.
+  - SQL login: with an own schedule the connection signs in as the agent or with an SQL login
+    (`authMethod` `integrated` or `password`). The credentials stay in the secret store and go
+    only into the one fetch of a run; the agent hands them to the script on stdin, which signs
+    in over shared memory with an `SqlCredential` (the password as a read-only `SecureString`,
+    never in the connection string). "With the job" it always signs in as the agent: the
+    credentials never go into the machine's configuration.
+  - Health checks: a connection that signs in as the agent takes the machine's SQL inventory as
+    its check (one sample per connection and inventory: good when the agent read the instance,
+    `db_login_failed` when the agent has no login there). A connection with an SQL login is
+    checked by the agent from 0.6.0 over shared memory with that login (sign-in, version, what
+    the login may do), at most every 15 minutes since each check starts PowerShell. Without a
+    connection test, a native connection shows "OK" once its last check was good.
+
+- Monthly billing close (Service Provider; integration API contract 1.11.0, additive): every
+  tenant's billed quantities (protected mailboxes, stored data, servers, clients, VMs,
+  containers, file shares) are sampled once a day, counted exactly like `GET /provider/billing`,
+  together with the prices in force that day, and each month is closed automatically on the 1st
+  at 00:00 in the installation's time zone (Installation › Server, else `RESTOW_TIME_ZONE`, `TZ`,
+  Europe/Berlin). A closed month bills the peak, the highest daily quantity of the month per
+  tenant and line, at the prices of the month's end (the last sampled day), so a close that runs
+  days late after a price change on the 1st still bills the old prices. A closed month never
+  changes: the database refuses any update or deletion of it. Corrections are separate entries
+  next to the close. A server that was off on the 1st closes the missed months on its next start;
+  days on which it was off have no sample and are shown as such (`sampledDays`). New endpoints:
+  `GET /api/v1/provider/billing/periods` (the closed months and when the open one closes),
+  `GET /api/v1/provider/billing/periods/{YYYY-MM}` (the closed month in the shape of
+  `GET /provider/billing` plus the peak date of each line, the close time and the corrections;
+  `404 urn:restow:problem:billing-period-open` for the current month) and
+  `POST /api/v1/provider/billing/periods/{YYYY-MM}/corrections` with the new provider-only scope
+  `billing:write` ("Billing corrections" in the web UI). Audited: `billing.period.closed`
+  (installation chain), `billing.correction.created` and `api.provider.billing.period.read`
+  (each tenant's chain), `billing.period.exported`.
+- Installation › Billing (Service Provider): the open month with the day it closes, every closed
+  month with its tenants, each line's peak, peak date, unit price and its source, the days sampled
+  against the days of the month and the corrections; the owner of the provider team adds a
+  correction with amount and reason; every month exports as CSV (one row per tenant and line, one
+  per correction; columns in docs/ARCHITECTURE.md, "Monatsabschluss der Abrechnung").
+- The provider's own webhooks (Service Provider): `/api/v1/provider/webhooks` for a provider key
+  with `webhooks:manage` (list, create, change, delete, renew the secret, send a test, the latest
+  deliveries) and the same under Installation › Provider API. Their first event is
+  `billing.period_closed` with `{period, closedAt, currency, tenants, total, url}` and no tenant
+  figures, queued in the transaction of the close. Deliveries are the signed `restow` envelope
+  (`scope: "provider"`), sent, retried and health-checked by the worker like a tenant webhook's;
+  a provider webhook that keeps failing alerts the provider (bell and provider recipients). Every
+  change is audited in the installation chain (`provider_webhook.*`).
+
+- Restore explorer, clearer about what is where:
+  - A box next to the page title names the chosen restore point and what it holds per area (mails,
+    appointments, contacts, files: count, size, folders, and what the source had deleted but the
+    restore point still keeps), next to what Microsoft 365 reported during that run (items in
+    visible and hidden mail folders, a drive's quota with its recycle bin, an online archive the
+    backup does not reach), with a note on why the sizes differ from the admin center
+    (`GET /snapshots/:id/summary`).
+  - The account list names each account's size ("Mailbox 1.44 GB · OneDrive 2.15 GB"), and the
+    person's column each area's count and size (Mail, Calendar, Contacts, OneDrive), from the
+    newest restore point (the browsed one for the account shown). The worker keeps these
+    figures on the restore point when the backup commits; restore points made before show none.
+  - The account and folder columns keep a minimum width (no more names broken letter by
+    letter at a laptop width), and the mail list shows the From and To columns only where the
+    subject keeps room.
+  - "Point in time" opens the restore point in effect at a chosen date and time
+    (`GET /snapshots?before=`).
+  - A date range (from, to, behind "Date range" next to the search field) narrows the list,
+    with or without search text: mail by receipt, appointments by start, files by change. "Search every restore point of this range" also
+    finds items deleted in the meantime; such a hit opens in its own restore point.
+
+- Ransomware detection judges deletions of mailboxes, group mailboxes and IMAP accounts
+  (docs/RANSOMWARE.md, "Deletions of a mailbox or IMAP account"). These backups send no
+  activity report, so the deletion signal compares each area's items (mail, calendar, contacts)
+  with the previous restore point: an area that lost at least 1,000 items and 25 % of them makes
+  the restore point suspicious (alert, retention hold, last clean restore point), with the
+  areas named. Mail moved to another folder does not count. A previous restore point made
+  before 0.6.0 is counted from the index; one already pruned leaves the signal not available.
+
+- The README lists which parts run on amd64 and arm64 ("Platforms" under "Requirements"):
+  server, agents and the Proxmox VE plugin, and that bare-metal restore needs amd64.
+
+### Changed
+
+- Licences sold from 1.0 on include five years of updates (`updates_until` five years after
+  the key was delivered) instead of twelve months; the yearly update package is not offered for now
+  (docs/LICENSING.md). Nothing changes for keys already issued.
+- `RESTOW_LICENSE_PUBLIC_KEY` applies only to a build without an embedded verification key (a
+  development build). The release images verify licence keys with the vendor's keys alone and
+  ignore the variable; the api says so in its log at start. The release smoke runs its stack on
+  a test image of the image under test without the vendor key (docs/CI.md).
+- `RESTOW_EDITION` has no effect any more, in demo mode too: without a licence key every
+  installation runs as Community. The public demo runs on a Service Provider key of its own,
+  which its seed installs (deploy/demo/README.md, "Edition").
+
+- "Retention paused" on a machine, file share, guest or mailbox now says why: the restore points
+  that hold it (newest first, up to three, the rest counted), each with its findings (which signal
+  fired, with its numbers and examples) and "Show the reasons" for its details.
+- The integration API contract moves from 1.10.0 to 1.11.0; every change is additive (new
+  endpoints and the scope `billing:write`).
+- `webhook_deliveries` holds the provider's deliveries too: `tenant_id` and `webhook_id` may be
+  null when `provider_webhook_id` is set (exactly one owner per row, checked by the database).
+
+### Fixed
+
+- The restore explorer's search kept the first 200 hits by folder and subject and only then
+  sorted them by date, so with more hits older mail never showed and the last date looked like
+  a limit of the backup. Hits are now ordered newest first before a page is cut, the total is
+  shown, and further pages load as the list is scrolled; folder listings load on scrolling too.
+- A bare-metal or Linux recovery could stop at its first step with "holders_busy" when a
+  partition was held for a moment after it had been released (an automount coming back, udev
+  still at work). The agent now tries the release again for about five seconds before it
+  reports the disk as busy.
+- A restore with a single command (oneshot) could end right after the switch with "network is
+  unreachable": the recovery environment reported to the instance while the network the
+  command measured was still coming up (the address is set before the default route, seen
+  with a /32 and an on-link gateway). That first report now waits up to a minute for the
+  route; an answer of the instance is not tried again.
+- A storage provider that answered with `503 ServiceUnavailable` or asked to slow down for more
+  than a second made backups, agent backups (restic: "unable to open config file … 500") and
+  pack reads of the storage check fail, because a request was given up after three attempts
+  within a second. Requests to S3 storage are now tried up to eight times over about a minute
+  and a half; each request that needed this is logged with the provider's request ids for its
+  support (docs/STORAGE.md, "When the provider is unavailable").
+
+### Security
+
+None.
+
+### Upgrade Notes
+
+- New images, a new agent for machines and for Proxmox VE nodes (`restow-pve`) and a new recovery
+  ISO; the `docker-compose.yml` of 0.5.2 stays. The nodes and the agents update with the server
+  (docs/UPDATING.md, "Nodes and agents").
+- Database migrations 0107 (databases module), 0108 (billing close), 0109 (provider webhooks,
+  the prices of each daily sample), 0110 (database health history), 0111 (database runs), 0112
+  (database backup options), 0113 (SQLite folders), 0114 (SQL Server connections), 0115 (licence
+  limits) and 0116 and 0117 (what the source reported and what the restore point holds per area,
+  kept on each restore point: `snapshots.source_signal`, `snapshots.content_summary`, one
+  nullable column each), applied in this order after 0106 from 0.5.4. 0109 checks every row of `webhook_deliveries` once when it adds the owner constraint;
+  the table only keeps 30 days of deliveries.
+- SQL Server: at its first start the api turns every backup job's SQL Server settings into
+  connections of the module, for each machine that has reported its instances; a machine that has
+  not keeps the job's settings until its next SQL inventory (at most six hours) does the same.
+  Nothing changes for the agents: they read the same settings, now made from the connections. The
+  module "Databases" stays on where a job had the native backup on (migration 0107).
+- The worker needs `RESTOW_MASTER_KEY` (it already does) to sign the provider webhooks'
+  deliveries.
+- Public demo (deploy/demo): `deploy/demo/.env` needs `RESTOW_DEMO_LICENSE_KEY`, a Service
+  Provider key issued for a fixed installation id; `reset.sh` refuses to start without it and
+  leaves the running demo alone. The first reset with the key is a full one (a new template).
+  `RESTOW_EDITION` can be removed from `.env`.
+- Rollback: the migrations are not reversible; going back to 0.5.6 needs the database dump taken
+  before the update (docs/UPDATING.md).
+
+### Known Issues
+
+- SQL Server in the module "Databases" is tested with recorded answers of the agent's script, not
+  against a real SQL Server; PostgreSQL, MySQL and MariaDB run for real in CI.
+- The licence limits count Microsoft 365 mailboxes by the directory sync's "sign-in blocked"
+  mark; that is not checked against a real tenant.
+- The retries against an unavailable S3 provider are tested against simulated `503` answers, not
+  against a real provider outage.
+- The known issues of 0.5.5 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
+
 ## [0.5.6] - 2026-11-27
 
 ### Summary

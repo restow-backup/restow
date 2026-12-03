@@ -26,7 +26,8 @@
     "notifications": "Benachrichtigungen",
     "branding": "Branding",
     "restoreMode": "Wiederherstellungsmodus",
-    "cluster": "Cluster"
+    "cluster": "Cluster",
+    "recoveryIso": "Recovery-ISO"
   },
   "descriptions": {
     "server": "Wie Browser diesen Server erreichen, ob Passkeys angeboten werden und die Zeitzone der Installation. Gilt für {scope, select, organisation {Ihre Organisation} other {alle Mandanten}}.",
@@ -49,7 +50,8 @@
     "notifications": "Wer auf Ihrer Seite was über {scope, select, organisation {Ihre Organisation} other {jeden Mandanten}} und die Installation erfährt: die Empfänger, die verpflichtenden, Sammelmails und die Zusammenfassungen.",
     "branding": "Ihr Logo, Absender, Akzentfarbe und Fußzeile in den Mails und Chat-Nachrichten {scope, select, organisation {Ihrer Organisation} other {aller Mandanten}}.",
     "restoreMode": "Nach dem Zurückspielen eines Datenbank-Dumps: Nichts wird gelöscht, bis ein Provider-Inhaber die zurückgespielte Datenbank geprüft hat.",
-    "cluster": "Worker-Knoten auf anderen Hosts: was sie brauchen, Einmal-Beitrittstoken, einen Knoten entfernen."
+    "cluster": "Worker-Knoten auf anderen Hosts: was sie brauchen, Einmal-Beitrittstoken, einen Knoten entfernen.",
+    "recoveryIso": "Das signierte ISO für die Wiederherstellung von Linux-Rechnern auf neuer Hardware: herunterladen und prüfen, bevor Sie es brauchen."
   },
   "access": {
     "owner": "Sie können diese Einstellungen ansehen. Zum Ändern brauchen Sie die Rolle Inhaber im Provider-Team.",
@@ -75,7 +77,8 @@
       "fileShares": "{count, plural, one {# Freigabe} other {# Freigaben}}",
       "jobs": "{count, plural, one {# Job} other {# Jobs}}",
       "nodes": "{count, plural, one {# Knoten} other {# Knoten}}",
-      "guests": "{count, plural, one {# VM oder Container} other {# VMs und Container}}"
+      "guests": "{count, plural, one {# VM oder Container} other {# VMs und Container}}",
+      "databases": "{count, plural, one {# Datenbank} other {# Datenbanken}}"
     }
   },
   "locked": {
@@ -770,6 +773,7 @@
       "enrollment_cleanup": "Bereinigung nach der Registrierung",
       "progress_marker_prune": "Aufräumen der Fortschrittsmarkierungen",
       "repository_copy_retention": "Aufbewahrung der Repository-Kopien",
+      "database_retention": "Aufbewahrung der Datenbanksicherungen",
       "storage_target_removal": "Entfernen eines Speicherziels",
       "primary_replacement": "Ersetzen des primären Speicherziels",
       "other": "Andere Löschung"

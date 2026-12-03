@@ -8,6 +8,7 @@ import {
   LICENSE_PUBLIC_KEY_ENV,
   LICENSE_PUBLIC_KEY_PLACEHOLDER,
   LicensePublicKeyError,
+  licensePublicKeyOverrideIgnored,
   parseLicensePublicKey,
   publicKeyFingerprint,
   resolveLicensePublicKey,
@@ -68,11 +69,43 @@ describe("resolveLicensePublicKey", () => {
     expect(resolveLicensePublicKey({})).toMatchObject({ status: "ready", source: "embedded" });
   });
 
-  it("prefers the environment override over the embedded key", () => {
-    const embedded = createTestLicenseSigner().publicKey;
-    const resolved = resolveLicensePublicKey({ [LICENSE_PUBLIC_KEY_ENV]: raw }, embedded);
+  it("ignores the override in a build with an embedded key [LICENSE-016]", () => {
+    const embedded = createTestLicenseSigner();
+    const resolved = resolveLicensePublicKey({ [LICENSE_PUBLIC_KEY_ENV]: raw }, embedded.publicKey);
+    expect(resolved).toMatchObject({
+      status: "ready",
+      source: "embedded",
+      fingerprint: publicKeyFingerprint(embedded.publicKeyObject),
+    });
+    expect(resolveLicensePublicKey({ [LICENSE_PUBLIC_KEY_ENV]: raw })).toMatchObject({
+      status: "ready",
+      source: "embedded",
+      fingerprint: publicKeyFingerprint(parseLicensePublicKey(EMBEDDED_LICENSE_PUBLIC_KEY)),
+    });
+  });
+
+  it("uses the override in a build without an embedded key", () => {
+    const resolved = resolveLicensePublicKey(
+      { [LICENSE_PUBLIC_KEY_ENV]: raw },
+      LICENSE_PUBLIC_KEY_PLACEHOLDER,
+    );
     expect(resolved.status === "ready" && resolved.source).toBe("environment");
     expect(resolved.status === "ready" && exportRawPublicKey(resolved.key)).toBe(raw);
+  });
+
+  it("says when the override is set but ignored", () => {
+    const embedded = createTestLicenseSigner().publicKey;
+    expect(licensePublicKeyOverrideIgnored({ [LICENSE_PUBLIC_KEY_ENV]: raw }, embedded)).toBe(true);
+    expect(licensePublicKeyOverrideIgnored({ [LICENSE_PUBLIC_KEY_ENV]: " " }, embedded)).toBe(
+      false,
+    );
+    expect(licensePublicKeyOverrideIgnored({}, embedded)).toBe(false);
+    expect(
+      licensePublicKeyOverrideIgnored(
+        { [LICENSE_PUBLIC_KEY_ENV]: raw },
+        LICENSE_PUBLIC_KEY_PLACEHOLDER,
+      ),
+    ).toBe(false);
   });
 
   it("uses a real embedded key when no override is set", () => {
@@ -86,8 +119,9 @@ describe("resolveLicensePublicKey", () => {
   });
 
   it("reports an unreadable override instead of falling back silently", () => {
-    const embedded = createTestLicenseSigner().publicKey;
-    expect(resolveLicensePublicKey({ [LICENSE_PUBLIC_KEY_ENV]: "typo" }, embedded)).toEqual({
+    expect(
+      resolveLicensePublicKey({ [LICENSE_PUBLIC_KEY_ENV]: "typo" }, LICENSE_PUBLIC_KEY_PLACEHOLDER),
+    ).toEqual({
       status: "invalid",
       source: "environment",
     });
@@ -110,9 +144,10 @@ describe("resolveLicensePublicKey: keyring", () => {
 
   it("uses the override alone, without the embedded keys", () => {
     const override = generateKeyPairSync("ed25519").publicKey;
-    const resolved = resolveLicensePublicKey({
-      RESTOW_LICENSE_PUBLIC_KEY: exportRawPublicKey(override),
-    });
+    const resolved = resolveLicensePublicKey(
+      { RESTOW_LICENSE_PUBLIC_KEY: exportRawPublicKey(override) },
+      LICENSE_PUBLIC_KEY_PLACEHOLDER,
+    );
     expect(resolved.status === "ready" && resolved.keyring.byKid.size).toBe(1);
   });
 

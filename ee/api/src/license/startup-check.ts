@@ -2,6 +2,8 @@ import { pathToFileURL } from "node:url";
 import { createDb } from "@restow/db";
 import {
   decideStartup,
+  LICENSE_PUBLIC_KEY_ENV,
+  licensePublicKeyOverrideIgnored,
   type QueryRunner,
   readInstalledKeyRow,
   type StartupDecision,
@@ -62,6 +64,12 @@ export async function runStartupLicenseCheck(
   deps: StartupCheckDeps = {},
 ): Promise<0 | 1> {
   const log = deps.log ?? defaultLog;
+  if (licensePublicKeyOverrideIgnored(env)) {
+    log(
+      "warn",
+      `${LICENSE_PUBLIC_KEY_ENV} is ignored: this build verifies licence keys with the vendor's embedded key only`,
+    );
+  }
   const url = env[STARTUP_CHECK_DATABASE_ENV]?.trim();
   if (!url) {
     log("warn", `licence start check skipped: ${STARTUP_CHECK_DATABASE_ENV} is not set`);

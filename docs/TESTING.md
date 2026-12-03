@@ -35,7 +35,10 @@ Postgres-16-Server zeigt (eine Rolle mit `CREATEDB`, z. B.
 `postgres://restow@localhost:5432/postgres`). Jede Suite legt ihre eigene Datenbank
 `restow_*_test` neu an (eine vorhandene wird vorher gelöscht) und migriert sie. Ohne die
 Variable werden sie übersprungen und als "skipped" gemeldet; CI stellt dafür einen
-Postgres-Service bereit und setzt die Variable.
+Postgres-Service bereit und setzt die Variable. Die Suite der Prüfung des Servers gegen echtes PostgreSQL
+(`packages/core/src/databases/probe/postgres.pg.test.ts`) braucht einen Server mit TLS und liest
+dafür `RESTOW_TEST_DATABASE_TLS_URL` (Port 5432); CI startet ihn mit
+`scripts/ci/start-postgres-tls.sh` (docs/CI.md "Postgres suites").
 
 - apps/api: `features/usage/usage.pg.test.ts`,
   `features/provider-team/provider-team.pg.test.ts` (Mitglieder: Einladung, Rollen,
@@ -93,6 +96,24 @@ Postgres-Service bereit und setzt die Variable.
   der eigenen Frist einer Regel), apps/api `features/reports/reports.pg.test.ts` (Frist der Regel)
 - apps/api: `features/imports/imports.pg.test.ts`, `features/exports/exports.pg.test.ts`,
   `features/restore/imported.pg.test.ts`, `features/archive/sent-at.pg.test.ts`
+- Datenbanken (docs/DATABASES.md, seit 0.6.0): packages/core `databases/probe/postgres.pg.test.ts`
+  (die Prüfung des Restow-Servers gegen dasselbe PostgreSQL 16: Erkennung ohne Port, TLS mit
+  Fingerabdruck, SCRAM-SHA-256, Rechte-Matrix nach echten Rollen, Kennwort nicht im Fehlertext;
+  legt eine Rolle an und löscht sie wieder), packages/db `databases.pg.test.ts` (RLS, CHECK-Regeln
+  der Ausführer, Identität, Kaskaden), apps/api `features/databases/databases.pg.test.ts`
+  (Prüfung über Server und Agent, Speichern aus der Prüfung, Zugangsdaten nie in Antworten oder
+  im Audit-Log, Netzschutz und Freigabe, eigene Datenbank, neues Zertifikat und neue Instanz,
+  Inventur). Seit D2 (Healthchecks): apps/api `features/databases/health.pg.test.ts` (Aufgabe
+  `db_health` im Heartbeat, Prüfungen einmal mit Zugangsdaten und Zertifikat, Bewertung und
+  Bereinigung der Proben, Verlauf, Größe je Tag, Band), apps/worker `databases/health.pg.test.ts`
+  (fällige Prüfungen des Servers mit Zertifikat und Netzfreigabe, `database.unreachable` nach drei
+  Fehlschlägen und `database.reachable` je einmal, eigene Datenbank, Wiederherstellungsmodus,
+  Verdichtung zu Stunden); packages/core `databases/probe/postgres.pg.test.ts` prüft die
+  Healthchecks gegen dasselbe PostgreSQL 16 (ein anderes Zertifikat: keine Anmeldung). Der
+  Agent prüft mit `RESTOW_TEST_DATABASE_URL` gegen echtes PostgreSQL
+  (`agent/internal/dbprobe/postgres_test.go`); MySQL, MariaDB und SQL Server laufen in allen
+  Stufen gegen nachgebaute Server (Begrüßung, Anmeldung, Antworten nach der
+  Protokollbeschreibung), die echte Versionsmatrix ist Stufe D7.
 - packages/db: `imports.pg.test.ts` (RLS, Segment-Eindeutigkeit, Kaskaden der Import-Tabellen),
   `rls.pg.test.ts` — RLS auf der echten Anwendungsrolle: ohne Pin keine
   Zeile, mit Pin auf Mandant A keine Zeile von B, kein Schreiben für B, kein Ändern des

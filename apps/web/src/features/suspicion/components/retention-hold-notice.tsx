@@ -20,22 +20,33 @@ import { formatBytes, formatDateTime } from "@/lib/format";
 import { isRecentSignInRequired } from "@/lib/recent-sign-in";
 
 import "../i18n";
-import type { SuspicionTarget } from "../api";
+import type { Suspicion, SuspicionTarget } from "../api";
 import {
   useMarkHoldFalseAlarm,
   useObjectSuspicions,
   useReleaseRetentionHold,
   useSuspicionScope,
 } from "../hooks";
-import { FALSE_ALARM_NOTE_MAX_LENGTH } from "./suspicion-dialog";
+import { FALSE_ALARM_NOTE_MAX_LENGTH, FindingList, SuspicionDialog } from "./suspicion-dialog";
 
 type Action = "release" | "falseAlarm";
+
+/** How many holding restore points the notice explains; the rest are counted. */
+const REASONS_SHOWN = 3;
+
+/** The restore points that hold retention, newest first (`holds` from 0.4.x on). */
+export function holdingPoints(list: readonly Suspicion[] | undefined): Suspicion[] {
+  return (list ?? [])
+    .filter((point) => point.holds ?? (point.active && point.verdict === "suspicious"))
+    .sort((a, b) => b.restorePointAt.localeCompare(a.restorePointAt));
+}
 
 /**
  * On an object (a machine, a file share, a VM or container, a mailbox or OneDrive) whose
  * retention is held on suspicion (docs/RANSOMWARE.md, "Retention hold"): "Retention paused:
  * suspicious restore point since ...", that backups go on and storage grows, and the two ways to
- * end it. "Release hold" is for administrators and asks for a recent sign-in (the identity dialog,
+ * end it, and why: each restore point that holds with its findings (which signal fired, with its
+ * numbers and examples) and a link to its details. "Release hold" is for administrators and asks for a recent sign-in (the identity dialog,
  * then the release runs again); "Mark as false alarm" calls every held finding one. Nothing while
  * retention is not held, or for a viewer who may not read the judgements.
  */
@@ -54,6 +65,7 @@ export function RetentionHoldNotice({
   const identity = useConfirmIdentity();
   const [action, setAction] = React.useState<Action | null>(null);
   const [note, setNote] = React.useState("");
+  const [opened, setOpened] = React.useState<Suspicion | null>(null);
   const noteId = React.useId();
 
   const hold = data?.hold;
@@ -63,6 +75,7 @@ export function RetentionHoldNotice({
   const language = i18n.language;
   const since = formatDateTime(hold.since, language) ?? hold.since;
   const text = note.trim().length > 0 ? note.trim() : null;
+  const holding = holdingPoints(data?.restorePoints);
 
   const close = () => {
     setAction(null);
@@ -111,6 +124,34 @@ export function RetentionHoldNotice({
               : null}{" "}
             {t("hold.reminder", { days: hold.reminderDays })}
           </p>
+          {holding.length > 0 ? (
+            <div className="space-y-2" data-slot="retention-hold-reasons">
+              {holding.slice(0, REASONS_SHOWN).map((point) => (
+                <div key={point.id} className="space-y-1" data-slot="retention-hold-reason">
+                  <div className="flex flex-wrap items-baseline gap-x-2 font-medium">
+                    <span>
+                      {t("hold.reason", {
+                        time:
+                          formatDateTime(point.restorePointAt, language) ?? point.restorePointAt,
+                      })}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="h-auto p-0"
+                      onClick={() => setOpened(point)}
+                    >
+                      {t("details.open")}
+                    </Button>
+                  </div>
+                  {point.findings.length > 0 ? <FindingList judgement={point} /> : null}
+                </div>
+              ))}
+              {holding.length > REASONS_SHOWN ? (
+                <p>{t("hold.moreReasons", { count: holding.length - REASONS_SHOWN })}</p>
+              ) : null}
+            </div>
+          ) : null}
           {canReleaseHold || canMarkFalseAlarm ? (
             <div className="flex flex-wrap gap-2">
               {canMarkFalseAlarm ? (
@@ -127,6 +168,14 @@ export function RetentionHoldNotice({
           ) : null}
         </AlertDescription>
       </Alert>
+      {opened ? (
+        <SuspicionDialog
+          judgement={opened}
+          objectName={objectName}
+          open
+          onOpenChange={(open) => (open ? null : setOpened(null))}
+        />
+      ) : null}
       <Dialog open={action !== null} onOpenChange={(open) => (open ? null : close())}>
         <DialogContent className="sm:max-w-lg" data-slot="retention-hold-dialog">
           <DialogHeader>

@@ -1,0 +1,30 @@
+{
+  "runId": "7b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e",
+  "kind": "restore",
+  "connection": {
+    "connectionId": "8c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+    "engine": "postgresql",
+    "host": "10.0.0.5",
+    "port": 5432,
+    "loginDatabase": null,
+    "authMethod": "password",
+    "user": "restow_backup",
+    "password": "fixture-only-password",
+    "allowUnencrypted": false,
+    "pinnedFingerprintSha256": "3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A:3A",
+    "instanceKey": "postgresql:7300000000000000042",
+    "path": null,
+    "pathPatterns": null,
+    "instance": null,
+    "sql": null,
+    "selection": { "mode": "all", "names": [], "exclude": ["scratch"] }
+  },
+  "repository": null,
+  "restore": {
+    "fileName": "postgresql/app.pgdump",
+    "sha256": "9d1f8e0c3b2a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6",
+    "targetName": "app_restored_20261118_100000",
+    "engineOptions": {}
+  },
+  "maxDurationSeconds": 43200
+}

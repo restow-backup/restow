@@ -81,6 +81,28 @@ func TestContractFixturesRoundTrip(t *testing.T) {
 		{"finish-sql-verify-red.json", func() any { return &FinishRequest{} }, false},
 		{"finish-sql-verify-incomplete.json", func() any { return &FinishRequest{} }, false},
 		{"finish-backup-notices.json", func() any { return &FinishRequest{} }, true},
+		// The module "Databases" (D1): a connection test and the inventory.
+		{"db-probe-spec.json", func() any { return &DBProbeSpec{} }, false},
+		{"db-probe-result-postgresql.json", func() any { return &DBProbeResult{} }, false},
+		{"db-probe-result-mariadb.json", func() any { return &DBProbeResult{} }, false},
+		{"db-probe-result-failed.json", func() any { return &DBProbeResult{} }, false},
+		{"db-probe-result-sqlite.json", func() any { return &DBProbeResult{} }, false},
+		{"heartbeat-db-inventory.json", func() any { return &HeartbeatRequest{} }, true},
+		// D2: the health checks of a db_health task and what the agent posts.
+		{"db-health-plan.json", func() any { return &DBHealthPlan{} }, false},
+		{"db-health-samples.json", func() any { return &DBHealthSamples{} }, false},
+		// D3: a backup or restore run, once with its credentials, and its report.
+		{"db-run-spec.json", func() any { return &DBRunSpec{} }, false},
+		{"db-run-spec-backup.json", func() any { return &DBRunSpec{} }, false},
+		{"db-run-finish.json", func() any { return &DBRunFinish{} }, false},
+		// D4: a MySQL report (server_uuid, schemas without OID, character set).
+		{"db-run-finish-mysql.json", func() any { return &DBRunFinish{} }, false},
+		// D5: SQLite, a folder's files, a report under the folder's identity, a restore elsewhere.
+		{"db-probe-result-sqlite-folder.json", func() any { return &DBProbeResult{} }, false},
+		{"db-run-finish-sqlite.json", func() any { return &DBRunFinish{} }, false},
+		{"db-run-spec-sqlite-restore.json", func() any { return &DBRunSpec{} }, false},
+		{"db-run-spec-sqlserver.json", func() any { return &DBRunSpec{} }, false},
+		{"db-run-finish-sqlserver.json", func() any { return &DBRunFinish{} }, false},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
@@ -99,6 +121,9 @@ func TestContractTasks(t *testing.T) {
 	}{
 		{"task-sql-verify.json", TaskSQLVerify, func() any { return &SQLVerifyParams{} }},
 		{"task-sql-restore.json", TaskSQLRestore, func() any { return &SQLRestoreParams{} }},
+		{"task-db-probe.json", TaskDBProbe, func() any { return &DBProbeTaskParams{} }},
+		{"task-db-health.json", TaskDBHealth, func() any { return &DBHealthTaskParams{} }},
+		{"task-db-backup.json", TaskDBBackup, func() any { return &DBRunTaskParams{} }},
 	} {
 		t.Run(c.file, func(t *testing.T) {
 			raw := readFixture(t, c.file)

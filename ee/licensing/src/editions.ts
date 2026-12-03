@@ -25,7 +25,7 @@ export function isKeyedEdition(value: unknown): value is KeyedEdition {
 
 /**
  * Where the edition in effect comes from: an installed, verified license key,
- * or the environment (Community, or the demo's `RESTOW_EDITION`).
+ * or the environment (Community, the edition without a key).
  */
 export type LicenseSource = "key" | "environment";
 
@@ -44,27 +44,16 @@ export interface EffectiveLicense {
   runAsCommunity?: true;
 }
 
-/** Environment variable naming the edition of the public demo (deploy/demo). */
-export const DEMO_EDITION_ENV = "RESTOW_EDITION";
-/** Demo mode switch of the core (apps/api config `demo.enabled`). */
-export const DEMO_MODE_ENV = "RESTOW_DEMO";
-
 /**
- * The edition that applies without a key: Community. `RESTOW_EDITION` is
- * honoured only in demo mode (`RESTOW_DEMO=true`), where the read-only public
- * demo shows the Service Provider functions without a key
- * (deploy/demo/README.md). Anywhere else the variable has no effect, so a
- * leftover value never unlocks anything.
+ * The edition that applies without a key: Community, always. No variable and no
+ * mode unlocks an edition; only a signed key does. The public demo runs on a key
+ * of its own like any other installation (deploy/demo/README.md, "Edition"), and
+ * `RESTOW_EDITION`, which the demo once set, has no effect any more.
  */
 export function environmentEdition(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  _env: Readonly<Record<string, string | undefined>> = process.env,
 ): LicenseEdition {
-  const demo = (env[DEMO_MODE_ENV] ?? "").trim().toLowerCase() === "true";
-  if (!demo) {
-    return "community";
-  }
-  const named = (env[DEMO_EDITION_ENV] ?? "").trim().toLowerCase();
-  return isLicenseEdition(named) ? named : "community";
+  return "community";
 }
 
 /** The license in effect: an installed key's terms win, otherwise the environment's edition. */

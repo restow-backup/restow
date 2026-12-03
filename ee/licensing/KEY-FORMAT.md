@@ -28,12 +28,13 @@ restow-license-v1.<payload>.<signature>
 ## Payload members
 
 Six members are **required** (every key ever issued has them). Three are **optional**
-(0.4.5). Any further member is **ignored** by builds from 0.4.5 on.
+from 0.4.5 and three more from 0.6.0. Any further member is **ignored** by builds from 0.4.5
+on, so a key with the 0.6.0 members still installs on 0.4.5 to 0.5.x, which do not apply them.
 
 | Member | Required | Type and rule | Meaning |
 | --- | --- | --- | --- |
 | `edition` | yes | `"business"` or `"service_provider"` | The edition the key unlocks. |
-| `mailbox_limit` | yes | `null`, or an integer > 0 | Reserved. Issue `null`. A number is accepted and has no effect. |
+| `mailbox_limit` | yes | `null`, or an integer > 0 | The most mailboxes the key covers (from 0.6.0, docs/LICENSING.md "Limits"); `null`: no limit. Builds before 0.6.0 ignore the value. |
 | `multi_tenant` | yes | boolean, `true` exactly for `service_provider` | Must match the edition, or the key is refused. |
 | `licensee` | yes | string, not blank, at most 200 characters | Shown on the licence page. |
 | `installation_id` | yes | string, not blank, at most 200 characters | The installation ID the operator quotes (a UUID, compared without regard to case). |
@@ -41,6 +42,9 @@ Six members are **required** (every key ever issued has them). Three are **optio
 | `series` | no | string, a major version: `"0"` or `"1"` to `"9999"` without leading zero; `null` = absent | The major version series a key **without** update period covers. Absent: `"1"`. |
 | `updates_until` | no | `YYYY-MM-DD`, a real calendar day; `null` = absent | Last day (UTC) of the update period. Absent: no update period, `series` decides. |
 | `kid` | no | string `[A-Za-z0-9_-]{1,64}`; `null` = absent | The signing key, see below. Absent: the original vendor key. |
+| `tenant_limit` | no | `null`, or an integer > 0 (0.6.0) | The most customer tenants a Service Provider key covers; absent or `null`: no limit. |
+| `license_id` | no | string `[A-Za-z0-9_-]{1,64}`; `null` = absent (0.6.0) | The licence the key belongs to, the same over its upgrades. |
+| `revision` | no | integer >= 1; `null` = absent, read as 1 (0.6.0) | The upgrade of the licence the key is. A key with a lower `revision` than one of the same `license_id` installed before is refused (`superseded_revision`). |
 
 A key with a required member missing, a member of the wrong type, an `updates_until`
 that is no calendar day (`2027-02-30`) or a timestamp, or a contradiction between
@@ -56,10 +60,12 @@ that is no calendar day (`2027-02-30`) or a timestamp, or a contradiction betwee
   images carry (the commit date of the release tag, `RESTOW_RELEASED_AT`, also published
   as the `released:` line of the release notes). `series` is informational for such a key;
   issue `"1"` for keys sold in the 1.x series.
-- A renewal (one more year of updates) is a **new key of the same edition** whose
-  `updates_until` is one year after the previous one (chained, not counted from the
-  purchase). Installing it replaces the active key, which stays in the installation's
-  history.
+- A key sold from 1.0 on carries `updates_until` five years after its delivery. A later
+  renewal is a **new key of the same edition** whose `updates_until` continues from the previous
+  one (chained, not counted from the renewal). Installing it replaces the active key, which
+  stays in the installation's history.
+- An upgrade (a larger limit, Business to Service Provider) is a new key with the same
+  `license_id`, a higher `revision` and the same `updates_until`.
 - Releases a key does not cover keep every release it does cover working forever, with
   all modules. A later release starts with the key's modules off only when the operator
   asks for it (`RESTOW_RUN_AS_COMMUNITY=1`), otherwise it does not start and the previous
@@ -123,7 +129,7 @@ The same with the series named (builds from 0.4.5 on only):
 }
 ```
 
-A key sold after 1.0, with twelve months of updates:
+A key sold after 1.0, with five years of updates and its limit (0.6.0):
 
 ```json
 {
@@ -134,12 +140,16 @@ A key sold after 1.0, with twelve months of updates:
   "installation_id": "0b6e2c1a-4f3d-4e5a-9b8c-7d6e5f4a3b2c",
   "issued_at": "2028-01-15T10:30:00Z",
   "series": "1",
-  "updates_until": "2029-01-15",
-  "kid": "9f58f8deb1a097c1"
+  "updates_until": "2033-01-15",
+  "kid": "9f58f8deb1a097c1",
+  "tenant_limit": 25,
+  "license_id": "3c9e7a10-5b2d-4f61-8a4e-2d7c1b9f0e53",
+  "revision": 1
 }
 ```
 
-Its renewal one year later (the same edition and installation; it replaces the key above):
+Its upgrade to 40 tenants a year later (the same licence and update period; it replaces the
+key above, which this installation then never takes again):
 
 ```json
 {
@@ -150,8 +160,11 @@ Its renewal one year later (the same edition and installation; it replaces the k
   "installation_id": "0b6e2c1a-4f3d-4e5a-9b8c-7d6e5f4a3b2c",
   "issued_at": "2029-01-10T08:00:00Z",
   "series": "1",
-  "updates_until": "2030-01-15",
-  "kid": "9f58f8deb1a097c1"
+  "updates_until": "2033-01-15",
+  "kid": "9f58f8deb1a097c1",
+  "tenant_limit": 40,
+  "license_id": "3c9e7a10-5b2d-4f61-8a4e-2d7c1b9f0e53",
+  "revision": 2
 }
 ```
 
@@ -164,4 +177,5 @@ Its renewal one year later (the same edition and installation; it replaces the k
 | `bad_signature` | The signature does not verify with the key `kid` names (or the original key). |
 | `invalid_payload` | Not JSON, or a member breaks a rule above. |
 | `installation_mismatch` | `installation_id` is not this installation's ID. |
+| `superseded_revision` | A higher `revision` of the same `license_id` was installed here before (0.6.0). |
 | `outside_update_period` | Valid, but it does not cover the release the installation runs. |

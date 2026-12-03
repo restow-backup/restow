@@ -53,7 +53,7 @@
     "emptyRoot": "Dieser Sicherungsstand enthält keine Elemente.",
     "loadError": "Der Ordner konnte nicht geladen werden.",
     "rootLocation": "Oberste Ebene",
-    "shown": "{shown} von {total} angezeigt",
+    "shown": "{shown} von {total} Einträgen angezeigt",
     "accounts": {
       "title": "Konten",
       "searchLabel": "Konten durchsuchen",
@@ -170,10 +170,10 @@
       "clear": "Suche löschen",
       "results": "{count, plural, =0 {Keine Treffer} one {# Treffer} other {# Treffer}} für „{query}“",
       "none": "Nichts gefunden für „{query}“",
-      "noneDescription": "Die Suche umfasst Namen, Pfade und E-Mail-Betreffe an diesem Sicherungsstand.",
+      "noneDescription": "Die Suche umfasst Namen, Pfade, E-Mail-Betreffe, Absender und Empfänger an diesem Sicherungsstand.",
       "loadError": "Die Suche ist fehlgeschlagen.",
-      "scope": "Durchsucht wurden Namen, Pfade und Betreffe an diesem Sicherungsstand.",
-      "truncated": "Es werden nur die ersten {shown} Treffer angezeigt. Verfeinern Sie die Suche, um sie einzugrenzen."
+      "shown": "{shown} von {total} Treffern geladen, neueste zuerst. Weitere laden beim Scrollen.",
+      "shownPeriod": "{shown} von {total} Treffern geladen, neueste zuerst, aus allen Sicherungsständen des Zeitraums. Ein Element aus einem älteren Sicherungsstand öffnet sich in diesem Sicherungsstand."
     },
     "whole": {
       "trigger": "Gesamter Sicherungsstand",
@@ -245,6 +245,67 @@
         "notRecorded": "Einige ausgewählte Nachrichten wurden archiviert, bevor ihr Inhaltsverweis gespeichert wurde. Sie lassen sich nur exportieren.",
         "notInGap": "Einige ausgewählte Nachrichten gehören nicht zu dem, was seit Beginn der neuesten Sicherung ins Archiv kam, etwa weil inzwischen eine neue Sicherung lief. Laden Sie die Liste neu und wählen Sie erneut aus."
       }
+    },
+    "range": {
+      "label": "Zeitraum",
+      "from": "Von",
+      "to": "Bis",
+      "clear": "Zeitraum entfernen",
+      "across": "Alle Sicherungsstände des Zeitraums durchsuchen: findet auch Elemente, die zwischendurch gelöscht wurden.",
+      "results": "{count, plural, =0 {Keine Elemente} one {# Element} other {# Elemente}}",
+      "between": "vom {from} bis {to}",
+      "since": "ab {from}",
+      "until": "bis {to}",
+      "betweenPeriod": "vom {from} bis {to}, alle Sicherungsstände des Zeitraums",
+      "sincePeriod": "ab {from}, alle Sicherungsstände des Zeitraums",
+      "untilPeriod": "bis {to}, alle Sicherungsstände des Zeitraums",
+      "none": "In diesem Zeitraum liegt nichts",
+      "noneDescriptionPeriod": "Alle Sicherungsstände des Zeitraums wurden durchsucht. E-Mails zählen nach Eingang, Termine nach Beginn, Dateien nach der letzten Änderung.",
+      "buttonBetween": "{from} bis {to}",
+      "buttonSince": "ab {from}",
+      "buttonUntil": "bis {to}",
+      "periodShort": "alle Stände"
+    },
+    "shownFolders": "{count, plural, one {# Ordner} other {# Ordner}}",
+    "jump": {
+      "trigger": "Zeitpunkt",
+      "label": "Sicherungsstand zu einem Zeitpunkt",
+      "description": "Wählen Sie Datum und Uhrzeit: Es öffnet sich der Sicherungsstand, der damals galt, also der letzte, der bis dahin abgeschlossen war.",
+      "go": "Öffnen",
+      "found": "Sicherungsstand #{sequence} vom {date} geöffnet.",
+      "noneBefore": "Zu diesem Zeitpunkt gab es noch keinen Sicherungsstand. Der älteste ist vom {date}.",
+      "failed": "Der Sicherungsstand ließ sich nicht ermitteln."
+    },
+    "summary": {
+      "label": "Inhalt dieses Sicherungsstands",
+      "heading": "Sicherungsstand #{sequence} vom {date} enthält",
+      "empty": "Nichts: Dieser Sicherungsstand enthält keine Elemente.",
+      "areas": {
+        "mail": "E-Mail",
+        "calendar": "Kalender",
+        "contacts": "Kontakte",
+        "files": "Dateien"
+      },
+      "count": {
+        "mail": "{count, plural, one {{formatted} E-Mail} other {{formatted} E-Mails}}",
+        "calendar": "{count, plural, one {{formatted} Termin} other {{formatted} Termine}}",
+        "contacts": "{count, plural, one {{formatted} Kontakt} other {{formatted} Kontakte}}",
+        "files": "{count, plural, one {{formatted} Datei} other {{formatted} Dateien}}",
+        "other": "{count, plural, one {{formatted} Element} other {{formatted} Elemente}}"
+      },
+      "size": "{bytes} · {folders, plural, =0 {keine Ordner} one {# Ordner} other {# Ordner}}",
+      "deleted": "{count, plural, one {dazu {formatted} in der Quelle gelöschtes, hier noch enthalten} other {dazu {formatted} in der Quelle gelöschte, hier noch enthalten}}",
+      "source": "Laut Microsoft 365:",
+      "sourceAt": "Laut Microsoft 365 ({date}):",
+      "sourceMailbox": "{visible} Elemente in den Mail-Ordnern, {hidden} in versteckten Ordnern.",
+      "sourceDrive": "{used} belegt, davon {deleted} im Papierkorb (zählt auch Versionen und Systemlisten).",
+      "sourceDriveRoot": "{bytes} unterhalb des Stammordners.",
+      "sourceUnknown": "keine Angaben.",
+      "sourceNone": "Für diesen Sicherungsstand liegen keine Angaben von Microsoft 365 vor (vor 0.6.0 gesichert, oder Microsoft 365 hat nicht geantwortet).",
+      "archive": "Online-Archiv: wird nicht gesichert",
+      "note": "Die Größen sind der Inhalt dieses Sicherungsstands, so wie eine Wiederherstellung ihn zurückbringt (E-Mails im MIME-Format mit kodierten Anhängen, daher meist größer als in Microsoft 365). Microsoft 365 zählt die Postfachgröße anders. Wie viel Platz alle Sicherungsstände auf dem Speicherziel belegen, steht unter „Repositories“.",
+      "noteFiles": "Die Größen sind der Inhalt dieses Sicherungsstands, so wie eine Wiederherstellung ihn zurückbringt. Microsoft 365 zählt auch Versionen und den Papierkorb mit. Wie viel Platz alle Sicherungsstände auf dem Speicherziel belegen, steht unter „Repositories“.",
+      "details": "Einzelheiten zu diesem Sicherungsstand"
     }
   },
   "details": {

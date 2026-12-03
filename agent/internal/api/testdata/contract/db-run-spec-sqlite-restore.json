@@ -1,0 +1,38 @@
+{
+  "runId": "7b2c3d4e-5f60-4b7c-9d8e-9f0a1b2c3d4e",
+  "kind": "restore",
+  "connection": {
+    "connectionId": "9d4e5f60-7b8c-4d9e-8f0a-2b3c4d5e6f70",
+    "engine": "sqlite",
+    "host": null,
+    "port": null,
+    "loginDatabase": null,
+    "authMethod": "password",
+    "user": null,
+    "password": null,
+    "allowUnencrypted": false,
+    "pinnedFingerprintSha256": null,
+    "instanceKey": "sqlite:C:\\ProgramData\\App\\data:3735928559:844424930131969:2026-11-30T09:00:00Z",
+    "path": "C:\\ProgramData\\App\\data",
+    "pathPatterns": [
+      "*.db",
+      "*.sqlite"
+    ],
+    "instance": null,
+    "sql": null,
+    "selection": {
+      "mode": "all",
+      "names": [],
+      "exclude": []
+    }
+  },
+  "repository": null,
+  "restore": {
+    "fileName": "sqlite/app.db",
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "targetName": "app-copy.db",
+    "targetFolder": "D:\\Restore",
+    "engineOptions": {}
+  },
+  "maxDurationSeconds": 43200
+}

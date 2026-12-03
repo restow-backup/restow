@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/restow-backup/restow/agent/internal/api"
@@ -87,7 +88,7 @@ func (r *Recover) oneshotSession(ctx context.Context, target *baremetal.Target) 
 	s.registerSecret()
 	r.session = s
 	r.UI.Say("approval.match", "match", FormatMatchCode(s.MatchCode()))
-	if err := s.OneshotBooted(ctx, ExchangeHardware(target)); err != nil {
+	if err := oneshotBootedOnceUp(ctx, s, ExchangeHardware(target)); err != nil {
 		if IsProblem(err, ProblemSessionEnded) || IsProblem(err, ProblemStateConflict) {
 			r.UI.Say("oneshot.session_ended")
 			return &problemError{code: ProblemAccessExpired, err: err}
@@ -113,6 +114,35 @@ func (r *Recover) oneshotSession(ctx context.Context, target *baremetal.Target) 
 		r.oneshotRemote(ctx, st.Oneshot.SSHKeys)
 	}
 	return nil
+}
+
+// networkUpWait bounds how long the first report waits for the network
+// the command measured: one try a second.
+const networkUpWait = 60
+
+// oneshotBootedOnceUp reports the boot (OneshotBooted) as soon as the
+// network allows it. networkd sets an interface's address before its
+// default route, so right after the reload every connection can end with
+// "network is unreachable" for a moment (seen with a /32 and an on-link
+// gateway, case O-E1 of the recovery tests). Only such a refusal of the
+// local network stack is tried again, for up to a minute: the request has
+// not left the machine. Anything else, an answer of the instance included,
+// is returned as before.
+func oneshotBootedOnceUp(ctx context.Context, s *Session, hw api.RecoveryHardware) error {
+	for try := 1; ; try++ {
+		err := s.OneshotBooted(ctx, hw)
+		if err == nil || !networkNotUpYet(err) || try >= networkUpWait || ctx.Err() != nil {
+			return err
+		}
+		if serr := s.sleep(ctx, time.Second); serr != nil {
+			return err
+		}
+	}
+}
+
+// networkNotUpYet: the local stack has no route to the instance (yet).
+func networkNotUpYet(err error) bool {
+	return errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.EHOSTUNREACH)
 }
 
 // oneshotRemote starts sshd with the keys of root of the fresh machine,

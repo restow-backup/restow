@@ -1556,6 +1556,12 @@ Express (2019 und 2022), auf echter Hardware mit 2019 Standard und 2022 Express 
   (`IS_SRVROLEMEMBER`, `HAS_PERMS_BY_NAME`) und meldet `sql_login_missing` bzw.
   `sql_permission_missing` je Datenbank. Dass die Dienst-SID als Windows-Anmeldung über die
   lokale Verbindung greift, ist **[CI]**.
+- **Ab 0.6.0** (docs/DATABASES.md 16 "D5 SQL Server"): Eine Verbindung mit eigenem Zeitplan
+  kann sich statt als Dienst-SID mit einem **SQL-Login** anmelden. Benutzer und Passwort liegen
+  im Geheimnisspeicher, gehen nur in den einmaligen Abruf eines Laufs und von dort über stdin an
+  das Skript, das sich über dieselbe Shared-Memory-Verbindung mit `SqlCredential` anmeldet (das
+  Passwort als schreibgeschützter `SecureString`, nie im Verbindungstext). "Mit dem Job" bleibt
+  die Anmeldung immer integriert.
 - Entdeckung: Instanzen aus `HKLM\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL`,
   Dienstkonto aus der Dienstkonfiguration (`QueryServiceConfigW`, in `winapi` vorhanden), dann
   `sys.databases` (Name, `family_guid` und `database_guid` aus `sys.database_recovery_status`, Zustand,
@@ -1569,6 +1575,11 @@ Express (2019 und 2022), auf echter Hardware mit 2019 Standard und 2022 Express 
   exclude: [...], mode: "alongside" | "own_log_chain", logIntervalMinutes, stagingDir,
   verify: { schedule, maxGiB, physicalOnly } }`. Vorgabe: aus; mit Erkennung einer Instanz
   bietet die Job-Seite es an. W2a kennt nur `alongside`.
+  **Ab 0.6.0** stehen diese Einstellungen nicht mehr im Job, sondern je Rechner und Instanz als
+  Verbindung im Modul "Datenbanken" (docs/DATABASES.md 16 "D5 SQL Server"); `config.sql`, die
+  der Agent liest, bildet der Server aus den Verbindungen "mit dem Job". Eine Verbindung mit
+  eigenem Zeitplan läuft als `db_backup`-Lauf des Moduls und schreibt in dasselbe Repository
+  und dieselben Tabellen.
 - **Full** je Datenbank: `COPY_ONLY, CHECKSUM, NO_COMPRESSION`. `NO_COMPRESSION` steht
   ausdrücklich da, weil sonst die Serveroption `backup compression default` komprimiert und die
   Deduplizierung verloren geht (H-Fall mit erzwungener Kompression). Ziel

@@ -9,7 +9,7 @@ control, and every week reads a sample of each backup back through the restore
 path and compares it with the recorded hashes. A backup only counts as
 restorable once it has been read back.
 
-**Status: beta (0.5.6).** Run it alongside your
+**Status: beta (0.6.0).** Run it alongside your
 existing backups, not as your only one, until you have verified restores
 against your own data. Microsoft 365 backup and restore have been tested
 against a simulated Graph API, never against a real Microsoft 365 tenant. What
@@ -265,6 +265,21 @@ and when the installer finds unused space it prints this command with the
 right names. If `VFree` is 0, there is nothing to extend: the disk itself has to
 be larger.
 
+#### Platforms
+
+What runs on which processor architecture. Everything marked "yes" is built and tested for
+that architecture in every release.
+
+| Part | amd64 | arm64 | Notes |
+| --- | --- | --- | --- |
+| Server (Docker images, install script) | yes | yes | Each release is built and smoke-tested on native runners of both. |
+| Agent for Linux | yes | yes | |
+| Agent for macOS | yes | yes | arm64 is Apple silicon. |
+| Agent for Windows | yes (preview) | no | |
+| Bare-metal restore of Linux (recovery ISO, single-command restore) | yes (preview) | no | An arm64 machine's whole-machine backup is taken, but there is no arm64 recovery ISO to restore it onto new hardware; its files can be restored. |
+| Bare-metal restore of Windows | not yet | no | Windows machines are backed up file by file; a bare-metal restore for Windows is planned. |
+| Proxmox VE plugin | yes | no | Proxmox VE itself is amd64 only. |
+
 ### Install with the script (recommended)
 
 Every release carries `install.sh`, which sets up the release stack on such a
@@ -279,8 +294,8 @@ the cosign signatures of the two images and starts the stack. Download it,
 check it, then run it:
 
 ```sh
-curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.5.6/install.sh
-curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.5.6/install.sh.sha256
+curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.6.0/install.sh
+curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.6.0/install.sh.sha256
 sha256sum -c install.sh.sha256
 sudo bash install.sh
 ```
@@ -309,10 +324,10 @@ the script is the one the release workflow published, verify the signed
 checksum list with [cosign](https://docs.sigstore.dev/cosign/) first:
 
 ```sh
-curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.5.6/SHA256SUMS
-curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.5.6/SHA256SUMS.sigstore.json
+curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.6.0/SHA256SUMS
+curl -fsSLO https://github.com/restow-backup/restow/releases/download/v0.6.0/SHA256SUMS.sigstore.json
 cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity https://github.com/restow-backup/restow/.github/workflows/release.yml@refs/tags/v0.5.6 \
+  --certificate-identity https://github.com/restow-backup/restow/.github/workflows/release.yml@refs/tags/v0.6.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 sha256sum -c --ignore-missing SHA256SUMS
 ```
@@ -371,7 +386,7 @@ installation without its `.env`. It never updates an installation (see
 As a shortcut, the script also runs straight from the download:
 
 ```sh
-curl -fsSL https://github.com/restow-backup/restow/releases/download/v0.5.6/install.sh | sudo bash
+curl -fsSL https://github.com/restow-backup/restow/releases/download/v0.6.0/install.sh | sudo bash
 ```
 
 That runs whatever arrives without your own check of the script first. It still
@@ -436,12 +451,12 @@ step 2.
 
 1. **Get the release stack.** It runs the published, signed images and builds
    nothing. Download `docker-compose.yml` and `env.example` from the
-   [release assets](https://github.com/restow-backup/restow/releases/tag/v0.5.6)
+   [release assets](https://github.com/restow-backup/restow/releases/tag/v0.6.0)
    into an empty directory and run `cp env.example .env`, or clone the tag and
    work in `deploy/release/`:
 
    ```sh
-   git clone --branch v0.5.6 https://github.com/restow-backup/restow.git
+   git clone --branch v0.6.0 https://github.com/restow-backup/restow.git
    cd restow/deploy/release
    cp .env.example .env
    ```
@@ -449,11 +464,11 @@ step 2.
 2. **Fill in `.env`.** Every variable is explained on
    [docs.restowbackup.com](https://docs.restowbackup.com); everything below
    "Optional" can stay empty. At minimum the two images of one build, either the
-   full build (`RESTOW_IMAGE=ghcr.io/restow-backup/restow:0.5.6`,
-   `RESTOW_WEB_IMAGE=ghcr.io/restow-backup/restow-web:0.5.6`; Business and
+   full build (`RESTOW_IMAGE=ghcr.io/restow-backup/restow:0.6.0`,
+   `RESTOW_WEB_IMAGE=ghcr.io/restow-backup/restow-web:0.6.0`; Business and
    Service Provider stay locked until a license key is installed) or the
-   Community build (`ghcr.io/restow-backup/restow-community:0.5.6`,
-   `ghcr.io/restow-backup/restow-web-community:0.5.6`; the Apache-2.0 core
+   Community build (`ghcr.io/restow-backup/restow-community:0.6.0`,
+   `ghcr.io/restow-backup/restow-web-community:0.6.0`; the Apache-2.0 core
    alone), then `POSTGRES_PASSWORD`, the three database connection strings
    (`DATABASE_MIGRATION_URL`, `DATABASE_URL`, `DATABASE_PROVIDER_URL`),
    `RESTOW_MASTER_KEY`, `BETTER_AUTH_SECRET`, `RESTOW_PUBLIC_URL` and
@@ -601,8 +616,10 @@ lines in `.env`; a Community installation also offers the switch to the full bui
 under Installation › Edition, done by the opt-in updater when it runs (the full images
 of the same version, signature-checked, with a backup and a rollback), and keeps a
 license key entered there until the full build checks and applies it. The switch
-goes one way: from Community to the full build. Mailbox and tenant counts are an honour rule of the license
-terms, not a limit in the software. Prices and terms:
+goes one way: from Community to the full build. Keys from 0.6.0 on carry limits (Business: 250
+mailboxes of accounts that can sign in, Service Provider: 25 customer tenants); at a limit only
+adding more is refused, nothing protected ever stops ([docs/LICENSING.md](docs/LICENSING.md)).
+Prices and terms:
 [restowbackup.com](https://restowbackup.com).
 
 ## Development

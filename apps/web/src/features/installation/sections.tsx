@@ -11,6 +11,7 @@ import {
   Info,
   Layers,
   LayoutGrid,
+  LifeBuoy,
   Mail,
   Network,
   Palette,
@@ -20,6 +21,7 @@ import {
 
 import { BrandingSection } from "@/features/branding/branding-section";
 import { GlobalAgentPolicySection } from "@/features/endpoints/components/global-agent-policy-section";
+import { RecoveryIsoSection } from "@/features/endpoints/components/recovery-iso-section";
 import { PricingSection } from "@/features/pricing/pricing-section";
 import { ProviderNotificationsSection } from "@/features/provider-notifications/provider-notifications-section";
 import { PveSettingsSection } from "@/features/pve/settings-section";
@@ -46,7 +48,7 @@ import { MailSectionPage, ServerSectionPage } from "./sections/settings-sections
  *
  *   10 Server   15 Modules   20 Notification mail   25 Notifications (recipients)   27 Branding
  *   30 Microsoft multi-tenant app
- *   40 Journal receiving (Business)    50 Default repository & network shares
+ *   40 Journal receiving (Business)    50 Default repository & network shares   52 Recovery ISO
  *   54 Cluster   55 Database   56 Restore mode   57 Ransomware detection   58 Agent policy
  *   59 Proxmox VE
  *   60 Provider API (Service Provider) 65 Prices 70 Updates
@@ -126,6 +128,17 @@ export const CORE_INSTALLATION_SECTIONS: readonly InstallationSectionSpec[] = [
     icon: HardDrive,
     order: 50,
     component: RepositorySection,
+  },
+  {
+    // The signed recovery ISO for bare metal restores of Linux machines (docs/BAREMETAL.md):
+    // download and verify it before it is needed, independent of a machine.
+    id: "recovery-iso",
+    modules: ["endpoints"],
+    labelKey: "installation:sections.recoveryIso",
+    descriptionKey: "installation:descriptions.recoveryIso",
+    icon: LifeBuoy,
+    order: 52,
+    component: RecoveryIsoSection,
   },
   {
     // Worker nodes on other hosts and their one-time join tokens (docs/SIZING.md, "Several

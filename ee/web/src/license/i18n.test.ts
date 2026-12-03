@@ -61,6 +61,8 @@ describe("license namespace", () => {
         date: "30.11.2027",
         version: "1.8.0",
         series: "1",
+        used: 120,
+        limit: 250,
       };
       for (const key of texts.keys()) {
         const text = t(key, values);

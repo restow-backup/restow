@@ -47,6 +47,16 @@ import { pathToFileURL } from "node:url";
  *                                Settings → Microsoft 365 is used (./entra-app.ts)
  *   IMAP_ALLOW_INSECURE          "true" permits IMAP sources without TLS (development only)
  *   IMAP_ALLOW_PRIVATE_NETWORKS  "true" lets every IMAP source reach loopback and private networks
+ *   RESTOW_DB_ALLOW_PRIVATE_NETWORKS
+ *                                "true" lets the health checks of every database connection the
+ *                                Restow server runs reach loopback and private networks; otherwise
+ *                                only connections a provider admin approved (docs/DATABASES.md 4.2)
+ *   DB_CONCURRENCY               database backup and restore runs of the server at once
+ *                                (queue `db`, default 2; docs/DATABASES.md 4.2)
+ *   RESTOW_DB_HEALTH_PUBLIC_CHECKS_PER_TENANT_HOUR
+ *                                the outbound budget of the server's health checks: checks to
+ *                                public targets per tenant and hour (default 600); beyond it a
+ *                                tenant's checks wait (docs/DATABASES.md 16)
  *   IMPORT_DIR                   the server-side mail import folder (default /var/lib/restow/import);
  *                                a tenant reads only <IMPORT_DIR>/<tenant slug>/ (docs/IMPORT.md)
  *   IMPORT_MAX_MESSAGE_BYTES     largest single message an import reads (default 256 MiB)
@@ -111,6 +121,20 @@ import { configureProductName, PRODUCT_NAME_ENV } from "@restow/i18n";
 import PgBoss from "pg-boss";
 import { ArchiveCaptureService } from "./archive-capture/service.js";
 import { grantContinuation } from "./continuation.js";
+import {
+  DEFAULT_PUBLIC_CHECKS_PER_TENANT_HOUR,
+  ownDatabaseTargetsOf,
+  ownSystemIdentifierOf,
+  startDatabaseHealth,
+  workerCredentialsReader,
+} from "./databases/health.js";
+import {
+  DATABASE_RUN_QUEUE,
+  DATABASE_RUN_QUEUE_OPTIONS,
+  type DatabaseRunDeps,
+  runDatabaseJob,
+  startDatabaseRuns,
+} from "./databases/runs.js";
 import { configureDefaultStorage } from "./default-storage.js";
 import { LAB_API_PORT, labApiOptionsFromEnv, startLabApi } from "./endpoints/lab-api.js";
 import { registerEndpointJobs } from "./endpoints/register.js";
@@ -123,9 +147,11 @@ import { registerAuditAnchor } from "./handlers/audit-anchor.js";
 import {
   createWorkHandler,
   HandlerRegistry,
+  isUuid,
   loadTenantKeyring,
   mirrorTenantKeys,
   PgSecretReader,
+  primaryWriteOnce,
   resolveTenantStorage,
   TenantCache,
   TenantConcurrencyLimiter,
@@ -501,6 +527,7 @@ async function main(): Promise<void> {
     { ...runtime, db: providerDb },
     webhookOptionsFromEnv(),
     featureGate,
+    config.masterKey,
   );
   configureArchiveHandler({ providerDb, gate: featureGate });
   const archiveCapture = new ArchiveCaptureService({
@@ -652,6 +679,69 @@ async function main(): Promise<void> {
   // against its object's baseline and the signatures, one pass every two minutes. Retention of an
   // object waits for its judgement and holds while it has an unresolved suspicious restore point.
   startSuspicionScan({ db, providerDb, runtime });
+
+  // Health checks of the database connections the Restow server runs, their evaluation (also of
+  // the agents' checks) and the alerts (docs/DATABASES.md 8): one pass a minute in one worker at a
+  // time. No checks with credentials while restore mode is on.
+  startDatabaseHealth(
+    {
+      db,
+      providerDb,
+      logger: logger.child({ component: "database-health" }),
+      now: () => new Date(),
+      privateNetworksAllowed:
+        process.env.RESTOW_DB_ALLOW_PRIVATE_NETWORKS?.trim().toLowerCase() === "true",
+      publicChecksPerTenantHour: positiveInt(
+        process.env,
+        "RESTOW_DB_HEALTH_PUBLIC_CHECKS_PER_TENANT_HOUR",
+        DEFAULT_PUBLIC_CHECKS_PER_TENANT_HOUR,
+      ),
+      restoreModeActive: async () => (await restoreMode.guard.restoreMode()).active,
+      readCredentials: workerCredentialsReader(db, keyrings),
+      ownSystemIdentifier: ownSystemIdentifierOf(providerDb),
+      ownDatabaseTargets: ownDatabaseTargetsOf([config.databaseUrl, config.databaseProviderUrl]),
+    },
+    runtime.shutdownSignal,
+  );
+
+  // Backup and restore runs of the database connections (docs/DATABASES.md 4.3, 16 "D3"): one
+  // planning pass a minute in one worker at a time; the server's runs on the queue `db`,
+  // DB_CONCURRENCY (default 2) at once per worker process. Nothing starts in restore mode.
+  const databaseRunDeps: DatabaseRunDeps = {
+    db,
+    providerDb,
+    logger: logger.child({ component: "database-runs" }),
+    now: () => new Date(),
+    keyrings,
+    primaryStorage: async (tenantId) => (await runtime.storage.get(tenantId)).primary,
+    primaryWriteOnce: async (tenantId) => primaryWriteOnce(await runtime.storage.get(tenantId)),
+    privateNetworksAllowed:
+      process.env.RESTOW_DB_ALLOW_PRIVATE_NETWORKS?.trim().toLowerCase() === "true",
+    restoreModeActive: async () => (await restoreMode.guard.restoreMode()).active,
+    readCredentials: workerCredentialsReader(db, keyrings),
+    ownSystemIdentifier: ownSystemIdentifierOf(providerDb),
+    ownDatabaseTargets: ownDatabaseTargetsOf([config.databaseUrl, config.databaseProviderUrl]),
+    enqueue: async (payload) => {
+      await boss.send(DATABASE_RUN_QUEUE, payload, { singletonKey: payload.runId });
+    },
+  };
+  await retryConcurrentSetup(async () => {
+    await boss.createQueue(DATABASE_RUN_QUEUE, DATABASE_RUN_QUEUE_OPTIONS);
+    await boss.updateQueue(DATABASE_RUN_QUEUE, DATABASE_RUN_QUEUE_OPTIONS);
+  });
+  for (let slot = 0; slot < positiveInt(process.env, "DB_CONCURRENCY", 2); slot++) {
+    await boss.work(
+      DATABASE_RUN_QUEUE,
+      { batchSize: 1, pollingIntervalSeconds: 5 },
+      async ([job]) => {
+        const data = (job?.data ?? {}) as { tenantId?: unknown; runId?: unknown };
+        if (isUuid(data.tenantId) && isUuid(data.runId)) {
+          await runDatabaseJob(databaseRunDeps, { tenantId: data.tenantId, runId: data.runId });
+        }
+      },
+    );
+  }
+  startDatabaseRuns(databaseRunDeps, runtime.shutdownSignal);
 
   // 0.3.5: fold the per-snapshot manifest mirror of 0.3.4 into versions, in the background
   // (manifest-conversion.ts); ends by itself once nothing is left.

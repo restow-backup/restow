@@ -8,12 +8,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -59,6 +61,21 @@ type Server struct {
 	// RefuseTasks answers 409 to a run started for one of these task ids (withdrawn tasks).
 	RefuseTasks   map[string]bool
 	RunStartTries int
+
+	// DBProbes are the database tests the agent may fetch (once each), by id;
+	// DBProbeFetches counts the fetches and DBProbeResults records the results.
+	DBProbes       map[string]api.DBProbeSpec
+	DBProbeFetches map[string]int
+	DBProbeResults map[string]api.DBProbeResult
+	// DBRuns are the database runs the agent may fetch (once each), by id;
+	// DBRunFinishes records their reports.
+	DBRuns        map[string]api.DBRunSpec
+	DBRunFinishes map[string]api.DBRunFinish
+	// DBHealth are the health tasks the agent may fetch (once each), by task
+	// id; DBHealthFetches counts the fetches, DBHealthSamples records the posts.
+	DBHealth        map[string]api.DBHealthPlan
+	DBHealthFetches map[string]int
+	DBHealthSamples map[string][]api.DBHealthSample
 
 	pendingTasks []api.Task
 	nextRun      int
@@ -116,6 +133,9 @@ func NewWithOptions(o Options) *Server {
 	mux.HandleFunc("/agent/v1/runs", s.auth(s.handleRuns))
 	mux.HandleFunc("/agent/v1/runs/", s.auth(s.handleRunSub))
 	mux.HandleFunc("/agent/v1/update", s.auth(s.handleUpdate))
+	mux.HandleFunc("/agent/v1/databases/probes/", s.auth(s.handleDBProbe))
+	mux.HandleFunc("/agent/v1/databases/runs/", s.auth(s.handleDBRun))
+	mux.HandleFunc("/agent/v1/databases/health/", s.auth(s.handleDBHealth))
 	if !o.NoReleases {
 		mux.HandleFunc("/install/agent/", s.handleRelease)
 	}
@@ -359,6 +379,131 @@ func (s *Server) handleRunSub(w http.ResponseWriter, r *http.Request) {
 		}
 		run.Finish = &f
 		w.WriteHeader(http.StatusNoContent)
+	default:
+		problem(w, http.StatusNotFound, "Not Found", "")
+	}
+}
+
+// tooLarge: the body passed the server's limit (as the api answers 413).
+func tooLarge(err error) bool {
+	var limit *http.MaxBytesError
+	return errors.As(err, &limit)
+}
+
+// handleDBProbe serves GET /agent/v1/databases/probes/:id (once) and POST .../:id/result.
+func (s *Server) handleDBProbe(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/agent/v1/databases/probes/")
+	id, sub, _ := strings.Cut(rest, "/")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case r.Method == http.MethodGet && sub == "":
+		spec, ok := s.DBProbes[id]
+		if !ok {
+			problem(w, http.StatusNotFound, "Not Found", "no such probe")
+			return
+		}
+		if s.DBProbeFetches == nil {
+			s.DBProbeFetches = map[string]int{}
+		}
+		s.DBProbeFetches[id]++
+		if s.DBProbeFetches[id] > 1 {
+			problem(w, http.StatusConflict, "Conflict", "already fetched")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(spec)
+	case r.Method == http.MethodPost && sub == "result":
+		var res api.DBProbeResult
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, api.MaxDBFactsBody)).Decode(&res); err != nil {
+			if tooLarge(err) {
+				problem(w, http.StatusRequestEntityTooLarge, "Payload Too Large", "")
+				return
+			}
+			problem(w, http.StatusBadRequest, "Bad Request", err.Error())
+			return
+		}
+		if s.DBProbeResults == nil {
+			s.DBProbeResults = map[string]api.DBProbeResult{}
+		}
+		s.DBProbeResults[id] = res
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		problem(w, http.StatusNotFound, "Not Found", "")
+	}
+}
+
+// handleDBRun serves GET /agent/v1/databases/runs/:id (once) and POST .../:id/finish.
+func (s *Server) handleDBRun(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/agent/v1/databases/runs/")
+	id, sub, _ := strings.Cut(rest, "/")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case r.Method == http.MethodGet && sub == "":
+		spec, ok := s.DBRuns[id]
+		if !ok {
+			problem(w, http.StatusNotFound, "Not Found", "no such run")
+			return
+		}
+		delete(s.DBRuns, id)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(spec)
+	case r.Method == http.MethodPost && sub == "finish":
+		var res api.DBRunFinish
+		if err := json.NewDecoder(r.Body).Decode(&res); err != nil {
+			problem(w, http.StatusBadRequest, "Bad Request", err.Error())
+			return
+		}
+		if s.DBRunFinishes == nil {
+			s.DBRunFinishes = map[string]api.DBRunFinish{}
+		}
+		s.DBRunFinishes[id] = res
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		problem(w, http.StatusNotFound, "Not Found", "")
+	}
+}
+
+// handleDBHealth serves GET /agent/v1/databases/health/:id (once) and POST .../:id/samples.
+func (s *Server) handleDBHealth(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/agent/v1/databases/health/")
+	id, sub, _ := strings.Cut(rest, "/")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case r.Method == http.MethodGet && sub == "":
+		plan, ok := s.DBHealth[id]
+		if !ok {
+			problem(w, http.StatusNotFound, "Not Found", "no such task")
+			return
+		}
+		if s.DBHealthFetches == nil {
+			s.DBHealthFetches = map[string]int{}
+		}
+		s.DBHealthFetches[id]++
+		if s.DBHealthFetches[id] > 1 {
+			problem(w, http.StatusConflict, "Conflict", "already fetched")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(plan)
+	case r.Method == http.MethodPost && sub == "samples":
+		var body api.DBHealthSamples
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, api.MaxDBFactsBody)).Decode(&body); err != nil {
+			if tooLarge(err) {
+				problem(w, http.StatusRequestEntityTooLarge, "Payload Too Large", "")
+				return
+			}
+			problem(w, http.StatusBadRequest, "Bad Request", err.Error())
+			return
+		}
+		if s.DBHealthSamples == nil {
+			s.DBHealthSamples = map[string][]api.DBHealthSample{}
+		}
+		s.DBHealthSamples[id] = append(s.DBHealthSamples[id], body.Samples...)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"accepted":`+strconv.Itoa(len(body.Samples))+`}`)
 	default:
 		problem(w, http.StatusNotFound, "Not Found", "")
 	}

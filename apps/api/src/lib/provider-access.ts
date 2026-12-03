@@ -144,6 +144,16 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "POST /agent/v1/runs/:runId/progress",
   "POST /agent/v1/runs/:runId/finish",
   "GET /agent/v1/update",
+  // A connection test of the module "Databases" (docs/DATABASES.md 4.3): the agent's own secret.
+  "GET /agent/v1/databases/probes/:probeId",
+  "POST /agent/v1/databases/probes/:probeId/result",
+  // The health checks of the module "Databases" (D2, docs/DATABASES.md 8): the agent's own secret.
+  "GET /agent/v1/databases/health/:taskId",
+  "POST /agent/v1/databases/health/:taskId/samples",
+  // Backup and restore runs (D3, docs/DATABASES.md 16): the agent's own secret; the run's spec once.
+  "GET /agent/v1/databases/runs/:runId",
+  "GET /agent/v1/databases/runs/:runId/dump",
+  "POST /agent/v1/databases/runs/:runId/finish",
   // The recovery ISO (docs/BAREMETAL.md 9): the exchange carries only the code proof (throttled
   // per address), the session routes authenticate with the session's own secret (HTTP Basic).
   "POST /agent/v1/recovery/sessions",
@@ -560,6 +570,7 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "GET /api/v1/snapshots/people/memberships": view(),
   "GET /api/v1/snapshots/objects/:id/versions": view(),
   "GET /api/v1/snapshots/search": operate(),
+  "GET /api/v1/snapshots/:id/summary": operate(),
   "GET /api/v1/snapshots/:id/tree": operate(),
   // A calendar in a window: reads the stored series like the tree reads a folder.
   "GET /api/v1/snapshots/:id/calendar": operate(),
@@ -708,6 +719,34 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   // are set by provider administrators only (the handlers refuse tenant admins); the
   // installation settings span every tenant ("Tenants may use private networks": owner only,
   // checked in the handler).
+  // The module "Databases" (docs/DATABASES.md 9): administrators change and test, everyone reads.
+  "GET /api/v1/databases": view(),
+  "GET /api/v1/databases/suggestions": view(),
+  "GET /api/v1/databases/runners": view(),
+  "GET /api/v1/databases/connections": view(),
+  "POST /api/v1/databases/connections": configure(),
+  "POST /api/v1/databases/connections/test": configure(),
+  "GET /api/v1/databases/connections/test/:probeId": configure(),
+  "GET /api/v1/databases/connections/:id": view(),
+  "PATCH /api/v1/databases/connections/:id": configure(),
+  "DELETE /api/v1/databases/connections/:id": configure(),
+  "POST /api/v1/databases/connections/:id/test": configure(),
+  // SQL Server (D5): take a job's machines' reported instances over as connections.
+  "POST /api/v1/databases/sqlserver/adopt": configure(),
+  "GET /api/v1/databases/connections/:id/health": view(),
+  "GET /api/v1/databases/:id": view(),
+  "GET /api/v1/databases/:id/health": view(),
+  // Backups and restores (D3): administrators start them; the dump itself is content and needs a
+  // technician; that backups and runs exist, and the restore guide (no secrets), everyone reads.
+  "GET /api/v1/databases/connections/:id/runs": view(),
+  "POST /api/v1/databases/:id/backup": configure(),
+  "GET /api/v1/databases/:id/backups": view(),
+  "POST /api/v1/databases/:id/restore": configure(),
+  "GET /api/v1/databases/:id/backups/:backupId/download": operate(),
+  // The globals hold the roles' password hashes: configuration work, like the credentials.
+  "GET /api/v1/databases/connections/:id/globals": configure(),
+  "GET /api/v1/databases/connections/:id/globals/:backupId/download": configure(),
+  "GET /api/v1/databases/:id/backups/:backupId/restore-guide": view(),
   "GET /api/v1/file-shares": view(),
   "POST /api/v1/file-shares": configure(),
   "GET /api/v1/file-shares/settings": view(),

@@ -38,6 +38,7 @@
     "change_rate_items": "{value} neue oder geänderte Dateien, sonst etwa {baseline} (Alarm über {threshold})",
     "change_rate_bytes": "{value} hinzugekommen, sonst etwa {baseline} (Alarm über {threshold})",
     "mass_deletions": "{value} Dateien gelöscht, {share} der vorherigen Dateien",
+    "mass_deletions_items": "{value} Einträge aus {examples} gelöscht, {share} der vorherigen Einträge",
     "mass_renames": "{value} Dateien auf eine andere Endung umbenannt, {share} der Dateien ({examples})",
     "known_extensions": "{value} Dateien mit einer bekannten Ransomware-Endung ({examples})",
     "ransom_notes": "{value} Dateien mit dem Namen einer Lösegeldforderung ({examples})",
@@ -132,6 +133,8 @@
     "points": "{count, plural, one {# verdächtiger Sicherungsstand hält sie an.} other {# verdächtige Sicherungsstände halten sie an.}}",
     "storage": "Das Repository belegt derzeit {size}.",
     "reminder": "Ungeklärte Anhaltungen werden {days, plural, one {jeden Tag} other {alle # Tage}} erneut gemeldet.",
+    "reason": "Sicherungsstand vom {time}:",
+    "moreReasons": "{count, plural, one {und # weiterer Sicherungsstand} other {und # weitere Sicherungsstände}}, die Gründe stehen bei den Sicherungsständen.",
     "badge": "Aufbewahrung angehalten",
     "badgeHint": "Ein verdächtiger Sicherungsstand ist nicht geklärt: Die Aufbewahrung löscht nichts von diesem Objekt.",
     "release": "Aufbewahrung freigeben",
@@ -159,5 +162,10 @@
     "renamed": "Umbenannte Endungen: {count}",
     "sampled": "Stichproben, die verschlüsselt wirken: {encrypted} von {count}",
     "noSamples": "Keine Stichprobe ließ sich beurteilen (komprimierte Formate sagen nichts)."
+  },
+  "areas": {
+    "mail": "Mail",
+    "calendar": "Kalender",
+    "contacts": "Kontakte"
   }
 }

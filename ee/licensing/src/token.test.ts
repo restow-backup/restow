@@ -83,17 +83,49 @@ describe("verifyLicenseToken: valid keys", () => {
     });
   });
 
-  it("accepts the reserved mailbox_limit member as null, as keys are issued today [LICENSE-011]", () => {
+  it("reads no limits from a key issued before 0.6.0 (mailbox_limit null) [LICENSE-014]", () => {
     expect(businessPayload().mailbox_limit).toBeNull();
-    expect(verifyLicenseToken(signed(businessPayload()), vendorKey).ok).toBe(true);
+    const result = verifyLicenseToken(signed(businessPayload()), vendorKey);
+    expect(result.ok && result.license).toMatchObject({
+      mailboxLimit: null,
+      tenantLimit: null,
+      licenseId: null,
+      revision: 1,
+    });
   });
 
-  it("still accepts a key an older issuer gave a mailbox_limit, and the value has no effect", () => {
-    const token = signed(businessPayload({ mailbox_limit: 250 }));
+  it("reads the limits, the licence id and the revision of a key from 0.6.0 [LICENSE-014]", () => {
+    const token = signed(
+      businessPayload({ mailbox_limit: 250, tenant_limit: 25, license_id: "lic-7", revision: 3 }),
+    );
     const result = verifyLicenseToken(token, vendorKey, { installationId: INSTALLATION });
+    expect(result.ok && result.license).toMatchObject({
+      mailboxLimit: 250,
+      tenantLimit: 25,
+      licenseId: "lic-7",
+      revision: 3,
+    });
+  });
 
-    expect(result.ok).toBe(true);
-    expect(result.ok && "mailboxLimit" in result.license).toBe(false);
+  it("refuses limits, licence ids and revisions of the wrong shape", () => {
+    for (const bad of [
+      { tenant_limit: 0 },
+      { tenant_limit: "25" },
+      { license_id: "has space" },
+      { license_id: 7 },
+      { revision: 0 },
+      { revision: 1.5 },
+    ]) {
+      expect(
+        verifyLicenseToken(
+          signed(businessPayload(bad as unknown as Partial<LicensePayload>)),
+          vendorKey,
+        ),
+      ).toMatchObject({
+        ok: false,
+        reason: "invalid_payload",
+      });
+    }
   });
 
   it("ignores whitespace a mail client wrapped into the key", () => {
@@ -419,12 +451,20 @@ describe("the contract for the issuer (KEY-FORMAT.md)", () => {
       const result = verifyLicenseToken(vendor.signRaw(JSON.stringify(example)), vendorKey);
       expect(result.ok, JSON.stringify(example)).toBe(true);
     }
-    const [beta, , period] = examples.map((example) =>
+    const [beta, , period, upgrade] = examples.map((example) =>
       parseLicensePayload(example),
     ) as LicensePayload[];
     expect(beta?.updates_until).toBeNull();
     expect(beta?.series).toBeNull();
-    expect(period?.updates_until).toBe("2029-01-15");
+    // Five years of updates, a limit, and an upgrade of the same licence (0.6.0).
+    expect(period?.updates_until).toBe("2033-01-15");
+    expect(period).toMatchObject({ tenant_limit: 25, revision: 1 });
+    expect(upgrade).toMatchObject({
+      updates_until: "2033-01-15",
+      tenant_limit: 40,
+      license_id: period?.license_id,
+      revision: 2,
+    });
   });
 
   it("documents the beta key in the form builds up to 0.4.4 accept: exactly the six members", () => {

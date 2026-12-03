@@ -20,6 +20,9 @@ const installedRow: License = {
   series: null,
   updatesUntil: null,
   signingKeyId: null,
+  tenantLimit: null,
+  licenseId: null,
+  revision: null,
   active: true,
   createdAt: new Date("2026-09-20T10:00:00.000Z"),
   updatedAt: new Date("2026-09-20T10:00:00.000Z"),
@@ -44,6 +47,7 @@ describe("buildLicenseState", () => {
       key: null,
       verification: { status: "unconfigured", source: null, fingerprint: null },
       runAsCommunity: false,
+      usage: null,
     });
   });
 
@@ -72,6 +76,10 @@ describe("buildLicenseState", () => {
       installationId: INSTALLATION,
       // A key installed before 0.4.5 is a beta licence: every 1.x and 0.x release.
       updates: { series: "1", until: null, coversRunning: true, reason: "series" },
+      // A key issued before 0.6.0 has no limits and belongs to no licence id.
+      limits: { mailboxes: null, tenants: null },
+      licenseId: null,
+      revision: null,
     });
     expect(state.verification).toEqual({
       status: "ready",
@@ -97,8 +105,8 @@ describe("buildLicenseState", () => {
       fingerprint: null,
     });
     expect(state.installationId).toBeNull();
-    expect(state).not.toHaveProperty("usage");
-    expect(state).not.toHaveProperty("limits");
+    // Without a key nothing is counted (0.6.0: only a key's limits are shown with their usage).
+    expect(state.usage).toBeNull();
   });
 
   it("reports the update period and whether it covers the running release", () => {

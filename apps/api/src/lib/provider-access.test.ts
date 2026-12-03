@@ -226,6 +226,7 @@ describe("decideProviderRoute", () => {
     expect(decideProviderRoute(ro, "HEAD", "/api/v1/jobs", {}).allowed).toBe(true);
     for (const path of [
       "/api/v1/snapshots/:id/tree",
+      "/api/v1/snapshots/:id/summary",
       "/api/v1/snapshots/search",
       "/api/v1/snapshots/:snapshotId/entries/:entryId/preview",
       "/api/v1/restore/:id/download",

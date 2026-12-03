@@ -261,12 +261,69 @@ func TestHoldersRelease(t *testing.T) {
 	if len(unmounted) == 0 {
 		t.Error("nothing unmounted")
 	}
-	// A holder that stays is reported.
+	// A holder that stays is reported, after the retries.
 	fsys.dev("sda1", "8:1", true, "dm-9")
 	fsys.dev("dm-9", "253:9", false)
+	var waited []time.Duration
+	h.Sleep = func(_ context.Context, d time.Duration) error {
+		waited = append(waited, d)
+		return nil
+	}
 	err := h.Release(context.Background(), "/dev/sda")
 	if ProblemCode(err) != ProblemHoldersBusy || !strings.Contains(err.Error(), "dm-9") {
 		t.Errorf("busy: %v", err)
+	}
+	if len(waited) != len(releaseRetries) {
+		t.Errorf("waited %v, want %v", waited, releaseRetries)
+	}
+}
+
+// TestHoldersReleaseRetries: a holder that goes a moment after it was
+// stopped is no reason to give up; a cancelled context ends the waiting.
+func TestHoldersReleaseRetries(t *testing.T) {
+	dir := t.TempDir()
+	fsys := fakeSys{root: filepath.Join(dir, "sys")}
+	fsys.disk("sda", "sda15")
+	fsys.dev("sda", "8:0", false)
+	fsys.dev("sda15", "8:15", true)
+	mi := filepath.Join(dir, "mountinfo")
+	swaps := filepath.Join(dir, "swaps")
+	_ = os.WriteFile(swaps, []byte("Filename Type Size Used Priority\n"), 0o644)
+	mounted := "30 1 8:15 / /boot/efi rw - vfat /dev/sda15 rw\n"
+	_ = os.WriteFile(mi, []byte(mounted), 0o644)
+	// The mount comes back once (an automount), then stays away.
+	unmounts := 0
+	h := &Holders{Exec: execFunc(func([]string) error { return nil }), SysRoot: fsys.root, MountInfo: mi, Swaps: swaps,
+		Unmount: func(string, int) error {
+			unmounts++
+			return nil
+		},
+	}
+	var waited []time.Duration
+	h.Sleep = func(_ context.Context, d time.Duration) error {
+		waited = append(waited, d)
+		if len(waited) == 2 {
+			_ = os.WriteFile(mi, nil, 0o644)
+		}
+		return nil
+	}
+	if err := h.Release(context.Background(), "/dev/sda"); err != nil {
+		t.Fatalf("release: %v", err)
+	}
+	if unmounts != 2 || len(waited) != 2 || waited[0] != releaseRetries[0] || waited[1] != releaseRetries[1] {
+		t.Errorf("unmounts %d, waited %v", unmounts, waited)
+	}
+
+	// Cancelled while waiting: the context's error, no further pass.
+	_ = os.WriteFile(mi, []byte(mounted), 0o644)
+	ctx, cancel := context.WithCancel(context.Background())
+	unmounts = 0
+	h.Sleep = func(ctx context.Context, _ time.Duration) error {
+		cancel()
+		return ctx.Err()
+	}
+	if err := h.Release(ctx, "/dev/sda"); !errors.Is(err, context.Canceled) || unmounts != 1 {
+		t.Errorf("cancelled: %v after %d unmounts", err, unmounts)
 	}
 }
 

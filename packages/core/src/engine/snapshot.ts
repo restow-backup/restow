@@ -481,6 +481,7 @@ export class SnapshotWriter {
       itemCount: manifest.objects.length,
       byteSize,
       completedAt: this.ctx.now(),
+      sourceSignal: manifest.sourceSignal ?? null,
     });
     return {
       snapshotId: this.snapshotId,

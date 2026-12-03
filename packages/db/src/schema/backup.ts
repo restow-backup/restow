@@ -2,6 +2,7 @@ import {
   bigint,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -42,6 +43,18 @@ export const snapshots = pgTable(
     byteSize: bigint("byte_size", { mode: "number" }).notNull().default(0),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    /**
+     * What the source reported about the object during the run that made this restore point
+     * (@restow/core manifest `SourceSignal`: a mailbox's item counts, a drive's bytes and
+     * quota, whether an online archive exists), for the explorer's summary (0.6.0). Null for
+     * restore points made before, and where the source said nothing.
+     */
+    sourceSignal: jsonb("source_signal"),
+    /**
+     * What the restore point holds per area (@restow/db content-summary.ts), written by the
+     * worker when the backup commits (0.6.0); null for restore points made before.
+     */
+    contentSummary: jsonb("content_summary"),
     ...timestamps(),
   },
   (t) => [uniqueIndex("snapshots_object_sequence_uq").on(t.protectedObjectId, t.sequence)],

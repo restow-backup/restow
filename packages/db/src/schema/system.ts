@@ -44,9 +44,11 @@ export const updateChannelEnum = pgEnum("update_channel", ["stable", "beta"]);
 export const license = pgTable("license", {
   id: uuid("id").primaryKey().defaultRandom(),
   edition: editionEnum("edition").notNull().default("community"),
-  // Unused: there is no mailbox limit, and nothing reads or writes this column any
-  // more. It stays so that the migrations already shipped keep matching the schema.
+  // The key's limits (0.6.0, docs/LICENSING.md "Limits"): the most counted mailboxes and the
+  // most customer tenants it covers; null: no limit (every key issued before 0.6.0). They only
+  // stop adding more, never what is protected.
   mailboxLimit: integer("mailbox_limit"),
+  tenantLimit: integer("tenant_limit"),
   multiTenant: boolean("multi_tenant").notNull().default(false),
   licensee: text("licensee"),
   installationId: text("installation_id").notNull(),
@@ -61,6 +63,10 @@ export const license = pgTable("license", {
   series: text("series"),
   updatesUntil: date("updates_until", { mode: "string" }),
   signingKeyId: text("signing_key_id"),
+  // The licence a key belongs to over its upgrades and which upgrade it is (0.6.0): a key of a
+  // licence with a lower revision than one installed before is refused.
+  licenseId: text("license_id"),
+  revision: integer("revision"),
   // The currently applied license row.
   active: boolean("active").notNull().default(true),
   ...timestamps(),

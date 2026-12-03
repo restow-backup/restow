@@ -139,7 +139,7 @@ func TestSQLRunsFollowTheFileRun(t *testing.T) {
 		defer h.srv.Unlock()
 		for _, hb := range h.srv.Heartbeats {
 			if hb.SQLInventory != nil && len(hb.SQLInventory.Instances) == 2 {
-				return reflect.DeepEqual(hb.Capabilities, []string{api.CapabilitySQLNative}) && hb.Machine.Windows != nil
+				return reflect.DeepEqual(hb.Capabilities, []string{api.CapabilityDBRunner, api.CapabilitySQLNative, api.CapabilityDBSQLServer}) && hb.Machine.Windows != nil
 			}
 		}
 		return false
@@ -312,7 +312,8 @@ func TestSQLUnsupportedSystem(t *testing.T) {
 	h.srv.Lock()
 	hb := h.srv.Heartbeats[0]
 	h.srv.Unlock()
-	if len(hb.Capabilities) != 0 || hb.SQLInventory != nil {
+	// Only the database runner of every agent (docs/DATABASES.md 4.1), no SQL Server.
+	if !reflect.DeepEqual(hb.Capabilities, []string{api.CapabilityDBRunner}) || hb.SQLInventory != nil {
 		t.Fatalf("%+v", hb)
 	}
 }
@@ -343,5 +344,142 @@ func TestAppFileNotices(t *testing.T) {
 	many := make([]api.Notice, 20)
 	if len(capNotices(many)) != api.MaxNotices {
 		t.Fatal("cap")
+	}
+}
+
+// A run of the module's own schedule (D5): one sql run of the machine with the
+// connection's selection, signed in with its SQL login, and the run of the
+// module names that sql run.
+func TestSQLServerDBRunOfTheModule(t *testing.T) {
+	h, runner := sqlHarness(t)
+	h.srv.Config.SQL = nil
+	var logins []*sqlserver.Login
+	var mu atomic.Int32
+	prev := runner.OnRequest
+	runner.OnRequest = func(req sqlserver.Request) {
+		mu.Add(1)
+		logins = append(logins, req.Login)
+		prev(req)
+	}
+	instance, user, pass := "sqlexpress", "restow_backup", "s3cret"
+	spec := api.DBRunSpec{RunID: "run-1", Kind: "backup", MaxDurationSeconds: 3600}
+	spec.Connection.ConnectionID = "c-1"
+	spec.Connection.Engine = "sqlserver"
+	spec.Connection.Instance = &instance
+	spec.Connection.AuthMethod = "password"
+	spec.Connection.User, spec.Connection.Password = &user, &pass
+	spec.Connection.Selection.Mode = "selected"
+	spec.Connection.Selection.Names = []string{"Sales"}
+	h.srv.Lock()
+	h.srv.DBRuns = map[string]api.DBRunSpec{"run-1": spec}
+	h.srv.Unlock()
+	params, _ := json.Marshal(api.DBRunTaskParams{RunID: "run-1"})
+	h.srv.QueueTask(api.Task{ID: "t-db", Kind: api.TaskDBBackup, Params: params})
+	h.start()
+	run := h.waitRun(1)
+	var fin api.DBRunFinish
+	if !fakeserver.WaitFor(15*time.Second, func() bool {
+		h.srv.Lock()
+		defer h.srv.Unlock()
+		f, ok := h.srv.DBRunFinishes["run-1"]
+		fin = f
+		return ok
+	}) {
+		t.Fatal("the run of the module was not reported")
+	}
+	h.srv.Lock()
+	start, finish := run.Start, run.Finish
+	h.srv.Unlock()
+	if start.Kind != api.RunSQL || start.TaskID.String() != "" {
+		t.Fatalf("the machine's run %+v", start)
+	}
+	if fin.Status != api.StatusSucceeded || fin.EndpointRunID == nil || *fin.EndpointRunID != run.ID || fin.Error != nil {
+		t.Fatalf("report %+v (machine's run %s)", fin, run.ID)
+	}
+	if finish.SQL == nil || finish.SQL.Instance != "SQLEXPRESS" || finish.SnapshotID == "" {
+		t.Fatalf("sql report %+v", finish.SQL)
+	}
+	backedUp := 0
+	for _, d := range finish.SQL.Databases {
+		if d.Backup != nil {
+			backedUp++
+			if d.Name != "Sales" {
+				t.Fatalf("backed up %s, which the connection does not select", d.Name)
+			}
+		}
+	}
+	if backedUp != 1 || countOps(runner, sqlserver.OpBackup) != 1 {
+		t.Fatalf("databases %+v ops %v", finish.SQL.Databases, runner.Ops())
+	}
+	if mu.Load() == 0 {
+		t.Fatal("no script request")
+	}
+	for _, l := range logins {
+		if l == nil || l.User != user || l.Password != pass {
+			t.Fatalf("a request signed in as %v", l)
+		}
+	}
+	if strings.Contains(finish.LogTail, pass) {
+		t.Fatal("the password is in the run's log")
+	}
+}
+
+// The health check of a native connection with an SQL login (D5): it signs in
+// over the script with the login and reports the version; a wrong password is
+// a failed sign-in, and the password is in no request but its own.
+func TestSQLServerHealthWithLogin(t *testing.T) {
+	h, runner := sqlHarness(t)
+	h.srv.Config.SQL = nil
+	inventory := runner.Handler
+	runner.Handler = func(req sqlserver.Request) (sqlfake.Reply, bool) {
+		if req.Op != sqlserver.OpLogin {
+			return inventory(req)
+		}
+		if req.Login == nil || req.Login.Password != "right" {
+			return sqlfake.Error(api.SQLLoginMissing, "connect", 18456, "Login failed for user 'restow_backup'."), true
+		}
+		return sqlfake.Result(map[string]any{"version": "16.0.1000.6",
+			"login": map[string]any{"name": "restow_backup", "sysadmin": false, "canCreateDatabase": false}}), true
+	}
+	engine, instance, user := "sqlserver", "SQLEXPRESS", "restow_backup"
+	good, bad := "right", "wrong"
+	check := func(id string, pass *string) api.DBHealthCheck {
+		return api.DBHealthCheck{ConnectionID: id, FirstAfterSeconds: 0, IntervalSeconds: 900,
+			Spec: api.DBProbeSpec{ProbeID: "t-h", Engine: &engine, Instance: &instance, AuthMethod: "password",
+				User: &user, Password: pass, TimeoutSeconds: 10, Purpose: api.PurposeHealth}}
+	}
+	h.srv.Lock()
+	h.srv.DBHealth = map[string]api.DBHealthPlan{"t-h": {TaskID: "t-h", WindowSeconds: 30,
+		Checks: []api.DBHealthCheck{check("c-good", &good), check("c-bad", &bad)}}}
+	h.srv.Unlock()
+	params, _ := json.Marshal(api.DBHealthTaskParams{WindowSeconds: 30})
+	h.srv.QueueTask(api.Task{ID: "t-h", Kind: api.TaskDBHealth, Params: params})
+	h.start()
+	if !fakeserver.WaitFor(15*time.Second, func() bool {
+		h.srv.Lock()
+		defer h.srv.Unlock()
+		return len(h.srv.DBHealthSamples["t-h"]) >= 2
+	}) {
+		t.Fatal("the health samples did not arrive")
+	}
+	h.srv.Lock()
+	samples := append([]api.DBHealthSample(nil), h.srv.DBHealthSamples["t-h"]...)
+	h.srv.Unlock()
+	byID := map[string]api.DBProbeResult{}
+	for _, s := range samples {
+		byID[s.ConnectionID] = s.Result
+	}
+	ok := byID["c-good"]
+	if ok.Error != nil || ok.Login != "ok" || ok.ServerVersion == nil || *ok.ServerVersion != "16.0.1000.6" || ok.Health == nil {
+		t.Fatalf("good check %+v", ok)
+	}
+	failed := byID["c-bad"]
+	if failed.Error == nil || failed.Error.Code != "db_login_failed" || failed.Login != "failed" {
+		t.Fatalf("bad check %+v", failed)
+	}
+	for _, req := range runner.Calls {
+		if req.Op == sqlserver.OpLogin && req.Login == nil {
+			t.Fatal("a sign-in check went without the login")
+		}
 	}
 }

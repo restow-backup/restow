@@ -79,6 +79,25 @@ describe("a finding in words", () => {
     );
   });
 
+  it("names the areas a mailbox lost its items from (0.6.0)", () => {
+    expect(
+      findingMessage(
+        {
+          code: "mass_deletions",
+          value: 5000,
+          threshold: 1000,
+          share: 0.714,
+          examples: ["mail", "calendar"],
+        },
+        "en",
+      ),
+    ).toMatchObject({
+      key: "findings.mass_deletions_items",
+      values: { value: "5,000", share: "71.4%" },
+      areas: ["mail", "calendar"],
+    });
+  });
+
   it("shows compression and deduplication ratios as percent with the amount of new data", () => {
     const message = findingMessage(
       {

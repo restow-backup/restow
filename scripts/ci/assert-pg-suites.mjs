@@ -7,14 +7,21 @@
  * skip themselves otherwise. A skipped suite still reports green, so this guard
  * fails the job when
  *   - RESTOW_TEST_DATABASE_URL is not set,
+ *   - RESTOW_TEST_DATABASE_TLS_URL is not set while a Postgres test file reads it (the server
+ *     probe's suite needs a PostgreSQL with TLS; the CI starts a second server for it,
+ *     scripts/ci/start-postgres-tls.sh),
+ *   - one of the MySQL and MariaDB variables (RESTOW_TEST_MYSQL_URL, RESTOW_TEST_MYSQL80_URL,
+ *     RESTOW_TEST_MARIADB_URL, RESTOW_TEST_MARIADB106_URL) is not set while a Postgres test file
+ *     reads it (the suites of the D4 runs; scripts/ci/start-mysql-tls.sh starts the servers),
  *   - a workspace holding Postgres tests wrote no Vitest JSON report,
  *   - a Postgres test file is missing from its workspace's report or has no tests, or
  *   - any test in a Postgres test file did not pass (skipped, todo, pending, failed).
  *
  * Postgres test files are found from the source rather than from a list, so a
  * new suite is covered without touching this script: a test file named
- * `*.pg.test.*`, or one that reads RESTOW_TEST_DATABASE_URL itself or through
- * a relative import (a shared fixture module, for example).
+ * `*.pg.test.*`, or one that reads RESTOW_TEST_DATABASE_URL (or
+ * RESTOW_TEST_DATABASE_TLS_URL) itself or through a relative import (a shared
+ * fixture module, for example).
  *
  * The reports are written by `pnpm test:ci` (Vitest's JSON reporter, one
  * `test-results/vitest.json` per workspace). The self-test lives next to this
@@ -27,6 +34,20 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const DATABASE_ENV = "RESTOW_TEST_DATABASE_URL";
+/** A PostgreSQL that offers TLS, for the suites that prove the encrypted path. */
+export const DATABASE_TLS_ENV = "RESTOW_TEST_DATABASE_TLS_URL";
+/** The MySQL and MariaDB servers with TLS of the D4 suites, with the script that starts them. */
+export const SERVER_ENVS = [
+  { name: DATABASE_TLS_ENV, what: "a PostgreSQL that offers TLS", script: "start-postgres-tls.sh" },
+  { name: "RESTOW_TEST_MYSQL_URL", what: "MySQL 8.4 with TLS", script: "start-mysql-tls.sh" },
+  { name: "RESTOW_TEST_MYSQL80_URL", what: "MySQL 8.0 with TLS", script: "start-mysql-tls.sh" },
+  { name: "RESTOW_TEST_MARIADB_URL", what: "MariaDB 11.8 with TLS", script: "start-mysql-tls.sh" },
+  {
+    name: "RESTOW_TEST_MARIADB106_URL",
+    what: "MariaDB 10.6 with TLS",
+    script: "start-mysql-tls.sh",
+  },
+];
 export const REPORT_FILE = join("test-results", "vitest.json");
 
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
@@ -108,7 +129,10 @@ class ImportGraph {
           imports.push(imported);
         }
       }
-      module = { readsEnv: source.includes(DATABASE_ENV), imports };
+      module = {
+        readsEnv: source.includes(DATABASE_ENV) || source.includes(DATABASE_TLS_ENV),
+        imports,
+      };
       this.#modules.set(file, module);
     }
     return module;
@@ -153,7 +177,15 @@ export function findPostgresTestFiles(root) {
         continue;
       }
       if (POSTGRES_TEST_FILE.test(file) || graph.readsDatabaseEnv(file)) {
-        found.push({ workspace, file });
+        const source = readFileSync(file, "utf8");
+        found.push({
+          workspace,
+          file,
+          tls: source.includes(DATABASE_TLS_ENV),
+          servers: SERVER_ENVS.filter((server) => source.includes(server.name)).map(
+            (server) => server.name,
+          ),
+        });
       }
     }
   }
@@ -190,6 +222,16 @@ export function checkPostgresSuites({ root, env = process.env }) {
   }
 
   const files = findPostgresTestFiles(root);
+  for (const server of SERVER_ENVS) {
+    const need = files
+      .filter((entry) => entry.servers.includes(server.name))
+      .map((entry) => relative(root, entry.file));
+    if (need.length > 0 && !env[server.name]) {
+      problems.push(
+        `${server.name} is not set: ${need.join(", ")} skip(s) without ${server.what} (scripts/ci/${server.script}).`,
+      );
+    }
+  }
   if (files.length === 0) {
     problems.push("no Postgres test files were found; the discovery rules no longer match.");
   }

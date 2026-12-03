@@ -57,6 +57,8 @@ function fixtureConfig(overrides: Partial<Config> = {}): Config {
     smtp: base,
     graphMailSender: undefined,
     imapAllowPrivateNetworks: false,
+    dbAllowPrivateNetworks: false,
+    dbServerConnectionsPerTenant: 20,
     docsTroubleshootingUrl: "https://docs.example.test/troubleshooting/",
     demo: {
       enabled: false,

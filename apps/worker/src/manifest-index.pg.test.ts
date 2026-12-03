@@ -218,6 +218,49 @@ describe.skipIf(!adminUrl)("the versioned manifest index in the worker", () => {
     expect(await using(dChunks)).toEqual([f.objectId]);
   });
 
+  it("keeps what the source reported on the restore point's row (0.6.0)", async () => {
+    const f = await fixture(db);
+    const index = new PgSnapshotIndex(tenantRunner(db, f.tenantId), f.tenantId, noopLogger);
+    const signal = {
+      service: "mailbox" as const,
+      before: { visibleItems: 7130, hiddenItems: 0, folders: 13, at: Date.UTC(2026, 11, 1, 4, 20) },
+      after: null,
+      archive: "present" as const,
+    };
+    const record = await index.create({
+      id: randomUUID(),
+      protectedObjectId: f.objectId,
+      jobId: null,
+      sequence: 1,
+      startedAt: new Date(),
+    });
+    await index.complete(record.id, {
+      manifestPath: `tenants/${f.tenantId}/manifests/${record.id}`,
+      itemCount: 0,
+      byteSize: 0,
+      completedAt: new Date(),
+      sourceSignal: signal,
+    });
+    const without = await backup(index, f, 2, [mail("mail/Inbox/a.eml"), mail("mail/Inbox/b.eml")]);
+    const rows = await db
+      .select({ id: snapshots.id, sourceSignal: snapshots.sourceSignal })
+      .from(snapshots)
+      .where(eq(snapshots.protectedObjectId, f.objectId));
+    expect(rows.find((row) => row.id === record.id)?.sourceSignal).toEqual(signal);
+    expect(rows.find((row) => row.id === without)?.sourceSignal).toBeNull();
+
+    // And what it holds per area, counted from the objects just mirrored.
+    const [stored] = await db
+      .select({ contentSummary: snapshots.contentSummary })
+      .from(snapshots)
+      .where(eq(snapshots.id, without));
+    expect(stored?.contentSummary).toMatchObject({
+      version: 1,
+      areas: { mail: { items: 2, deletedItems: 0 } },
+      versions: { items: 0, bytes: 0 },
+    });
+  });
+
   it("converts every tenant's old per-snapshot rows in the background, exactly, and ends", async () => {
     const tenantsWithData: { f: Fixture; ids: string[]; contents: ManifestObject[][] }[] = [];
     for (let t = 0; t < 2; t += 1) {

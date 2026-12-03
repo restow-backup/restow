@@ -38,6 +38,7 @@
     "change_rate_items": "{value} new or changed files, usually about {baseline} (alert above {threshold})",
     "change_rate_bytes": "{value} added, usually about {baseline} (alert above {threshold})",
     "mass_deletions": "{value} files deleted, {share} of the files before",
+    "mass_deletions_items": "{value} items deleted from {examples}, {share} of the items before",
     "mass_renames": "{value} files renamed to another extension, {share} of the files ({examples})",
     "known_extensions": "{value} files with a known ransomware extension ({examples})",
     "ransom_notes": "{value} files named like a ransom note ({examples})",
@@ -132,6 +133,8 @@
     "points": "{count, plural, one {# suspicious restore point holds it.} other {# suspicious restore points hold it.}}",
     "storage": "The repository takes {size} now.",
     "reminder": "Unresolved holds are announced again {days, plural, one {every day} other {every # days}}.",
+    "reason": "Restore point of {time}:",
+    "moreReasons": "{count, plural, one {and # more restore point} other {and # more restore points}}; their reasons are with the restore points.",
     "badge": "Retention paused",
     "badgeHint": "A suspicious restore point is not resolved: retention deletes nothing of this object.",
     "release": "Release hold",
@@ -159,5 +162,10 @@
     "renamed": "Renamed extensions: {count}",
     "sampled": "Sampled files that look encrypted: {encrypted} of {count}",
     "noSamples": "No sampled file could be judged (compressed formats say nothing)."
+  },
+  "areas": {
+    "mail": "Mail",
+    "calendar": "Calendar",
+    "contacts": "Contacts"
   }
 }

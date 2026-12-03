@@ -23,6 +23,11 @@ export interface MailboxCountable {
   status: "active" | "excluded" | "orphaned";
   /** Directory user the object belongs to; null for IMAP accounts and unmatched objects. */
   userId: string | null;
+  /**
+   * The Microsoft 365 account cannot sign in (shared and resource mailboxes, blocked accounts):
+   * such objects do not count towards a licence's mailbox limit ({@link countLicensedMailboxes}).
+   */
+  signInDisabled?: boolean;
 }
 
 /**
@@ -44,4 +49,14 @@ export function countProtectedMailboxes(objects: Iterable<MailboxCountable>): nu
         object.userId === null ||
         !ownersWithMailbox.has(object.userId)),
   ).length;
+}
+
+/**
+ * Mailboxes that count towards a licence's mailbox limit (docs/LICENSING.md "Limits"): the
+ * protected mailboxes of {@link countProtectedMailboxes} whose account can sign in. Shared and
+ * resource mailboxes (rooms, equipment) and blocked accounts cannot, so they never count, nor
+ * does the OneDrive of such an account. IMAP accounts always count: their kind is not known.
+ */
+export function countLicensedMailboxes(objects: Iterable<MailboxCountable>): number {
+  return countProtectedMailboxes([...objects].filter((object) => object.signInDisabled !== true));
 }

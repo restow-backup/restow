@@ -137,6 +137,18 @@ type Deps struct {
 	// exist on Windows only (sqlserver.ErrUnsupported elsewhere). Tests pass
 	// fakes.
 	SQL func() (*SQLSupport, error)
+	// DBProbe runs a database connection test (databases.go); nil selects
+	// dbprobe.Run. Tests pass fakes.
+	DBProbe func(ctx context.Context, spec api.DBProbeSpec) api.DBProbeResult
+	// DBPeer runs the PostgreSQL socket sign-in as another system user (the
+	// agent's own binary as that user); nil: not available.
+	DBPeer func(ctx context.Context, osUser string, spec api.DBProbeSpec) (*api.DBProbeResult, error)
+	// DBHealth runs one database health check (databases.go); nil selects
+	// dbprobe.Health.
+	DBHealth func(ctx context.Context, spec api.DBProbeSpec) api.DBProbeResult
+	// DBInventory finds the database instances of the machine; nil selects
+	// dbprobe.Inventory on Linux and none elsewhere.
+	DBInventory func(ctx context.Context) []api.DBInventoryInstance
 }
 
 // machineRefresh is how long the facts of the machine are reused before the
@@ -153,6 +165,9 @@ const (
 	jobVerify     = "verify_sample"
 	jobSQLRestore = "sql_restore"
 	jobSQLVerify  = "sql_verify"
+	// jobSQLDBRun is a db_backup run of a native SQL Server connection with
+	// its own schedule (D5): it holds the machine's run lock like a backup.
+	jobSQLDBRun = "sql_db_run"
 )
 
 type job struct {
@@ -160,6 +175,9 @@ type job struct {
 	trigger  string
 	task     *api.Task
 	attempts int
+	// dbRun is the fetched run of a jobSQLDBRun, with its credentials (in
+	// memory only).
+	dbRun *api.DBRunSpec
 }
 
 func (j job) taskID() api.Flex {
@@ -210,10 +228,14 @@ type Agent struct {
 	// The native SQL Server backup (sql.go): its support (looked up once),
 	// the cached inventory, when it was last collected, whether a fresh one
 	// waits for the heartbeat, and the single-flight state of a collection.
-	sqlOnce       sync.Once
-	sql           *SQLSupport
-	sqlInv        *sqlserver.Inventory
-	sqlInvAt      time.Time
+	sqlOnce  sync.Once
+	sql      *SQLSupport
+	sqlInv   *sqlserver.Inventory
+	sqlInvAt time.Time
+	// dbInvAt is when the database inventory was last collected (databases.go).
+	dbInvAt time.Time
+	// dbHealthStop ends the running db_health task when a newer one arrives.
+	dbHealthStop  context.CancelFunc
 	sqlInvPending bool
 	// sqlInvGen counts changes of the cache (a heartbeat marks only the
 	// inventory it sent as delivered).
@@ -534,6 +556,7 @@ func (a *Agent) doHeartbeat(ctx context.Context) {
 	req.Capabilities = Capabilities(a.sqlSupport() != nil)
 	var inventorySent func()
 	req.SQLInventory, inventorySent = a.sqlInventoryForHeartbeat()
+	req.DatabaseInventory = a.dbInventoryForHeartbeat(ctx)
 	st := a.d.Status.Snapshot()
 	if !st.NextRunAt.IsZero() {
 		t := st.NextRunAt
@@ -815,6 +838,16 @@ func (a *Agent) dispatchTasks(ctx context.Context, tasks []api.Task) {
 			a.enqueue(job{kind: jobSQLVerify, trigger: triggerTask, task: &t})
 		case api.TaskSQLRestore:
 			a.enqueue(job{kind: jobSQLRestore, trigger: triggerTask, task: &t})
+		case api.TaskDBHealth:
+			// Ends on delivery; the samples go to the task, a newer task replaces it.
+			a.runDBHealth(ctx, t)
+		case api.TaskDBProbe:
+			// Ends on delivery; the result goes to the probe, not into a run.
+			a.runDBProbe(ctx, t)
+		case api.TaskDBBackup, api.TaskDBRestore:
+			// Ends on delivery; the run fetches its credentials once and
+			// reports to the database run (D3), beside a running backup.
+			a.runDBRun(ctx, t)
 		case api.TaskSQLInventory:
 			// Ends on delivery (like update_config); the inventory goes out with
 			// the next heartbeat once it is collected.
@@ -909,6 +942,9 @@ func (a *Agent) execute(ctx context.Context, j job) {
 		}
 		if j.trigger == triggerSchedule || j.attempts >= 40 {
 			a.log.Info("another run is in progress on this machine; skipping this start", "kind", j.kind)
+			if j.kind == jobSQLDBRun {
+				a.giveUpSQLDBRun(ctx, j.dbRun, "Another run on this machine did not end in time; this run did not start.")
+			}
 			return
 		}
 		j.attempts++
@@ -928,6 +964,8 @@ func (a *Agent) execute(ctx context.Context, j job) {
 		a.runSQLVerify(ctx, j)
 	case jobSQLRestore:
 		a.runSQLRestore(ctx, j)
+	case jobSQLDBRun:
+		a.runSQLDBRunJob(ctx, j)
 	}
 }
 

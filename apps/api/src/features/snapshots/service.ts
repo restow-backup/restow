@@ -5,6 +5,7 @@ import {
   readDirectoryState,
 } from "@restow/core";
 import {
+  type ContentSummary,
   chunkIdsFromDriver,
   type Database,
   type ManifestObjectKind,
@@ -14,9 +15,11 @@ import {
   type Source,
   snapshots,
   sources,
+  summarizeSnapshotContent,
   users,
 } from "@restow/db";
-import { and, desc, eq, inArray, isNotNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, ne, type SQL, sql } from "drizzle-orm";
+import { z } from "zod";
 import { type AuditEvent, audit } from "../../lib/audit.js";
 import { type DbExecutor, withTenantTx } from "../../lib/tenant-context.js";
 import { ProblemError } from "../../problem.js";
@@ -157,6 +160,15 @@ function ownedObject(object: ProtectedObject, ownerEmail: string | null): OwnedO
   return { externalId: object.externalId, ownerEmail };
 }
 
+export interface LatestSizeDto {
+  /** Mails (mailbox, IMAP) or files (drive, site). */
+  items: number;
+  /** Everything the restore point holds. */
+  bytes: number;
+  /** Per area, as the explorer's summary names them (a drive's top folders together: `files`). */
+  areas: Record<string, { items: number; bytes: number }>;
+}
+
 export interface SnapshotObjectDto {
   id: string;
   kind: ProtectedObject["kind"];
@@ -186,6 +198,12 @@ export interface SnapshotObjectDto {
   latestSnapshotId: string | null;
   /** When the newest restore point completed; null before the first backup. */
   latestSnapshotAt: string | null;
+  /**
+   * What the newest restore point holds: mails (mailbox, IMAP) or files (drive, site) and the
+   * bytes of everything in it, as the explorer's summary counts them (0.6.0); null for a
+   * restore point made before and before the first backup.
+   */
+  latestSize: LatestSizeDto | null;
   /** Whether the newest backup (if any) is proven restorable (docs/TESTING.md). */
   readiness: ObjectState;
 }
@@ -230,13 +248,28 @@ export interface VersionsDto {
 export interface SearchHitDto extends TreeEntryDto {
   snapshotId: string;
   objectId: string;
+  /** The restore point the hit was found in (with `across: "period"` not always the newest). */
+  snapshotSequence: number;
+  snapshotCompletedAt: string | null;
 }
 
 export interface SearchDto {
-  query: string;
+  /** The text searched for; null for a search by date only. */
+  query: string | null;
+  /** The date window, as asked; null where open. */
+  from: string | null;
+  to: string | null;
+  across: "point" | "period";
+  /** Newest first (mail by receipt, events by start, anything else by change), one page. */
   hits: SearchHitDto[];
-  /** Snapshots that were searched (one per object unless a snapshot was named). */
+  /** Snapshots that were searched (one per object unless a snapshot or a period was named). */
   searchedSnapshots: number;
+  /** Every match, not only this page. */
+  total: number;
+  offset: number;
+  /** More matches after this page (`offset + hits.length < total`). */
+  hasMore: boolean;
+  /** Same as `hasMore`; kept for callers before 0.6.0. */
   truncated: boolean;
 }
 
@@ -382,6 +415,7 @@ async function selectObjects(
       latestSnapshotAt: sql<Date | null>`max(${snapshots.completedAt})`.mapWith(
         snapshots.completedAt,
       ),
+      latestContent: sql<unknown>`(array_agg(${snapshots.contentSummary} order by ${snapshots.sequence} desc))[1]`,
     })
     .from(protectedObjects)
     .innerJoin(sources, eq(sources.id, protectedObjects.sourceId))
@@ -442,6 +476,7 @@ async function selectObjects(
     snapshotCount: Number(row.snapshotCount),
     latestSnapshotId: row.latestSnapshotId,
     latestSnapshotAt: iso(row.latestSnapshotAt),
+    latestSize: latestSizeOf(row.kind, row.latestContent),
     readiness: readinessOf(row),
   }));
 }
@@ -468,6 +503,7 @@ export async function listSnapshots(
           eq(snapshots.tenantId, tenantId),
           completedSnapshot(),
           ...(query.objectId ? [eq(snapshots.protectedObjectId, query.objectId)] : []),
+          ...(query.before ? [lte(snapshots.completedAt, new Date(query.before))] : []),
           ...(visible ? [visible] : []),
         ),
       )
@@ -1171,6 +1207,196 @@ export async function listVersions(
 }
 
 // ---------------------------------------------------------------------------
+// Summary (0.6.0)
+// ---------------------------------------------------------------------------
+
+/** One area of a restore point: a mailbox's mail, calendar or contacts, a drive's files. */
+export interface SummaryAreaDto {
+  /** `mail`, `calendar`, `contacts`, … for a mailbox; `files` for a drive or site. */
+  area: string;
+  /** Items the source still had (mails, events, contacts, files), and their bytes. */
+  items: number;
+  bytes: number;
+  /** Items the source had deleted by then that the restore point still keeps. */
+  deletedItems: number;
+  folders: number;
+}
+
+/** What the source reported during the run that made the restore point. */
+export interface SummarySourceDto {
+  service: "mailbox" | "onedrive";
+  /** Mailbox: items Graph counts in visible and hidden mail folders, when the run began. */
+  visibleItems: number | null;
+  hiddenItems: number | null;
+  /** Mailbox: whether an online archive exists, which the backup does not reach. */
+  archive: "present" | "none" | "unknown" | null;
+  /** Drive: bytes below the root and the quota used (recycle bin and versions included). */
+  rootBytes: number | null;
+  quotaUsed: number | null;
+  quotaDeleted: number | null;
+  /** When it was measured. */
+  measuredAt: string | null;
+}
+
+export interface SnapshotSummaryDto {
+  snapshot: Pick<SnapshotDto, "id" | "sequence" | "completedAt" | "itemCount" | "byteSize">;
+  object: Pick<SnapshotObjectDto, "id" | "kind" | "displayName" | "externalId">;
+  areas: SummaryAreaDto[];
+  /** A drive's own versions of its files, counted apart; null for mailboxes. */
+  versions: { items: number; bytes: number } | null;
+  /** Null for restore points before 0.6.0 and where the source said nothing. */
+  source: SummarySourceDto | null;
+}
+
+const measureSchema = z
+  .object({
+    visibleItems: z.number().optional(),
+    hiddenItems: z.number().optional(),
+    rootBytes: z.number().optional(),
+    at: z.number().optional(),
+  })
+  .nullable()
+  .optional();
+
+const sourceSignalSchema = z
+  .object({
+    service: z.enum(["mailbox", "onedrive"]),
+    before: measureSchema,
+    archive: z.enum(["present", "none", "unknown"]).optional(),
+    quota: z
+      .object({ used: z.number().nullable().optional(), deleted: z.number().nullable().optional() })
+      .nullable()
+      .optional(),
+  })
+  .nullable()
+  .catch(null);
+
+function summarySourceOf(value: unknown): SummarySourceDto | null {
+  const signal = sourceSignalSchema.parse(value ?? null);
+  if (!signal) {
+    return null;
+  }
+  const before = signal.before ?? null;
+  return {
+    service: signal.service,
+    visibleItems: before?.visibleItems ?? null,
+    hiddenItems: before?.hiddenItems ?? null,
+    archive: signal.archive ?? null,
+    rootBytes: before?.rootBytes ?? null,
+    quotaUsed: signal.quota?.used ?? null,
+    quotaDeleted: signal.quota?.deleted ?? null,
+    measuredAt: typeof before?.at === "number" ? new Date(before.at).toISOString() : null,
+  };
+}
+
+const contentSummarySchema = z
+  .object({
+    version: z.literal(1),
+    areas: z.record(
+      z.string(),
+      z.object({
+        items: z.number(),
+        bytes: z.number(),
+        deletedItems: z.number(),
+        folders: z.number(),
+      }),
+    ),
+    versions: z.object({ items: z.number(), bytes: z.number() }),
+  })
+  .nullable()
+  .catch(null);
+
+function parseContentSummary(value: unknown): ContentSummary | null {
+  return contentSummarySchema.parse(value ?? null);
+}
+
+/** The areas as the explorer names them: a drive's or site's top folders together are its files. */
+function summaryAreasOf(content: ContentSummary, files: boolean): SummaryAreaDto[] {
+  const entries = Object.entries(content.areas);
+  if (!files) {
+    return entries
+      .map(([area, figures]) => ({ area, ...figures }))
+      .sort((a, b) => a.area.localeCompare(b.area));
+  }
+  if (entries.length === 0) {
+    return [];
+  }
+  const total = { area: "files", items: 0, bytes: 0, deletedItems: 0, folders: 0 };
+  for (const [, figures] of entries) {
+    total.items += figures.items;
+    total.bytes += figures.bytes;
+    total.deletedItems += figures.deletedItems;
+    total.folders += figures.folders;
+  }
+  return [total];
+}
+
+/**
+ * The size of an account's newest restore point for the account list: mails (a mailbox) or
+ * files (a drive) and the bytes of everything it holds; null before 0.6.0 restore points.
+ */
+function latestSizeOf(kind: ProtectedObject["kind"], value: unknown): LatestSizeDto | null {
+  const content = parseContentSummary(value);
+  if (!content) {
+    return null;
+  }
+  const files = kind === "onedrive" || kind === "site";
+  const areas = Object.fromEntries(
+    summaryAreasOf(content, files).map((area) => [
+      area.area,
+      { items: area.items, bytes: area.bytes },
+    ]),
+  );
+  const bytes = Object.values(areas).reduce((sum, figures) => sum + figures.bytes, 0);
+  const items = files ? (areas.files?.items ?? 0) : (areas.mail?.items ?? 0);
+  return { items, bytes, areas };
+}
+
+/**
+ * How much a restore point holds, area by area (a mailbox's mail, calendar and contacts, a
+ * drive's files), next to what the source itself reported during the run: the figures the
+ * explorer shows above the list, so a size can be compared with the right number.
+ */
+export async function snapshotSummary(
+  db: Database,
+  tenantId: string,
+  viewer: Viewer,
+  snapshotId: string,
+): Promise<SnapshotSummaryDto> {
+  return withTenantTx(db, tenantId, async (tx) => {
+    const loaded = await loadSnapshotForViewer(tx, tenantId, viewer, snapshotId);
+    const files = loaded.object.kind === "onedrive" || loaded.object.kind === "site";
+    const [row] = await tx
+      .select({ sourceSignal: snapshots.sourceSignal, contentSummary: snapshots.contentSummary })
+      .from(snapshots)
+      .where(and(eq(snapshots.tenantId, tenantId), eq(snapshots.id, snapshotId)));
+    // Kept on the row since 0.6.0; computed the same way for restore points made before.
+    const content =
+      parseContentSummary(row?.contentSummary) ??
+      (await summarizeSnapshotContent(tx, tenantId, snapshotId));
+    const snapshot = toSnapshotDto(loaded.snapshot);
+    return {
+      snapshot: {
+        id: snapshot.id,
+        sequence: snapshot.sequence,
+        completedAt: snapshot.completedAt,
+        itemCount: snapshot.itemCount,
+        byteSize: snapshot.byteSize,
+      },
+      object: {
+        id: loaded.object.id,
+        kind: loaded.object.kind,
+        displayName: loaded.object.displayName,
+        externalId: loaded.object.externalId,
+      },
+      areas: summaryAreasOf(content, files),
+      versions: files ? content.versions : null,
+      source: summarySourceOf(row?.sourceSignal),
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Search
 // ---------------------------------------------------------------------------
 
@@ -1208,6 +1434,33 @@ interface SearchScope {
   object: ProtectedObject | null;
 }
 
+/**
+ * The snapshots of one object that a search across a period covers: every completed snapshot
+ * completed in [from, to), plus the newest one completed before `from` (what the object looked
+ * like when the period began).
+ */
+async function periodSnapshotIds(
+  tx: DbExecutor,
+  tenantId: string,
+  objectId: string,
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const result = await tx.execute<{ id: string }>(sql`
+    (SELECT s.id FROM ${snapshots} AS s
+      WHERE s.tenant_id = ${tenantId}::uuid AND s.protected_object_id = ${objectId}::uuid
+        AND s.status = 'active' AND s.manifest_path IS NOT NULL AND s.completed_at IS NOT NULL
+        AND s.completed_at >= ${from}::timestamptz AND s.completed_at < ${to}::timestamptz)
+    UNION
+    (SELECT s.id FROM ${snapshots} AS s
+      WHERE s.tenant_id = ${tenantId}::uuid AND s.protected_object_id = ${objectId}::uuid
+        AND s.status = 'active' AND s.manifest_path IS NOT NULL AND s.completed_at IS NOT NULL
+        AND s.completed_at < ${from}::timestamptz
+      ORDER BY s.sequence DESC LIMIT 1)
+  `);
+  return result.rows.map((row) => row.id);
+}
+
 /** Resolve the snapshots a search covers: one named snapshot, else the latest of one or every visible object. */
 async function searchScope(
   tx: DbExecutor,
@@ -1215,6 +1468,24 @@ async function searchScope(
   reader: SnapshotReader,
   query: SearchQuery,
 ): Promise<SearchScope> {
+  if (query.across === "period") {
+    // The schema requires the window and an object (named, or the named snapshot's).
+    const from = query.from as string;
+    const to = query.to as string;
+    const owner = query.snapshotId
+      ? await loadSnapshotForViewer(tx, tenantId, reader, query.snapshotId)
+      : await loadObjectForViewer(tx, tenantId, reader, query.objectId as string);
+    const loaded = owner.object;
+    return {
+      snapshotIds: await periodSnapshotIds(tx, tenantId, loaded.id, from, to),
+      audit: {
+        target: loaded.id,
+        targetType: "protected_object",
+        onBehalfOf: onBehalfOfOwner(reader, ownedObject(owner.object, owner.ownerEmail)),
+      },
+      object: loaded,
+    };
+  }
   if (query.snapshotId) {
     const loaded = await loadSnapshotForViewer(tx, tenantId, reader, query.snapshotId);
     return {
@@ -1247,25 +1518,50 @@ async function searchScope(
   };
 }
 
-/** Match names, paths, subjects and senders in the given snapshots. */
+/** When an entry is dated for a search: mail by receipt, events by start, anything else by change. */
+function entryDateExpression(alias: string): SQL {
+  const metadata = sql.raw(`${alias}.metadata`);
+  const mtime = sql.raw(`${alias}.mtime`);
+  const kind = sql.raw(`${alias}.kind`);
+  return sql`CASE WHEN ${kind} = 'mail' THEN ${mailDateExpression(metadata, mtime)}
+                  WHEN ${kind} = 'event' THEN ${eventStartExpression(metadata)}
+                  WHEN ${kind} = 'folder' THEN NULL
+                  ELSE ${mtime} END`;
+}
+
+/**
+ * Match names, paths, subjects and senders (and/or a date window) in the given snapshots: every
+ * match is ordered newest first before a page is cut, so the first page holds the newest hits
+ * and `total` counts them all. Across a period each item counts once, in its newest version
+ * among the snapshots.
+ */
 async function searchSnapshots(
   tx: DbExecutor,
   tenantId: string,
   snapshotIds: string[],
   query: SearchQuery,
 ): Promise<SearchDto> {
+  const base = {
+    query: query.q ?? null,
+    from: query.from ?? null,
+    to: query.to ?? null,
+    across: query.across,
+    offset: query.offset,
+  };
   if (snapshotIds.length === 0) {
-    return { query: query.q, hits: [], searchedSnapshots: 0, truncated: false };
+    return { ...base, hits: [], searchedSnapshots: 0, total: 0, hasMore: false, truncated: false };
   }
-  const pattern = `%${escapeLike(query.q)}%`;
-  const ilike = (expression: SQL) => sql`${expression} ilike ${pattern} escape '\\'`;
   const metadataField = (key: string) => sql`m.metadata ->> ${key}::text`;
-  const result = await tx.execute<RawEntryRow>(sql`
-    SELECT m.* FROM ${snapshotEntries(tenantId, snapshotIds)} AS m
-    WHERE ${metadataField(ATTACHMENT_PARENT_KEY)} IS NULL
-      AND ${notAttachmentsFolder("m")}
-      AND strpos(m.path, ${NATIVE_VERSION_MARKER}::text) = 0
-      AND (${sql.join(
+  const filters: SQL[] = [
+    sql`${metadataField(ATTACHMENT_PARENT_KEY)} IS NULL`,
+    notAttachmentsFolder("m"),
+    sql`strpos(m.path, ${NATIVE_VERSION_MARKER}::text) = 0`,
+  ];
+  if (query.q !== undefined) {
+    const pattern = `%${escapeLike(query.q)}%`;
+    const ilike = (expression: SQL) => sql`${expression} ilike ${pattern} escape '\\'`;
+    filters.push(
+      sql`(${sql.join(
         [
           ilike(sql`m.name`),
           ilike(sql`m.path`),
@@ -1277,29 +1573,71 @@ async function searchSnapshots(
           ilike(metadataField("cc")),
         ],
         sql` OR `,
-      )})
-    ORDER BY m.path
-    LIMIT ${query.limit + 1}
+      )})`,
+    );
+  }
+  if (query.from !== undefined) {
+    filters.push(sql`d.entry_date >= ${query.from}::timestamptz`);
+  }
+  if (query.to !== undefined) {
+    filters.push(sql`d.entry_date < ${query.to}::timestamptz`);
+  }
+  // Across a period an item is the same item in every snapshot it appears in: its source id
+  // where it has one, else its path.
+  const matches =
+    query.across === "period"
+      ? sql`SELECT DISTINCT ON (m.protected_object_id, coalesce(m.item_id, m.path)) m.*, d.entry_date
+            FROM ${snapshotEntries(tenantId, snapshotIds)} AS m
+            CROSS JOIN LATERAL (SELECT ${entryDateExpression("m")} AS entry_date) AS d
+            WHERE ${sql.join(filters, sql` AND `)}
+            ORDER BY m.protected_object_id, coalesce(m.item_id, m.path), m.snapshot_sequence DESC`
+      : sql`SELECT m.*, d.entry_date
+            FROM ${snapshotEntries(tenantId, snapshotIds)} AS m
+            CROSS JOIN LATERAL (SELECT ${entryDateExpression("m")} AS entry_date) AS d
+            WHERE ${sql.join(filters, sql` AND `)}`;
+  const result = await tx.execute<RawEntryRow & { total: string | number }>(sql`
+    SELECT hit.*, count(*) OVER () AS total FROM (${matches}) AS hit
+    ORDER BY hit.entry_date DESC NULLS LAST, hit.path, hit.snapshot_sequence DESC
+    LIMIT ${query.limit} OFFSET ${query.offset}
   `);
   const rows = result.rows;
-
-  const truncated = rows.length > query.limit;
-  const hits: SearchHitDto[] = rows.slice(0, query.limit).map((row) => ({
+  let total = Number(rows[0]?.total ?? 0);
+  if (rows.length === 0 && query.offset > 0) {
+    const counted = await tx.execute<{ total: number }>(
+      sql`SELECT count(*)::int AS total FROM (${matches}) AS hit`,
+    );
+    total = Number(counted.rows[0]?.total ?? 0);
+  }
+  const hits: SearchHitDto[] = rows.map((row) => ({
     ...toTreeEntry(fromRawEntry(row)),
     snapshotId: row.snapshot_id,
     objectId: row.protected_object_id,
+    snapshotSequence: Number(row.snapshot_sequence),
+    snapshotCompletedAt: iso(row.snapshot_completed_at),
   }));
-  hits.sort(compareEntries);
-  return { query: query.q, hits, searchedSnapshots: snapshotIds.length, truncated };
+  const hasMore = query.offset + hits.length < total;
+  return {
+    ...base,
+    hits,
+    searchedSnapshots: snapshotIds.length,
+    total,
+    hasMore,
+    truncated: hasMore,
+  };
 }
+
+/** A search as callers pass it: `across` and `offset` default to the latest point and the first page. */
+export type SearchInput = Omit<SearchQuery, "across" | "offset"> &
+  Partial<Pick<SearchQuery, "across" | "offset">>;
 
 /** Search names, paths, subjects and senders in the latest (or one given) snapshot. */
 export async function search(
   db: Database,
   tenantId: string,
   reader: SnapshotReader,
-  query: SearchQuery,
+  input: SearchInput,
 ): Promise<SearchDto> {
+  const query: SearchQuery = { across: "point", offset: 0, ...input };
   return withTenantTx(db, tenantId, async (tx) => {
     const scope = await searchScope(tx, tenantId, reader, query);
     const result = await searchSnapshots(tx, tenantId, scope.snapshotIds, query);
@@ -1308,9 +1646,14 @@ export async function search(
       ...scope.audit,
       details: {
         ...(scope.object ? objectDetails(scope.object) : {}),
-        query: query.q,
+        query: query.q ?? null,
+        from: query.from ?? null,
+        to: query.to ?? null,
+        across: query.across,
+        offset: query.offset,
         searchedSnapshots: result.searchedSnapshots,
         hits: result.hits.length,
+        total: result.total,
         truncated: result.truncated,
         matchedObjectIds: [...new Set(result.hits.map((hit) => hit.objectId))].sort(),
       },

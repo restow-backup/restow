@@ -46,6 +46,23 @@ describe("where a notification leads", () => {
     ).toEqual({ to: "/warnings", tenantId });
   });
 
+  it("opens the connection of a database health alert, not the installation's database", () => {
+    for (const event of ["database.unreachable", "database.reachable"]) {
+      expect(
+        notificationTarget(
+          { event, tenantId, details: { connectionId: "c-1", endpointId: "ep-1" } },
+          admin,
+        ),
+      ).toEqual({ to: "/databases/connections/c-1", tenantId });
+    }
+    expect(
+      notificationTarget(
+        { event: "database.move.succeeded", tenantId: null, details: {} },
+        { canManage: true, isProviderAdmin: true },
+      )?.to,
+    ).toMatch(/database/);
+  });
+
   it("opens the restore points of a suspicious backup", () => {
     const suspicious = (details: Record<string, unknown>) =>
       notificationTarget({ event: "backup.suspicious", tenantId, details }, admin)?.to;
@@ -174,6 +191,24 @@ describe("where a failed delivery leads (0.5.0)", () => {
     };
     expect(notificationTarget(item, provider)).toEqual({
       to: "/installation/notifications",
+      tenantId: null,
+    });
+    expect(notificationTarget(item, admin)).toBeNull();
+  });
+
+  it("leads one of the provider's own webhooks (0.6.0) to Installation, Provider API", () => {
+    const item = {
+      event,
+      tenantId: null,
+      details: {
+        channel: "webhook",
+        scope: "webhook",
+        audience: "provider",
+        providerWebhookId: webhookId,
+      },
+    };
+    expect(notificationTarget(item, provider)).toEqual({
+      to: "/installation/provider-api",
       tenantId: null,
     });
     expect(notificationTarget(item, admin)).toBeNull();

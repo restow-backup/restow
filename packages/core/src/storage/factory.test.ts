@@ -33,6 +33,7 @@ import {
 } from "./factory.js";
 import { LocalStorageBackend } from "./local.js";
 import { S3StorageBackend } from "./s3.js";
+import { S3_RETRY_DELAYS_MS, S3RetryStrategy } from "./s3-retry.js";
 
 const TENANT = "5b6c7d8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f";
 const AT = new Date("2026-09-01T10:00:00.000Z");
@@ -363,7 +364,9 @@ describe("s3ClientConfig", () => {
     expect(probe.maxAttempts).toBe(1);
     expect(probe.requestHandler).toEqual({ connectionTimeout: 10_000, requestTimeout: 15_000 });
     const data = s3ClientConfig(location, { accessKeyId: "a", secretAccessKey: "b" });
-    expect(data.maxAttempts).toBeUndefined();
+    expect(data.maxAttempts).toBe(S3_RETRY_DELAYS_MS.length + 1);
+    expect(data.retryStrategy).toBeInstanceOf(S3RetryStrategy);
+    expect(probe.retryStrategy).toBeUndefined();
     expect(data.requestHandler).toEqual({ connectionTimeout: 10_000 });
     expect(data.credentials).toEqual({ accessKeyId: "a", secretAccessKey: "b" });
     expect(data.endpoint).toBe("https://garage.example");

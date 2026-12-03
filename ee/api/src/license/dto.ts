@@ -27,6 +27,11 @@ export interface InstalledKeyDto {
   installationId: string;
   /** Which releases the key covers (docs/LICENSING.md, "Updates"). */
   updates: KeyUpdatesDto;
+  /** The key's limits (docs/LICENSING.md, "Limits"); null: none. */
+  limits: { mailboxes: number | null; tenants: number | null };
+  /** The licence the key belongs to over its upgrades, and which upgrade it is; null before 0.6.0. */
+  licenseId: string | null;
+  revision: number | null;
 }
 
 /** The update terms of the installed key and what they mean for the running release. */
@@ -64,6 +69,11 @@ export interface LicenseStateDto {
    * that covers it is installed.
    */
   runAsCommunity: boolean;
+  /**
+   * What counts towards the key's limits right now: mailboxes of accounts that can sign in and
+   * customer tenants (docs/LICENSING.md, "Limits"); null where it was not counted.
+   */
+  usage: { mailboxes: number; tenants: number } | null;
 }
 
 export interface LicenseStateInput {
@@ -76,6 +86,7 @@ export interface LicenseStateInput {
   verification: LicenseVerificationKey;
   /** The running release (version and release date). */
   build: ReleaseBuild;
+  usage?: { mailboxes: number; tenants: number } | null;
 }
 
 function verificationDto(verification: LicenseVerificationKey): VerificationDto {
@@ -116,9 +127,13 @@ export function buildLicenseState(input: LicenseStateInput): LicenseStateDto {
             coversRunning: entitlement?.entitled ?? true,
             reason: entitlement?.reason ?? "no_key",
           },
+          limits: { mailboxes: installed.mailboxLimit, tenants: installed.tenantLimit },
+          licenseId: installed.licenseId,
+          revision: installed.revision,
         }
       : null,
     verification: verificationDto(input.verification),
     runAsCommunity,
+    usage: input.usage ?? null,
   };
 }

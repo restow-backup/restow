@@ -49,6 +49,15 @@ export interface SnapshotObject {
   snapshotCount: number;
   latestSnapshotId: string | null;
   latestSnapshotAt: string | null;
+  /**
+   * What the newest restore point holds: mails or files, the bytes of everything in it and the
+   * figures per area (0.6.0); null for restore points made before.
+   */
+  latestSize?: {
+    items: number;
+    bytes: number;
+    areas: Record<string, { items: number; bytes: number }>;
+  } | null;
   /** Whether the newest backup (if any) is proven restorable; see `@/features/verify/api`. */
   readiness: ObjectState;
 }
@@ -312,14 +321,28 @@ export interface Versions {
 export interface SearchHit extends TreeEntry {
   snapshotId: string;
   objectId: string;
+  /** The restore point the hit comes from (across a period not always the one selected). */
+  snapshotSequence: number;
+  snapshotCompletedAt: string | null;
 }
 
 export interface SearchResult {
-  query: string;
+  query: string | null;
+  from: string | null;
+  to: string | null;
+  across: "point" | "period";
+  /** Newest first, one page. */
   hits: SearchHit[];
   searchedSnapshots: number;
+  /** Every match, not only the pages loaded. */
+  total: number;
+  offset: number;
+  hasMore: boolean;
   truncated: boolean;
 }
+
+/** One page of search hits; the next loads when the list reaches its end. */
+export const SEARCH_PAGE_SIZE = 200;
 
 // --- Reading pane (mail preview) ------------------------------------------
 
@@ -548,6 +571,8 @@ export const restoreKeys = {
     ["tenant", tenantId, "restore", "memberships", key] as const,
   snapshots: (tenantId: TenantKey, objectId: string | null) =>
     ["tenant", tenantId, "restore", "snapshots", objectId] as const,
+  summary: (tenantId: TenantKey, snapshotId: string | null) =>
+    ["tenant", tenantId, "restore", "summary", snapshotId] as const,
   tree: (tenantId: TenantKey, snapshotId: string | null, path: string, sort: TreeSort) =>
     ["tenant", tenantId, "restore", "tree", snapshotId, path, sort] as const,
   calendar: (
@@ -609,6 +634,57 @@ export async function fetchSnapshotObjects(includeAll = false): Promise<Snapshot
 
 /** How many restore points of one account the explorer loads (newest first). */
 export const RESTORE_POINT_LIMIT = 500;
+
+/** One area of a restore point: a mailbox's mail, calendar or contacts, a drive's files. */
+export interface SummaryArea {
+  area: string;
+  items: number;
+  bytes: number;
+  deletedItems: number;
+  folders: number;
+}
+
+/** What Microsoft 365 reported during the run that made the restore point. */
+export interface SummarySource {
+  service: "mailbox" | "onedrive";
+  visibleItems: number | null;
+  hiddenItems: number | null;
+  archive: "present" | "none" | "unknown" | null;
+  rootBytes: number | null;
+  quotaUsed: number | null;
+  quotaDeleted: number | null;
+  measuredAt: string | null;
+}
+
+export interface SnapshotSummary {
+  snapshot: {
+    id: string;
+    sequence: number;
+    completedAt: string | null;
+    itemCount: number;
+    byteSize: number;
+  };
+  object: { id: string; kind: ObjectKind; displayName: string | null; externalId: string };
+  areas: SummaryArea[];
+  /** A drive's own versions of its files, counted apart; null for mailboxes. */
+  versions?: { items: number; bytes: number } | null;
+  source: SummarySource | null;
+}
+
+export function fetchSnapshotSummary(snapshotId: string): Promise<SnapshotSummary> {
+  return apiFetch<SnapshotSummary>(`/snapshots/${id(snapshotId)}/summary`);
+}
+
+/** The restore point in effect at an instant: the newest completed at or before it; null if none. */
+export async function fetchSnapshotAt(
+  objectId: string,
+  instant: string,
+): Promise<ListedSnapshot | null> {
+  const body = await apiFetch<{ items: ListedSnapshot[] }>(
+    `/snapshots${queryString({ objectId, before: instant, limit: 1 })}`,
+  );
+  return body.items[0] ?? null;
+}
 
 export async function fetchSnapshots(objectId: string): Promise<ListedSnapshot[]> {
   const body = await apiFetch<{ items: ListedSnapshot[] }>(
@@ -690,8 +766,22 @@ export function fetchVersions(
   );
 }
 
-export function searchSnapshot(snapshotId: string, q: string): Promise<SearchResult> {
-  return apiFetch<SearchResult>(`/snapshots/search${queryString({ q, snapshotId, limit: 200 })}`);
+export function searchSnapshot(
+  snapshotId: string,
+  filter: { q: string | null; from: string | null; to: string | null; across: "point" | "period" },
+  offset = 0,
+): Promise<SearchResult> {
+  return apiFetch<SearchResult>(
+    `/snapshots/search${queryString({
+      q: filter.q ?? undefined,
+      snapshotId,
+      from: filter.from ?? undefined,
+      to: filter.to ?? undefined,
+      across: filter.across === "period" ? "period" : undefined,
+      limit: SEARCH_PAGE_SIZE,
+      offset: offset > 0 ? offset : undefined,
+    })}`,
+  );
 }
 
 export function createRestore(request: CreateRestoreRequest): Promise<RestoreCreated> {

@@ -11,6 +11,11 @@ export interface InstalledKey {
   installationId: string;
   /** Which releases the key covers (0.4.5; older servers: absent). */
   updates?: KeyUpdates;
+  /** The key's limits (0.6.0; older servers: absent); null: none. */
+  limits?: { mailboxes: number | null; tenants: number | null };
+  /** The licence over its upgrades and which upgrade this key is (0.6.0); null before. */
+  licenseId?: string | null;
+  revision?: number | null;
 }
 
 /** The update terms of the installed key (docs/LICENSING.md, "Updates"). */
@@ -47,6 +52,8 @@ export interface LicenseState {
    * (RESTOW_RUN_AS_COMMUNITY). 0.4.5; older servers: absent.
    */
   runAsCommunity?: boolean;
+  /** What counts towards the key's limits right now (0.6.0); null when the key has none. */
+  usage?: { mailboxes: number; tenants: number } | null;
 }
 
 export type LicenseRejectionReason =

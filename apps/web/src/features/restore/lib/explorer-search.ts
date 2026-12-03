@@ -21,6 +21,22 @@ export const explorerSearchSchema = z.object({
   item: optionalText,
   /** Search text within the snapshot. */
   q: z.string().max(200).optional().catch(undefined),
+  /**
+   * A date window (local days, both inclusive) the list is narrowed to: mail by receipt, events
+   * by start, files by change. Either end may be open.
+   */
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .catch(undefined),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .catch(undefined),
+  /** `period`: search every restore point of the window, so later deleted items show too. */
+  across: z.enum(["period"]).optional().catch(undefined),
   /** Item list order; absent means the default (date, newest first). */
   sort: z.enum(["date", "upcoming", "name"]).optional().catch(undefined),
   /** A calendar's view: absent is the list, `month` the month (`month`, YYYY-MM). */
@@ -57,6 +73,9 @@ export function compactSearch(search: ExplorerSearch): ExplorerSearch {
   const item = normalizePath(search.item);
   if (item) compact.item = item;
   if (search.q?.trim()) compact.q = search.q;
+  if (search.from) compact.from = search.from;
+  if (search.to) compact.to = search.to;
+  if (search.across && search.from && search.to) compact.across = search.across;
   if (search.sort && search.sort !== "date") compact.sort = search.sort;
   if (search.view) compact.view = search.view;
   if (search.view && search.month) compact.month = search.month;
@@ -162,4 +181,50 @@ export const SEARCH_MIN_LENGTH = 2;
 export function activeQuery(search: ExplorerSearch): string | null {
   const query = search.q?.trim() ?? "";
   return query.length >= SEARCH_MIN_LENGTH ? query : null;
+}
+
+/** What the item list is narrowed to: text, a date window, or both; null for a plain folder. */
+export interface ExplorerFilter {
+  q: string | null;
+  /** Inclusive local days (`YYYY-MM-DD`), null where open. */
+  from: string | null;
+  to: string | null;
+  across: "point" | "period";
+}
+
+export function activeFilter(search: ExplorerSearch): ExplorerFilter | null {
+  const q = activeQuery(search);
+  const from = search.from ?? null;
+  const to = search.to ?? null;
+  if (q === null && from === null && to === null) {
+    return null;
+  }
+  const across = search.across === "period" && from !== null && to !== null ? "period" : "point";
+  return { q, from, to, across };
+}
+
+/** Narrow the list to a date window (or clear it with nulls); a period needs both ends. */
+export function withDateRange(
+  search: ExplorerSearch,
+  from: string | null,
+  to: string | null,
+  across?: "period" | null,
+): ExplorerSearch {
+  const ordered = from !== null && to !== null && from > to ? [to, from] : [from, to];
+  const [start, end] = ordered;
+  const period = (across === undefined ? search.across : (across ?? undefined)) === "period";
+  return {
+    ...search,
+    from: start ?? undefined,
+    to: end ?? undefined,
+    across: period && start && end ? "period" : undefined,
+    item: undefined,
+  };
+}
+
+/** A local day (`YYYY-MM-DD`) as the instant it starts, or the instant after it ends. */
+export function localDayInstant(day: string, edge: "start" | "end"): string {
+  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+  const start = new Date(year, month - 1, date + (edge === "end" ? 1 : 0), 0, 0, 0, 0);
+  return start.toISOString();
 }

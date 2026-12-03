@@ -28,7 +28,11 @@ import {
   testDatabaseAdminUrl,
 } from "../../../../apps/api/src/features/snapshots/testing/explorer-fixture.js";
 import { ProblemError } from "../../../../apps/api/src/problem.js";
-import { LICENSE_PUBLIC_KEY_ENV } from "../../../licensing/src/index.js";
+import {
+  LICENSE_PUBLIC_KEY_ENV,
+  LICENSE_PUBLIC_KEY_PLACEHOLDER,
+  resolveLicensePublicKey,
+} from "../../../licensing/src/index.js";
 import { createTestLicenseSigner } from "../../../licensing/testing/test-signer.mjs";
 
 const DATABASE = "restow_api_license_test";
@@ -148,13 +152,20 @@ describe.skipIf(!testDatabaseAdminUrl)("license against Postgres", () => {
     // The API's shared handle (db.ts) reads DATABASE_URL on import; the
     // verification key is resolved once per process from the environment.
     process.env.DATABASE_URL = url;
-    process.env[LICENSE_PUBLIC_KEY_ENV] = vendor.publicKey;
     // The secret store seals a key entered on the Community build with the master key.
     process.env.RESTOW_MASTER_KEY ??= randomBytes(32).toString("base64");
     db = createDb(url);
     f = await seed(db);
     service = await import("./service.js");
     gate = await import("./gate.js");
+    // The throwaway key stands in for a build without an embedded vendor key: only there does
+    // RESTOW_LICENSE_PUBLIC_KEY count (ee/licensing/src/public-key.ts).
+    service.setLicenseVerificationKeyForTests(
+      resolveLicensePublicKey(
+        { [LICENSE_PUBLIC_KEY_ENV]: vendor.publicKey },
+        LICENSE_PUBLIC_KEY_PLACEHOLDER,
+      ),
+    );
   }, 60_000);
 
   afterAll(async () => {
@@ -174,6 +185,7 @@ describe.skipIf(!testDatabaseAdminUrl)("license against Postgres", () => {
       key: null,
       verification: expect.objectContaining({ status: "ready", source: "environment" }),
       runAsCommunity: false,
+      usage: null,
     });
   });
 
@@ -266,19 +278,57 @@ describe.skipIf(!testDatabaseAdminUrl)("license against Postgres", () => {
     expect((again as ProblemError).status).toBe(404);
   });
 
-  it("accepts a key an older issuer gave a mailbox_limit, and the value has no effect [LICENSE-011]", async () => {
-    const legacy = vendor.signPayload({
+  it("stores a key's limits, and the gate hands them to the core [LICENSE-014]", async () => {
+    const limited = vendor.signPayload({
       ...vendor.payload({
-        edition: "business",
-        licensee: "Legacy GmbH",
+        edition: "service_provider",
+        licensee: "Limited GmbH",
         installationId: f.installationId,
       }),
-      mailbox_limit: 5,
+      mailbox_limit: 250,
+      tenant_limit: 25,
     });
-    const state = await service.installLicense(db, legacy, actor);
-    expect(state).toMatchObject({ edition: "business", source: "key" });
+    await service.installLicense(db, limited, actor);
     const [row] = await db.select().from(license).where(eq(license.active, true));
-    expect(row?.mailboxLimit).toBeNull();
+    expect(row).toMatchObject({
+      mailboxLimit: 250,
+      tenantLimit: 25,
+      licenseId: null,
+      revision: null,
+    });
+    expect(await gate.licenseFeatureGate.limits?.(db)).toEqual({ mailboxes: 250, tenants: 25 });
+    // A key issued before 0.6.0 has no limits.
+    await service.installLicense(db, keyFor("business", f.installationId), actor);
+    expect(await gate.licenseFeatureGate.limits?.(db)).toEqual({ mailboxes: null, tenants: null });
+    await service.removeLicense(db, actor);
+    expect(await gate.licenseFeatureGate.limits?.(db)).toEqual({ mailboxes: null, tenants: null });
+  });
+
+  it("installs an upgrade of a licence and never an older revision of it again [LICENSE-015]", async () => {
+    const revision = (n: number, mailboxes: number) =>
+      vendor.signPayload({
+        ...vendor.payload({
+          edition: "business",
+          licensee: "Upgrade GmbH",
+          installationId: f.installationId,
+        }),
+        mailbox_limit: mailboxes,
+        license_id: "lic-upgrade-1",
+        revision: n,
+      });
+    await service.installLicense(db, revision(1, 250), actor);
+    await service.installLicense(db, revision(2, 400), actor);
+    const [row] = await db.select().from(license).where(eq(license.active, true));
+    expect(row).toMatchObject({ licenseId: "lic-upgrade-1", revision: 2, mailboxLimit: 400 });
+    const refused = await service.installLicense(db, revision(1, 250), actor).catch((e) => e);
+    expect((refused as ProblemError).status).toBe(422);
+    expect((refused as ProblemError).extensions).toMatchObject({
+      reason: "superseded_revision",
+      installedRevision: 2,
+    });
+    // The same revision again (a key sent twice) is fine.
+    await service.installLicense(db, revision(2, 400), actor);
+    await service.removeLicense(db, actor);
   });
 
   describe("update periods (0.4.5)", () => {

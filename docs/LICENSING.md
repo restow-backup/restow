@@ -23,8 +23,8 @@ format, the contract with the licence server, in
 | Key | Covers |
 | --- | --- |
 | **Beta licence**: every key bought before 1.0 (and every key installed before 0.4.5) | Every release of the 1.x series and every 0.x release, permanently. |
-| **Key bought from 1.0 on**: twelve months of updates | Every release **made** up to the last day of its update period (`updates_until`, the end of that day in UTC), whatever its version. |
-| **Renewal**: a yearly update package, one fixed price per edition | One more year: a new key of the same edition whose update period ends one year after the previous one. |
+| **Key bought from 1.0 on**: five years of updates | Every release **made** up to the last day of its update period (`updates_until`, five years after the key was delivered, the end of that day in UTC), whatever its version. |
+| **Renewal** (later; not offered yet) | A new key of the same edition whose update period continues from the previous one. |
 
 "Made" means the release date the release's images carry: the commit date of its release
 tag. Restow reads it as `RESTOW_RELEASED_AT` (written into the image at build time from the
@@ -32,6 +32,14 @@ build argument `RESTOW_CREATED`); `GET /api/v1/status` reports it as `releasedAt
 release notes publish the same date in a `released:` line next to the image digests, which
 is how the update check knows it before installing anything. A build without a release date
 (a local or development build, an image built from source) counts as covered.
+
+Every release is judged by the date it carries, never by its version. This leaves room
+for maintenance releases of an older version line (for example security fixes only, or a
+long-term line) in the same repository and on the same key format: such a release can
+carry the release date of the version it fixes, so every key that covers that version
+covers the fix too. Every installation from 0.4.5 on already decides this way. Whether
+and for how long an older line gets such releases is not promised here; SECURITY.md
+says which versions receive security fixes.
 
 When the update period has ended, the installed version keeps working with every module.
 So does every version released up to the end of the period: you can still install those.
@@ -94,7 +102,7 @@ The opt-in updater sees the api not start and puts the previous version back by 
 
 The check never stops:
 
-- an installation without a key, or the public demo;
+- an installation without a key;
 - a key without update period (every beta licence, every key installed before 0.4.5) on any
   0.x or 1.x release;
 - a development build (no release date or version in the image);
@@ -102,8 +110,47 @@ The check never stops:
 
 `RESTOW_RUN_AS_COMMUNITY` has no effect while the installed key covers the running version.
 
+## Limits
+
+Keys from 0.6.0 on may carry limits; keys issued before, and every pre-sale key, have none.
+
+| Edition | Limit |
+| --- | --- |
+| Business | Up to 250 mailboxes (`mailbox_limit`); a larger key on request. |
+| Service Provider | Up to 25 customer tenants (`tenant_limit`); a larger key on request. |
+
+A larger key is quoted by mail: license@restowbackup.com (invoice and bank transfer; the
+refusal at the limit names this address).
+
+- **What counts as a mailbox:** an actively protected Microsoft 365 mailbox or IMAP account
+  (Gmail and Google Workspace included) whose account can sign in. Shared mailboxes,
+  resource mailboxes (rooms, equipment) and blocked accounts cannot sign in and do not count,
+  nor does their OneDrive. A OneDrive counts once, only when its owner has no protected
+  mailbox. Excluded, orphaned and imported mailboxes do not count, nor do tenants being deleted.
+  IMAP accounts always count: their kind is not known.
+- **What counts as a tenant:** every customer tenant not being deleted, suspended ones
+  included. The provider's own organisation never counts.
+- **At the limit** nothing that is protected, running or restorable stops, and no backup is
+  removed. Only adding more is refused: a further customer tenant, an included mailbox, an
+  imported list of IMAP accounts (refused as a whole, nothing of it is stored), and new
+  mailboxes the directory sync of Microsoft 365 finds. Those are written as excluded, the
+  source says how many wait, and the next sync protects them once there is room (a larger
+  key, or mailboxes given up elsewhere). The licence page shows each limit with what counts
+  towards it now.
+- A key whose limit is lower than what is in use already stops nothing either: it only
+  refuses more.
+- The limits are checked offline, from the signed key, like everything else here.
+
+## Upgrades
+
+A larger limit or another edition comes as a new key of the same licence (`license_id`) with
+a higher `revision`; the update period stays. Installing it replaces the active key like any
+key. Once a revision of a licence was installed, a lower revision of the same licence is
+refused (`superseded_revision`), so an older key of an upgraded licence cannot be put back.
+Restow cannot withdraw a key it never sees again (it never contacts anyone); an older key of
+the licence only ever has the lower limit.
+
 ## What does not change
 
-- A key's `mailbox_limit` member keeps its meaning: none (reserved, issued as `null`).
 - Restow never reads the clock to decide what works. The licence page uses it only to
   decide when to mention the end of the update period.

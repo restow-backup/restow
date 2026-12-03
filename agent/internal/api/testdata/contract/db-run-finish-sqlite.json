@@ -1,0 +1,57 @@
+{
+  "status": "succeeded",
+  "error": null,
+  "instance": {
+    "sqlite": {
+      "path": "/var/lib/app/data",
+      "device": "2049",
+      "inode": "1835008",
+      "createdAt": null
+    },
+    "serverVersion": "SQLite 3.51.0",
+    "databases": [
+      {
+        "name": "app.db",
+        "oid": "1835021"
+      },
+      {
+        "name": "cache.sqlite",
+        "oid": "1835022"
+      }
+    ]
+  },
+  "backups": [
+    {
+      "kind": "database",
+      "name": "app.db",
+      "oid": "1835021",
+      "snapshotId": "8d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2",
+      "fileName": "sqlite/app.db",
+      "sha256": "3b5f2e4d7c6b8a9102a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
+      "bytes": 2097152,
+      "objects": {
+        "table": 4,
+        "index": 2,
+        "trigger": 1,
+        "view": 1
+      },
+      "startedAt": "2026-11-30T10:00:00Z",
+      "finishedAt": "2026-11-30T10:00:01Z",
+      "toolVersion": "3.51.0"
+    }
+  ],
+  "notes": [
+    {
+      "database": "app.db",
+      "result": "backed_up",
+      "snapshotId": "8d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2"
+    },
+    {
+      "database": "cache.sqlite",
+      "result": "skipped",
+      "code": "db_too_large_for_sqlite_copy",
+      "message": "the file has 21474836481 bytes, more than the 21474836480 a copy may have"
+    }
+  ],
+  "targetOid": null
+}
