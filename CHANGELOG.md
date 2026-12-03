@@ -8,7 +8,24 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-03
+
+Beta release.
+
+### Summary
+
+Restow 0.6.0 adds the module "Databases": backups, restores and health checks of PostgreSQL,
+MySQL, MariaDB and SQLite, and SQL Server's native backup moves into it. Service providers get a
+monthly billing close and webhooks of their own, and keys from 0.6.0 on may carry licence limits.
+Backups and storage checks now ride out short outages of an S3 provider (`503`); the migrations
+0107 to 0117 run at the first start, and SQL Server jobs become connections of the module by
+themselves.
+
+### Breaking Changes
+
+None for an installation. The integration API contract moves from 1.10.0 to 1.11.0; every change
+is additive. `RESTOW_EDITION` no longer sets an edition and release images ignore
+`RESTOW_LICENSE_PUBLIC_KEY` (see Changed); neither was meant for a production installation.
 
 ### Added
 
@@ -358,8 +375,15 @@ private repository.
   and a half; each request that needed this is logged with the provider's request ids for its
   support (docs/STORAGE.md, "When the provider is unavailable").
 
+### Security
+
+None.
+
 ### Upgrade Notes
 
+- New images, a new agent for machines and for Proxmox VE nodes (`restow-pve`) and a new recovery
+  ISO; the `docker-compose.yml` of 0.5.2 stays. The nodes and the agents update with the server
+  (docs/UPDATING.md, "Nodes and agents").
 - Database migrations 0107 (databases module), 0108 (billing close), 0109 (provider webhooks,
   the prices of each daily sample), 0110 (database health history), 0111 (database runs), 0112
   (database backup options), 0113 (SQLite folders), 0114 (SQL Server connections), 0115 (licence
@@ -378,6 +402,22 @@ private repository.
   Provider key issued for a fixed installation id; `reset.sh` refuses to start without it and
   leaves the running demo alone. The first reset with the key is a full one (a new template).
   `RESTOW_EDITION` can be removed from `.env`.
+- Rollback: the migrations are not reversible; going back to 0.5.6 needs the database dump taken
+  before the update (docs/UPDATING.md).
+
+### Known Issues
+
+- SQL Server in the module "Databases" is tested with recorded answers of the agent's script, not
+  against a real SQL Server; PostgreSQL, MySQL and MariaDB run for real in CI.
+- The licence limits count Microsoft 365 mailboxes by the directory sync's "sign-in blocked"
+  mark; that is not checked against a real tenant.
+- The retries against an unavailable S3 provider are tested against simulated `503` answers, not
+  against a real provider outage.
+- The known issues of 0.5.5 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
 
 ## [0.5.6] - 2026-11-27
 
