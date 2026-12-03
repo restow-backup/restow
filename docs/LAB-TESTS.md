@@ -1,7 +1,8 @@
 # Prüflabor: Anwendungstests, Gruppen und Scan (Entwurf, Roadmap nach 0.6.0)
 
-Stand: Planung, nichts davon ist umgesetzt. Vorschlag vom Dezember 2026; Einordnung und offene
-Punkte in Abschnitt 9.
+Stand: Planung, nichts davon ist umgesetzt. Vorschlag vom Dezember 2026. Entscheidung des
+Maintainers (Dezember 2026): A1 und A2 kommen als kleines Paket in einem 0.6.x-Release nach 0.6.0,
+A3 und A4 mit 0.7, A5 und A6 später. Weitere offene Punkte in Abschnitt 9.
 
 Dieses Dokument hält fest, wie Restow vom Beweis "die Sicherung startet" zum Beweis "der Dienst
 läuft wieder" käme, und was vorher zu klären ist.
@@ -186,9 +187,8 @@ Oberfläche. A5 ist unabhängig von den anderen.
 
 ## 9. Offene Fragen an den Maintainer
 
-1. **Einordnung:** Nach 0.6.0 stehen Messung, Aufräumrunde und Speicherknoten N1/N2 an. Vorschlag:
-   A1 und A2 als kleines Paket in 0.6.x, A3 und A4 mit 0.7, A5 und A6 später. Oder alles nach dem
-   Speicherknoten?
+1. ~~**Einordnung**~~: entschieden (Dezember 2026): A1 und A2 als kleines Paket in 0.6.x, A3 und
+   A4 mit 0.7, A5 und A6 später.
 2. **Edition:** Starttest bleibt, wo er ist; Anwendungstests und Gruppen ab Business, der Scan in
    allen Editionen? Oder anders?
 3. **Skripte:** eigene Skripte zulassen (mächtig, aber Pflegeaufwand beim Kunden) oder nur die
