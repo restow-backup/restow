@@ -8,6 +8,58 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
+## [0.6.1] - 2026-12-16
+
+Beta release.
+
+### Summary
+
+Restow 0.6.1 repairs the Microsoft 365 directory sync, which failed on every run since 0.6.0
+with "permission denied for table license". Mailboxes, OneDrives and sites already protected
+were backed up throughout; new users and changes in the directory were not taken over. Update
+the server; the next sync catches up on its own.
+
+### Breaking Changes
+
+None. The integration API contract stays at 1.11.0.
+
+### Added
+
+Nothing.
+
+### Changed
+
+Nothing.
+
+### Fixed
+
+- Microsoft 365: the directory sync failed on every run since 0.6.0 with "permission denied for
+  table license". Before taking over new mailboxes it asks how many more the licence covers,
+  and it read the licence and the list of tenants on the tenant database role, which has no
+  access to either. The worker now reads them on the installation role and counts each tenant's
+  mailboxes on the tenant role as before. The test of the licence's mailbox limit now runs on
+  these roles instead of the database owner, so it fails the way the installations did.
+
+### Security
+
+Nothing new. The tenant role keeps no access to the licence; the worker uses the installation
+role it already holds for installation-level reads.
+
+### Upgrade Notes
+
+New images; the agents of machines, the Proxmox VE nodes and the recovery ISO change only in
+their version. The `docker-compose.yml` of 0.5.2 stays, and there is no database migration.
+After the update the next directory sync of each Microsoft 365 source (hourly, or "Sync now")
+takes over the users and changes it missed since 0.6.0, within the licence's limit.
+
+### Known Issues
+
+- The known issues of 0.6.0 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
+
 ## [0.6.0] - 2026-12-03
 
 Beta release.

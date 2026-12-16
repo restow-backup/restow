@@ -33,6 +33,18 @@ import { tenantRunner } from "./framework.js";
 const adminUrl = process.env.RESTOW_TEST_DATABASE_URL;
 const TEST_DB = "restow_worker_directory_limit_test";
 
+/** The roles the worker runs on in production (packages/db roles.ts): tenant and installation. */
+const SUFFIX = randomUUID().replaceAll("-", "").slice(0, 8);
+const TENANT_ROLE = { name: `restow_test_dirlimit_app_${SUFFIX}`, password: randomUUID() };
+const INSTALLATION_ROLE = { name: `restow_test_dirlimit_inst_${SUFFIX}`, password: randomUUID() };
+
+function withLogin(url: string, login: { name: string; password: string }): string {
+  const parsed = new URL(url);
+  parsed.username = login.name;
+  parsed.password = login.password;
+  return parsed.toString();
+}
+
 async function recreateTestDatabase(base: string): Promise<string> {
   const admin = createDb(base);
   try {
@@ -43,7 +55,9 @@ async function recreateTestDatabase(base: string): Promise<string> {
   }
   const url = new URL(base);
   url.pathname = `/${TEST_DB}`;
-  await runMigrations(url.toString());
+  await runMigrations(url.toString(), {
+    roles: { tenant: TENANT_ROLE, installation: INSTALLATION_ROLE },
+  });
   return url.toString();
 }
 
@@ -64,13 +78,28 @@ describe.skipIf(!adminUrl)(
   "the licence's mailbox limit in the directory sync [LICENSE-014]",
   () => {
     let db: Database;
+    /** The pools the worker uses: the tenant role (Row Level Security) and the installation role. */
+    let appDb: Database;
+    let installationDb: Database;
 
     beforeAll(async () => {
-      db = createDb(await recreateTestDatabase(adminUrl as string));
+      const url = await recreateTestDatabase(adminUrl as string);
+      db = createDb(url);
+      appDb = createDb(withLogin(url, TENANT_ROLE));
+      installationDb = createDb(withLogin(url, INSTALLATION_ROLE));
     }, 60_000);
 
     afterAll(async () => {
-      await db?.$client.end();
+      await Promise.all([db?.$client.end(), appDb?.$client.end(), installationDb?.$client.end()]);
+      const admin = createDb(adminUrl as string);
+      try {
+        await admin.$client.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
+        for (const role of [TENANT_ROLE, INSTALLATION_ROLE]) {
+          await admin.$client.query(`DROP ROLE IF EXISTS ${role.name}`);
+        }
+      } finally {
+        await admin.$client.end();
+      }
     });
 
     async function tenantWithSource() {
@@ -178,7 +207,19 @@ describe.skipIf(!adminUrl)(
       );
       // A person and a shared mailbox (sign-in disabled) are protected.
       await sync(unlimited, [person("s-1", "Person"), person("s-2", "Shared", false)]);
-      expect(await installationMailboxRoom(db)).toBeNull();
+      // On the pools of a running worker: the licence is closed to the tenant role, so it is
+      // read on the installation role (0.6.0 read it on the tenant role and every sync failed).
+      const refused = await appDb
+        .select({ id: license.id })
+        .from(license)
+        .then(
+          () => null,
+          (error: unknown) => error as { cause?: { code?: string } },
+        );
+      // insufficient_privilege: "permission denied for table license".
+      expect(refused?.cause?.code).toBe("42501");
+      await expect(installationMailboxRoom(appDb, null)).rejects.toThrow(/installation pool/);
+      expect(await installationMailboxRoom(appDb, installationDb)).toBeNull();
       const counted = (
         await db
           .select({ id: protectedObjects.id })
@@ -192,7 +233,7 @@ describe.skipIf(!adminUrl)(
         active: true,
       });
       // Every active row of the earlier test counts but the shared mailbox: one place more.
-      expect(await installationMailboxRoom(db)).toBe(6);
+      expect(await installationMailboxRoom(appDb, installationDb)).toBe(6);
     });
   },
 );
