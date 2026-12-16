@@ -3160,7 +3160,7 @@ Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
 - Copyright: no copyright line in the package; author in package.json: Diego Muracciole
 - License text: [text 1](#text-1) (the package ships no license file; this is the text most packages with this license use)
 
-### minimatch 11.0.9
+### minimatch 11.0.13
 
 - License: BlueOak-1.0.0
 - Copyright: no copyright line in the package; author in package.json: Isaac Z. Schlueter
