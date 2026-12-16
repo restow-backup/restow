@@ -8,6 +8,17 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
+## [Unreleased]
+
+### Fixed
+
+- The Microsoft 365 directory sync failed on every run since 0.6.0 with "permission denied for
+  table license": the worker read the licence's mailbox limit on the tenant database role,
+  which has no access to the licence. It reads it on the installation role now. Backups of the
+  mailboxes, OneDrives and sites already protected went on; new users and changes in the
+  directory were not taken over until this fix. Affected: 0.6.0. Nothing to do beyond updating;
+  the next sync catches up.
+
 ## [0.6.0] - 2026-12-03
 
 Beta release.
