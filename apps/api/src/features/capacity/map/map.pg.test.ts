@@ -193,14 +193,12 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
       .insert(runSamples)
       .values({ tenantId: alpha, jobId: mailJob, points: points(1_000) });
     // A finished job is not drawn; a queued one waits.
-    await owner
-      .insert(jobs)
-      .values({
-        tenantId: alpha,
-        queue: "backup",
-        status: "completed",
-        protectedObjectId: mailbox,
-      });
+    await owner.insert(jobs).values({
+      tenantId: alpha,
+      queue: "backup",
+      status: "completed",
+      protectedObjectId: mailbox,
+    });
     await owner
       .insert(jobs)
       .values({ tenantId: alpha, queue: "restore", status: "queued", protectedObjectId: mailbox });
