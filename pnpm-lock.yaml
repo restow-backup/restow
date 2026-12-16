@@ -7,7 +7,7 @@ settings:
 overrides:
   uuid: ^11.1.1
   esbuild@<0.25.0: ^0.25.0
-  readdir-glob>minimatch: ^11.0.9
+  readdir-glob>minimatch: ^11.0.10
 
 patchedDependencies:
   pg-boss@10.4.2:
@@ -3191,8 +3191,8 @@ packages:
   media-engine@2.0.0:
     resolution: {integrity: sha512-FqNmlXKYrp5d3g7xEOMJb+6gXZE0fTssdyIQqYR4LbkifbNbS0hDylhNDOh8r6tCgLboHd8+mwgH2njgSYDpnQ==}
 
-  minimatch@11.0.9:
-    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
+  minimatch@11.0.13:
+    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
     engines: {node: 20 || >=22}
 
   ms@2.1.3:
@@ -6584,7 +6584,7 @@ snapshots:
 
   media-engine@2.0.0: {}
 
-  minimatch@11.0.9:
+  minimatch@11.0.13:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
@@ -6911,7 +6911,7 @@ snapshots:
 
   readdir-glob@3.0.0:
     dependencies:
-      minimatch: 11.0.9
+      minimatch: 11.0.13
 
   real-require@0.2.0: {}
 

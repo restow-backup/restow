@@ -8,6 +8,14 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
+## [Unreleased]
+
+### Security
+
+- minimatch, which the ZIP downloads and exports reach through `archiver` (`readdir-glob`), is
+  at 11.0.13 instead of 11.0.9 (GHSA-3924-r96c-gp9w, low; fixed in 11.0.10). Restow passes it
+  no patterns from users; affected: every release up to 0.6.0. Nothing to do beyond updating.
+
 ## [0.6.0] - 2026-12-03
 
 Beta release.
