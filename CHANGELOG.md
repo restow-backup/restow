@@ -8,6 +8,25 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
+## [Unreleased]
+
+### Added
+
+- Capacity planning opens on a live map of the data flows: sources, the Restow server, storage
+  targets and copy targets, with the backups, restores and checks going on now as moving lines
+  whose width follows their rate, the copies' state, the server's load and waiting jobs, a
+  detail panel per node and a list of bottlenecks (full soon, copies failed or behind, jobs
+  waiting, server load, targets in error). Refreshed every 3 seconds; one tenant can be put in
+  focus, and over hundreds of tenants the map folds sources by kind and the smaller targets. The
+  table is the second tab. Workers now report their host's load and memory with their
+  heartbeat (docs/STORAGE.md, "Capacity map").
+
+### Security
+
+- minimatch, which the ZIP downloads and exports reach through `archiver` (`readdir-glob`), is
+  at 11.0.13 instead of 11.0.9 (GHSA-3924-r96c-gp9w, low; fixed in 11.0.10). Restow passes it
+  no patterns from users; affected: every release up to 0.6.1. Nothing to do beyond updating.
+
 ## [0.6.1] - 2026-12-16
 
 Beta release.
@@ -30,17 +49,6 @@ Nothing.
 ### Changed
 
 Nothing.
-
-### Added
-
-- Capacity planning opens on a live map of the data flows: sources, the Restow server, storage
-  targets and copy targets, with the backups, restores and checks going on now as moving lines
-  whose width follows their rate, the copies' state, the server's load and waiting jobs, a
-  detail panel per node and a list of bottlenecks (full soon, copies failed or behind, jobs
-  waiting, server load, targets in error). Refreshed every 3 seconds; one tenant can be put in
-  focus, and over hundreds of tenants the map folds sources by kind and the smaller targets. The
-  table is the second tab. Workers now report their host's load and memory with their
-  heartbeat (docs/STORAGE.md, "Capacity map").
 
 ### Fixed
 
@@ -70,12 +78,6 @@ takes over the users and changes it missed since 0.6.0, within the licence's lim
 ### Verification
 
 To be filled by the release pipeline.
-
-### Security
-
-- minimatch, which the ZIP downloads and exports reach through `archiver` (`readdir-glob`), is
-  at 11.0.13 instead of 11.0.9 (GHSA-3924-r96c-gp9w, low; fixed in 11.0.10). Restow passes it
-  no patterns from users; affected: every release up to 0.6.0. Nothing to do beyond updating.
 
 ## [0.6.0] - 2026-12-03
 
