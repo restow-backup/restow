@@ -8,7 +8,7 @@
 import { randomBytes } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { run, sleep, waitFor } from "./exec.mjs";
+import { run, runRetrying, sleep, waitFor } from "./exec.mjs";
 import { createSelfSignedCertificate } from "./selfsigned.mjs";
 
 export const APP_IMAGE = "restow-smoke/app";
@@ -229,10 +229,14 @@ export class Stack {
 
   async up(services = [], { forceRecreate = false, ...options } = {}) {
     const flags = forceRecreate ? ["--force-recreate"] : [];
-    return this.compose(["up", "--detach", "--quiet-pull", ...flags, ...services], {
-      timeoutMs: 600_000,
-      ...options,
-    });
+    // Pulls and the small builds of the test services (Samba, Dovecot) download from outside;
+    // a network failure there is tried again (exec.mjs runRetrying), `up --detach` is repeatable.
+    return runRetrying(
+      "docker",
+      this.composeArgs(["up", "--detach", "--quiet-pull", ...flags, ...services]),
+      { cwd: this.dir, timeoutMs: 600_000, ...options },
+      { log: (line) => console.log(line) },
+    );
   }
 
   async down() {

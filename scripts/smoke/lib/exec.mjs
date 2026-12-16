@@ -4,12 +4,80 @@
  */
 import { spawn } from "node:child_process";
 
+/** Lines of a failed command's output kept in its error: the end, and earlier error lines. */
+const TAIL_LINES = 40;
+const ERROR_LINES = 20;
+const ERROR_LINE =
+  /\b(error|failed|fatal|denied|refused|unhealthy|timed? ?out|toomanyrequests)\b/iu;
+
+/**
+ * What a failed command said: its last {@link TAIL_LINES} lines, and before them up to
+ * {@link ERROR_LINES} earlier lines that name an error. A build or `compose up` writes its
+ * progress to the same stream, so the line that says what went wrong is often far from the
+ * end (a pull that failed while another image was still building).
+ */
+export function failureText(output) {
+  const lines = output.trim().split("\n");
+  const tail = lines.slice(-TAIL_LINES);
+  const earlier = lines
+    .slice(0, -TAIL_LINES)
+    .filter((line) => ERROR_LINE.test(line))
+    .slice(-ERROR_LINES);
+  return earlier.length > 0 ? [...earlier, "…", ...tail].join("\n") : tail.join("\n");
+}
+
 export class CommandError extends Error {
   constructor(command, args, result) {
-    const tail = `${result.stderr}${result.stdout}`.trim().split("\n").slice(-15).join("\n");
-    super(`${command} ${args.join(" ")} exited with ${result.code}\n${tail}`);
+    super(
+      `${command} ${args.join(" ")} exited with ${result.code}\n${failureText(`${result.stderr}\n${result.stdout}`)}`,
+    );
     this.name = "CommandError";
     this.result = result;
+  }
+}
+
+/**
+ * Whether a failed command's output names a network failure on the way to a registry or a
+ * download site (a reset connection, a timeout, a busy registry, a name that did not
+ * resolve): worth one more try, unlike a failure of the build or the code under test.
+ */
+const TRANSIENT =
+  /connection reset by peer|i\/o timeout|TLS handshake timeout|unexpected EOF|context deadline exceeded|toomanyrequests|too many requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out|no such host|temporary failure in name resolution|network is unreachable|connection refused/iu;
+
+export function isTransientFailure(error) {
+  if (!(error instanceof CommandError)) {
+    return false;
+  }
+  // 124: the command ran into its own time limit (a download that hung).
+  return (
+    error.result.code === 124 || TRANSIENT.test(`${error.result.stderr}\n${error.result.stdout}`)
+  );
+}
+
+/**
+ * {@link run} that tries again (up to `attempts` in all, after 15 and 30 seconds) when a
+ * try failed for a transient network reason; any other failure is thrown at once. For the
+ * image builds and the `compose up` of the smoke and the recovery tests, whose downloads
+ * (base images, the MySQL client programs, npm packages) come from sites outside our control.
+ */
+export async function runRetrying(
+  command,
+  args = [],
+  options = {},
+  { attempts = 3, log, pauseMs = (attempt) => attempt * 15_000 } = {},
+) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run(command, args, options);
+    } catch (error) {
+      if (attempt >= attempts || !isTransientFailure(error)) {
+        throw error;
+      }
+      log?.(
+        `${command} ${args.slice(0, 3).join(" ")}: attempt ${attempt} of ${attempts} failed for a network reason; trying again in ${Math.round(pauseMs(attempt) / 1000)} s`,
+      );
+      await sleep(pauseMs(attempt));
+    }
   }
 }
 

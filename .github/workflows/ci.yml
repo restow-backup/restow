@@ -749,8 +749,7 @@ jobs:
       - name: Storage tools
         if: steps.detect.outputs.present == 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sh scripts/ci/apt-install.sh \
             lvm2 thin-provisioning-tools btrfs-progs mdadm cryptsetup xfsprogs dosfstools fdisk gdisk
 
       - name: restic and rest-server (pinned in agent/tools.env)
@@ -1041,8 +1040,7 @@ jobs:
 
       - name: Image checks (firmware list, tools, version, boot entries, size, keymaps, no secrets)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends squashfs-tools xorriso
+          sh scripts/ci/apt-install.sh squashfs-tools xorriso
           sudo sh integrations/recovery/test/check-image.sh "$RUNNER_TEMP/recovery/restow-recovery_${VERSION}_amd64.iso" "$VERSION"
 
       # docs/BAREMETAL.md 21.2 and the risk table (20): the started ISO activates nothing of an
@@ -1061,7 +1059,7 @@ jobs:
       - name: No auto-activation in the started ISO (QEMU/KVM)
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils
+          sh scripts/ci/apt-install.sh qemu-system-x86 qemu-utils
           node scripts/recovery-e2e/no-autoactivation.mjs \
             --iso "$RUNNER_TEMP/recovery/restow-recovery_${VERSION}_amd64.iso" --work-dir "$RUNNER_TEMP/no-autoactivation"
 
@@ -1173,8 +1171,7 @@ jobs:
             echo "::notice::the recovery ISO builds reproducibly ($first)"
             exit 0
           fi
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends diffoscope
+          sh scripts/ci/apt-install.sh diffoscope
           diffoscope --max-report-size 20000000 --text diffoscope.txt \
             builds/recovery-iso/*.iso builds/recovery-iso-rebuild/*.iso || true
           head -n 400 diffoscope.txt
@@ -1218,8 +1215,7 @@ jobs:
 
       - name: QEMU, OVMF and the firmware variable tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf \
+          sh scripts/ci/apt-install.sh qemu-system-x86 qemu-utils ovmf \
             python3-virt-firmware xorriso openssh-client
 
       - name: The agent build and the ISO of this commit
