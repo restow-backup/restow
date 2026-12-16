@@ -23,9 +23,12 @@ export const resourcesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: RESOURCES_PATH,
   component: ResourcesPage,
-  // `?sort=price` opens the table by monthly amount (the link of the price card on "All tenants").
-  validateSearch: (search: Record<string, unknown>): { sort?: "price" } =>
-    search.sort === "price" ? { sort: "price" } : {},
+  // The live map is the default view; `?view=table` opens the table, and `?sort=price` the table by
+  // monthly amount (the link of the price card on "All tenants").
+  validateSearch: (search: Record<string, unknown>): { sort?: "price"; view?: "table" } => ({
+    ...(search.sort === "price" ? { sort: "price" as const } : {}),
+    ...(search.view === "table" ? { view: "table" as const } : {}),
+  }),
 });
 
 export const routes = [resourcesRoute];

@@ -506,6 +506,42 @@ gate shows its one tenant.
 - **Quota** is what exists: the budgets of the machines (see "Other data on a target, and its
   budgets") and of the file shares (`docs/FILESHARES.md`). The chunk store has none.
 
+### Capacity map
+
+The page opens on the live map (0.6.1); the table above is its second tab (`?view=table`). The
+map shows four columns, left to right: the sources, the Restow server, the storage targets and
+the copy targets. The backups, restores and checks going on now are drawn as moving lines whose
+width follows their current rate; a copy target is joined to its primary by a line that says
+whether the copies are current, behind or failed. A node picked shows its figures beside the
+map, and the bottlenecks the server found are listed under it, most pressing first: a target in
+error, copies that failed, a target full within 90 days (by the forecast above), copies behind,
+jobs waiting more than 15 minutes for a free place, the server at 90 % load or more. Picking a
+bottleneck selects its node.
+
+`GET /api/v1/capacity/map` answers for every tenant the viewer may enter, `GET
+/api/v1/capacity/map/:tenantId` for one in focus; the page asks every 3 seconds while it is in
+view. The answer is built to stay small and fast for hundreds of tenants:
+
+- **Folded.** Over all tenants a source node stands for one kind (all mailboxes, all servers,
+  all Proxmox VE guests); focused on one tenant, the sources with a run going on are drawn one
+  by one (the ten busiest). Each target column draws eight targets one by one (the
+  installation's own first, then those in error or needing attention, then the busiest) and
+  folds the rest into "N more targets".
+- **Two speeds.** What changes slowly (the tenants, their sources, targets, copies, fill and
+  forecast) is read at most once a minute for a set of visible tenants; the runs with their
+  newest rate, the queue and the server are read on every request, one query per kind over all
+  tenants at once.
+- **Rates** come from the runs' own samples (the same as the run's detail panel) and from the
+  Proxmox VE progress; a sample older than a minute shows no rate.
+- **The server** column shows the load and memory of the host the workers run on, the places
+  they offer to backups, restores and checks together (`WORKER_CONCURRENCY` per queue) and the
+  jobs waiting for one. Workers report these with their heartbeat; inside a container they are
+  the host's figures. An agent's or a file share's run uses no worker place.
+
+Green is proof in Restow, so nothing on the map is green: running work is blue, attention
+yellow, errors red, a quiet node a plain outline. For viewers who ask for reduced motion the
+lines stand still.
+
 ## A full target
 
 Retention frees space by forgetting restic snapshots and pruning the repository. restic's normal

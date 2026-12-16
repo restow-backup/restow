@@ -327,6 +327,25 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-wordmark: var(--font-sans);
   --font-wordmark-tag: var(--font-mono);
+  /* The capacity map's flows (features/resources/map): dashes that move along a line, one way or
+     back, at the speed of a measured or an unmeasured run; used with motion-safe: only. */
+  --animate-capacity-flow: capacity-flow 0.9s linear infinite;
+  --animate-capacity-flow-back: capacity-flow-back 0.9s linear infinite;
+  --animate-capacity-flow-slow: capacity-flow 2s linear infinite;
+  --animate-capacity-flow-slow-back: capacity-flow-back 2s linear infinite;
+
+  @keyframes capacity-flow {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+
+  @keyframes capacity-flow-back {
+    to {
+      stroke-dashoffset: 16;
+    }
+  }
+
   /* A gentle ring that breathes around "Update available" (0.4.2); used with motion-safe: only. */
   --animate-update-pulse: update-pulse 2.6s ease-in-out infinite;
 

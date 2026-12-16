@@ -26,7 +26,22 @@ const router = vi.hoisted(() => ({ search: {} as Record<string, unknown> }));
 
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-router")>();
-  return { ...actual, useSearch: () => router.search };
+  return {
+    ...actual,
+    useSearch: () => router.search,
+    // The tabs are links; the page is rendered without a router here.
+    Link: ({
+      children,
+      to,
+      search: _search,
+      activeOptions: _active,
+      ...rest
+    }: Record<string, unknown>) => (
+      <a href={String(to)} {...(rest as object)}>
+        {children as React.ReactNode}
+      </a>
+    ),
+  };
 });
 
 const OWN: SessionTenant = {
@@ -77,7 +92,8 @@ beforeAll(async () => {
 beforeEach(() => {
   answer = CAPACITY;
   estimate = noPriceEstimate();
-  router.search = {};
+  // The table; the live map has a test of its own (map/capacity-map.dom.test.tsx).
+  router.search = { view: "table" };
   failing = false;
   requests.length = 0;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
@@ -267,14 +283,14 @@ describe("the monthly price per tenant", () => {
 
   it("opens by the amount when the address asks for it (the link of the price card)", async () => {
     estimate = priced();
-    router.search = { sort: "price" };
+    router.search = { view: "table", sort: "price" };
     await render();
     expect(header("price")?.closest("th")?.getAttribute("aria-sort")).toBe("descending");
     expect(order().slice(0, 2)).toEqual(["beta", "alpha"]);
   });
 
   it("falls back to the usual order when the address asks for a price sort and there is no price", async () => {
-    router.search = { sort: "price" };
+    router.search = { view: "table", sort: "price" };
     await render();
     expect(header("full")?.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
     expect(order()[0]).toBe("alpha");

@@ -158,5 +158,123 @@
     "noneDescription": "The capacity appears once a tenant stores backups.",
     "filtered": "No tenant is near its quota or heading for its limit",
     "filteredDescription": "Nothing needs attention at the estimated growth."
+  },
+  "tabs": {
+    "label": "Capacity planning views",
+    "map": "Map (live)",
+    "table": "Table"
+  },
+  "map": {
+    "label": "Map of the data flows",
+    "live": "Live",
+    "refresh": "refreshed every 3 seconds",
+    "totals": "{running, plural, one {# run active} other {# runs active}} · {waiting} waiting · {rate}",
+    "loadError": "The map could not be loaded.",
+    "tenant": {
+      "label": "Tenant",
+      "all": "All tenants",
+      "search": "Search tenant",
+      "none": "No tenant found"
+    },
+    "flows": "Data flows",
+    "category": {
+      "backup": "Backups",
+      "restore": "Restores",
+      "check": "Checks",
+      "copy": "Copies"
+    },
+    "hint": "Drag on empty space or arrow keys: move · Mouse wheel, + and −: zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "column": {
+      "source": "Sources",
+      "server": "{appName}",
+      "target": "Storage targets",
+      "copy": "Copy targets"
+    },
+    "legend": {
+      "running": "running",
+      "attention": "attention",
+      "error": "error",
+      "idle": "quiet",
+      "width": "Line width = data rate"
+    },
+    "kind": {
+      "m365": "Microsoft 365",
+      "imap": "IMAP",
+      "server": "Servers",
+      "client": "Clients",
+      "file_share": "File shares",
+      "pve": "Proxmox VE",
+      "local": "Local storage",
+      "s3": "S3 storage",
+      "installation_default": "Default storage",
+      "more": "{count, plural, one {# more target} other {# more targets}}",
+      "restow": "{appName} server",
+      "installation_copy": "Copy of the default storage"
+    },
+    "kicker": {
+      "source": "Source",
+      "server": "{appName}",
+      "target": "Storage target",
+      "copy": "Copy target"
+    },
+    "sub": {
+      "sources": "{count, plural, one {# source} other {# sources}}",
+      "running": "{count, plural, one {# run} other {# runs}} · {rate}",
+      "runningNoRate": "{count, plural, one {# run} other {# runs}}",
+      "idle": "quiet",
+      "allTenants": "all tenants"
+    },
+    "server": {
+      "load": "CPU {cpu} · RAM {memory}",
+      "noLoad": "Load not reported",
+      "slots": "{running} / {slots} places",
+      "waiting": "{count} waiting"
+    },
+    "fill": {
+      "of": "{used} / {total}",
+      "used": "{used} used",
+      "full": "full in about {span}",
+      "noForecast": "no forecast"
+    },
+    "detail": {
+      "label": "Details",
+      "none": "Select a node on the map.",
+      "focus": "Show this tenant only",
+      "all": "Show all tenants",
+      "estimate": "“Full in” is an estimate from the growth so far.",
+      "more": "The map draws eight targets one by one: the installation's own first, then those in error or needing attention, then the busiest. Pick a tenant to see its targets.",
+      "group": "All sources of this kind across the tenants. Pick a tenant to see the running ones one by one.",
+      "fact": {
+        "tenant": "Tenant",
+        "running": "Runs",
+        "rate": "Data rate",
+        "sources": "Sources",
+        "used": "Used",
+        "total": "Size",
+        "full": "Full in",
+        "cpu": "CPU",
+        "memory": "Memory",
+        "slots": "Places",
+        "workers": "Workers",
+        "waiting": "Waiting",
+        "oldestWait": "Oldest waits",
+        "minutes": "{count} min",
+        "unknown": "unknown"
+      }
+    },
+    "bottlenecks": {
+      "title": "Bottlenecks",
+      "none": "No bottleneck right now.",
+      "truncated": "Further bottlenecks are left out.",
+      "full_soon": "{target} is full in about {span}.",
+      "copy_failed": "The copy to {target} failed for {count, plural, one {# repository} other {# repositories}}.",
+      "copy_behind": "The copy to {target} is behind for {count, plural, one {# repository} other {# repositories}}.",
+      "waiting": "{count, plural, one {# run waits} other {# runs wait}} for a free place, the oldest for {minutes} min.",
+      "server_load": "The {appName} server is at {percent} % load.",
+      "target_error": "{target} reports an error."
+    }
   }
 }
