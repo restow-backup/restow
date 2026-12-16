@@ -189,11 +189,18 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
         .values({ tenantId: alpha, queue: "backup", status: "active", protectedObjectId: mailbox })
         .returning({ id: jobs.id }),
     ).id;
-    await owner.insert(runSamples).values({ tenantId: alpha, jobId: mailJob, points: points(1_000) });
+    await owner
+      .insert(runSamples)
+      .values({ tenantId: alpha, jobId: mailJob, points: points(1_000) });
     // A finished job is not drawn; a queued one waits.
     await owner
       .insert(jobs)
-      .values({ tenantId: alpha, queue: "backup", status: "completed", protectedObjectId: mailbox });
+      .values({
+        tenantId: alpha,
+        queue: "backup",
+        status: "completed",
+        protectedObjectId: mailbox,
+      });
     await owner
       .insert(jobs)
       .values({ tenantId: alpha, queue: "restore", status: "queued", protectedObjectId: mailbox });
@@ -202,7 +209,12 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
     office = one(
       await owner
         .insert(fileShares)
-        .values({ tenantId: alpha, name: "Office", protocol: "smb", server: "nas.example" } as never)
+        .values({
+          tenantId: alpha,
+          name: "Office",
+          protocol: "smb",
+          server: "nas.example",
+        } as never)
         .returning({ id: fileShares.id }),
     ).id;
     const shareRun = one(
