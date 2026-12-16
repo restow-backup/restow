@@ -20,6 +20,15 @@ produce these numbers. There are three kinds of statement here, and each is mark
 
 If you measure a deviation, please tell us (SUPPORT.md); this guide improves from reports.
 
+**Measuring your installation.** `scripts/perf/collect.sh`, run on the host in the directory
+with the installation's `docker-compose.yml` and `.env`, prints the figures as Markdown: how
+long jobs and agent runs take and wait (median, 95th percentile, maximum per queue, over 30
+days), the slowest jobs, the largest tables, tables read by sequential scans, the cache hit
+ratio, one sample of the containers' CPU and memory and, where `pg_stat_statements` is active,
+the statements that take the most time. It only reads (every query in a read-only transaction)
+and changes nothing; `pg_stat_statements` needs a Postgres restart, which the script leaves to
+you. Send the report along with a deviation.
+
 ## How work is spread
 
 All backup work runs in the worker process, as pg-boss jobs; the scheduler only enqueues,
