@@ -144,6 +144,7 @@ import { runnerClientFromEnv } from "./file-shares/mounter-client.js";
 import { registerFileShareJobs } from "./file-shares/register.js";
 import { configureArchiveHandler } from "./handlers/archive.js";
 import { registerAuditAnchor } from "./handlers/audit-anchor.js";
+import { configureDirectoryLicence } from "./handlers/directory.js";
 import {
   createWorkHandler,
   HandlerRegistry,
@@ -400,6 +401,8 @@ async function main(): Promise<void> {
   // The Microsoft 365 app registration: environment first, else the one saved
   // in the web UI (an installation secret, read on the installation pool).
   configureEntraApp({ providerDb, masterKey: config.masterKey });
+  // The directory sync reads the licence's mailbox limit on the installation pool.
+  configureDirectoryLicence({ providerDb });
   // The environment's default, for the start-up log; tenants resolve the default that applies
   // right now (saved under Installation, Default storage, else the environment) on every load.
   const defaultStorage = createStorageTargets(config.storage);

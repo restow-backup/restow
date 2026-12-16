@@ -1336,16 +1336,33 @@ function mailAddressesOf(user: { readonly mailAddresses: readonly string[] | nul
 }
 
 /**
- * How many more mailboxes the licence covers across the installation (docs/LICENSING.md
- * "Limits"); null without a limit. Counts every tenant not being deleted in its own pinned
- * transaction, with the same rule as the API (@restow/db `countTenantLicensedMailboxes`).
+ * The installation pool (packages/db roles.ts): the licence and the list of every tenant are
+ * installation-level and closed to the tenant role a job runs on. Set once at start (index.ts).
  */
-export async function installationMailboxRoom(db: Database): Promise<number | null> {
-  const { mailboxes: limit } = await readLicenseLimits(db);
+let installationDb: Database | null = null;
+
+export function configureDirectoryLicence(deps: { providerDb: Database } | null): void {
+  installationDb = deps?.providerDb ?? null;
+}
+
+/**
+ * How many more mailboxes the licence covers across the installation (docs/LICENSING.md
+ * "Limits"); null without a limit. The licence and the tenants are read on the installation
+ * pool; each tenant's mailboxes are counted on the tenant pool in its own pinned transaction,
+ * with the same rule as the API (@restow/db `countTenantLicensedMailboxes`).
+ */
+export async function installationMailboxRoom(
+  db: Database,
+  installation: Database | null = installationDb,
+): Promise<number | null> {
+  if (installation === null) {
+    throw new Error("the directory sync needs the installation pool (configureDirectoryLicence)");
+  }
+  const { mailboxes: limit } = await readLicenseLimits(installation);
   if (limit === null) {
     return null;
   }
-  const rows = await db
+  const rows = await installation
     .select({ id: tenants.id })
     .from(tenants)
     .where(ne(tenants.status, "deleting"));
