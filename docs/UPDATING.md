@@ -747,7 +747,13 @@ answers such a request from an older session with `403`
 ### What an update does
 
 The administrator picks the version and a lead time (immediately, 1, 5, 15, 30
-minutes or 1 hour) and confirms. From then on **every signed-in person**, not
+minutes or 1 hour) and confirms. Opening the install dialog checks for releases
+once more first (0.6.2): the last check may be up to six hours old, and a release
+published since (a hotfix after the version the tab announced) is then offered as
+well, chosen as the newest, with a line that names it; every newer release the
+licence key covers can still be chosen instead. Until that check answers nothing
+can be chosen; if it fails, the dialog keeps the list of the last successful check
+and says so. With the check switched off, the dialog uses the last check as before. From then on **every signed-in person**, not
 only administrators, sees a banner with a live countdown, and a toast when it
 is announced. Cancelling is possible until the update starts. At the start,
 everyone sees a full-screen notice with the steps and the progress.

@@ -461,7 +461,13 @@
       "zone": "Zeitzone der Installation: {zone}",
       "countdown": "Countdown davor"
     },
-    "confirmPlanned": "Update planen"
+    "confirmPlanned": "Update planen",
+    "recheck": {
+      "running": "Es wird geprüft, ob es inzwischen neuere Versionen gibt.",
+      "found": "Seit der letzten Prüfung ist Version {version} erschienen.",
+      "failed": "Die erneute Prüfung ist fehlgeschlagen. Die Auswahl stammt aus der letzten erfolgreichen Prüfung.",
+      "nothing": "Die erneute Prüfung hat keine neuere Version gefunden, die sich installieren lässt."
+    }
   },
   "dumps": {
     "title": "Datenbanksicherungen",

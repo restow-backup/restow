@@ -21,6 +21,14 @@ private repository.
   table is the second tab. Workers now report their host's load and memory with their
   heartbeat (docs/STORAGE.md, "Capacity map").
 
+### Changed
+
+- Installing an update checks for releases again before it asks which version: a release
+  published since the last check (up to six hours old) is offered too and chosen as the newest,
+  with a line naming it; the older newer releases can still be chosen. If that check fails, the
+  list of the last check stays and the dialog says so (docs/UPDATING.md, "What an update
+  does").
+
 ### Security
 
 - minimatch, which the ZIP downloads and exports reach through `archiver` (`readdir-glob`), is

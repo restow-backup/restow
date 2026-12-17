@@ -461,7 +461,13 @@
       "zone": "Time zone of the installation: {zone}",
       "countdown": "Countdown before it"
     },
-    "confirmPlanned": "Plan update"
+    "confirmPlanned": "Plan update",
+    "recheck": {
+      "running": "Checking whether newer versions have come out since.",
+      "found": "Version {version} has come out since the last check.",
+      "failed": "Checking again failed. The choice comes from the last successful check.",
+      "nothing": "Checking again found no newer version that can be installed."
+    }
   },
   "dumps": {
     "title": "Database backups",

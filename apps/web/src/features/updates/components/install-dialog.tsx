@@ -1,4 +1,4 @@
-import { Info, TriangleAlert } from "lucide-react";
+import { Info, LoaderCircle, TriangleAlert } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,7 +25,7 @@ import {
   type JobPauseMode,
   type UpdatesView,
 } from "../api";
-import { useJobActivity, useScheduleUpdate } from "../hooks";
+import { useCheckNow, useJobActivity, useScheduleUpdate } from "../hooks";
 import {
   countdownLabel,
   formatReleaseDate,
@@ -81,6 +81,10 @@ export const DEFAULT_JOB_MODE: JobPauseMode = "drain";
  * shows the countdown to everyone signed in. With runs in progress the update
  * can wait for them first, or have them stop cleanly; either way no new run
  * starts from the confirmation until the update is over.
+ *
+ * Opening it checks for releases once more (0.6.2): the list of the last check may be hours
+ * old and miss a release published since (a 0.6.1 while the tab still offers 0.6.0). Until
+ * that check answers, nothing can be chosen; when it fails, the list of the last check stays.
  */
 export function InstallDialog({
   view,
@@ -94,6 +98,9 @@ export function InstallDialog({
   const { t, i18n } = useTranslation("updates");
   const { t: tc } = useTranslation();
   const schedule = useScheduleUpdate();
+  const recheck = useCheckNow();
+  // The check runs only where it may: switched on, and not on the read-only demo.
+  const recheckable = view.check.enabled && !view.demo;
   const identity = useConfirmIdentity();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const leadTimes = offeredLeadTimes(view);
@@ -120,11 +127,14 @@ export function InstallDialog({
   const runsSettled = !activity.isPending;
   const waits = runsInProgress && jobMode !== "interrupt";
 
+  // The newest version known when the dialog opened: a newer one the fresh check finds is named.
+  const [newestAtOpen, setNewestAtOpen] = React.useState(newest);
   // Every opening starts from the newest version and the default lead time.
   const [wasOpen, setWasOpen] = React.useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
+      setNewestAtOpen(newest);
       setVersion(newest);
       setLead(defaultLead);
       setJobMode(DEFAULT_JOB_MODE);
@@ -132,12 +142,30 @@ export function InstallDialog({
       setAt(defaultPlannedAt(timeZone));
     }
   }
+  // A fresh check that changes the newest release moves the choice to it.
+  const [shownNewest, setShownNewest] = React.useState(newest);
+  if (newest !== shownNewest) {
+    setShownNewest(newest);
+    setVersion(newest);
+  }
   const { reset } = schedule;
   React.useEffect(() => {
     if (open) {
       reset();
     }
   }, [open, reset]);
+  const { mutate: refresh, reset: resetRecheck } = recheck;
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+    resetRecheck();
+    if (recheckable) {
+      refresh();
+    }
+  }, [open, recheckable, refresh, resetRecheck]);
+  const rechecking = recheck.isPending;
+  const foundNewer = recheck.isSuccess && newest !== "" && newest !== newestAtOpen;
 
   // The updater did not answer in time (0.4.3): the tab reads its state again, and once that
   // shows the update announced or running, it was accepted after all and the question is over.
@@ -175,7 +203,13 @@ export function InstallDialog({
   };
 
   const confirm = () => {
-    if (schedule.isPending || !runsSettled || selectedVersion === "" || unverifiable) {
+    if (
+      schedule.isPending ||
+      rechecking ||
+      !runsSettled ||
+      selectedVersion === "" ||
+      unverifiable
+    ) {
       return;
     }
     if (planned) {
@@ -220,10 +254,38 @@ export function InstallDialog({
         </AlertDialogHeader>
 
         <div className="-mx-1 min-h-0 space-y-5 overflow-y-auto px-1 pb-1" data-slot="install-body">
-          <fieldset className="space-y-2">
+          <fieldset
+            className="space-y-2"
+            data-slot="install-version"
+            aria-busy={rechecking ? "true" : undefined}
+          >
             <legend className="mb-2 text-sm leading-none font-medium">
               {t("install.version")}
             </legend>
+            {rechecking ? (
+              <p
+                className="flex items-center gap-2 text-sm text-muted-foreground"
+                data-slot="install-recheck"
+              >
+                <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                {t("install.recheck.running")}
+              </p>
+            ) : null}
+            {foundNewer ? (
+              <p className="text-sm text-muted-foreground" data-slot="install-recheck-found">
+                {t("install.recheck.found", { version: newest })}
+              </p>
+            ) : null}
+            {recheck.isError ? (
+              <p className="text-sm text-muted-foreground" data-slot="install-recheck-failed">
+                {t("install.recheck.failed")}
+              </p>
+            ) : null}
+            {!rechecking && offered.length === 0 ? (
+              <p className="text-sm text-muted-foreground" data-slot="install-nothing">
+                {t("install.recheck.nothing")}
+              </p>
+            ) : null}
             <div className="grid gap-2">
               {offered.map((release) => {
                 const date = formatReleaseDate(release.publishedAt, language);
@@ -234,6 +296,7 @@ export function InstallDialog({
                     value={release.version}
                     checked={selectedVersion === release.version}
                     onSelect={setVersion}
+                    disabled={rechecking}
                   >
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-mono font-medium">{release.version}</span>
@@ -392,7 +455,13 @@ export function InstallDialog({
             type="button"
             onClick={confirm}
             loading={schedule.isPending}
-            disabled={unverifiable || !runsSettled || (planned && !atComplete)}
+            disabled={
+              unverifiable ||
+              rechecking ||
+              selectedVersion === "" ||
+              !runsSettled ||
+              (planned && !atComplete)
+            }
           >
             {planned
               ? t("install.confirmPlanned")
