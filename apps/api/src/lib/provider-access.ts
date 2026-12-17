@@ -539,6 +539,9 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   // repositories by its id.
   "GET /api/v1/capacity": view(LIST),
   "GET /api/v1/capacity/:tenantId": view(byParam("tenantId")),
+  // The live map: every visible tenant, or the one in focus.
+  "GET /api/v1/capacity/map": view(LIST),
+  "GET /api/v1/capacity/map/:tenantId": view(byParam("tenantId")),
   // What runs right now, for the "All tenants" start page: narrowed by the handler to the
   // tenants the member's team role covers, like the tenant list.
   "GET /api/v1/tenant-running": view(LIST),

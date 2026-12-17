@@ -8,6 +8,72 @@ this release describes but were never published and cannot be upgraded to this
 release (see Breaking Changes); their history stays in the maintainer's
 private repository.
 
+## [Unreleased]
+
+## [0.6.2] - 2026-12-17
+
+Beta release.
+
+### Summary
+
+Restow 0.6.2 opens capacity planning on a live map of sources, the server, storage and copy
+targets, with the data flowing now and the bottlenecks to look at; the table stays as a second
+tab. Installing an update checks for releases again first, so a hotfix published since the last
+check is offered too. Nothing needs attention beyond updating.
+
+### Breaking Changes
+
+None. The integration API contract stays at 1.11.0; the map's data comes from a new route of
+the web interface, not from the integration API.
+
+### Added
+
+- Capacity planning opens on a live map of the data flows: sources, the Restow server, storage
+  targets and copy targets, with the backups, restores and checks going on now as moving lines
+  whose width follows their rate, the copies' state, the server's load and waiting jobs, a
+  detail panel per node and a list of bottlenecks (full soon, copies failed or behind, jobs
+  waiting, server load, targets in error). Refreshed every 3 seconds; one tenant can be put in
+  focus, and over hundreds of tenants the map folds sources by kind and the smaller targets. The
+  table is the second tab. Workers now report their host's load and memory with their
+  heartbeat (docs/STORAGE.md, "Capacity map").
+- `scripts/perf/collect.sh`: a read-only performance report of an installation (job and run
+  durations and waits per queue, the largest tables and those read in full, cache hits, the
+  containers' CPU and memory, and the slowest queries when `pg_stat_statements` is on), as
+  Markdown, run on the host next to `docker-compose.yml` (docs/SIZING.md).
+
+### Changed
+
+- Installing an update checks for releases again before it asks which version: a release
+  published since the last check (up to six hours old) is offered too and chosen as the newest,
+  with a line naming it; the older newer releases can still be chosen. If that check fails, the
+  list of the last check stays and the dialog says so (docs/UPDATING.md, "What an update
+  does").
+
+### Fixed
+
+Nothing.
+
+### Security
+
+- minimatch, which the ZIP downloads and exports reach through `archiver` (`readdir-glob`), is
+  at 11.0.13 instead of 11.0.9 (GHSA-3924-r96c-gp9w, low; fixed in 11.0.10). Restow passes it
+  no patterns from users; affected: every release up to 0.6.1. Nothing to do beyond updating.
+
+### Upgrade Notes
+
+New images; the agents of machines, the Proxmox VE nodes and the recovery ISO change only in
+their version. The `docker-compose.yml` of 0.5.2 stays, and there is no database migration.
+Until every worker runs 0.6.2, the map shows the server's load only for the workers that report
+it; the rest of the map does not depend on it.
+
+### Known Issues
+
+- The known issues of 0.6.0 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
+
 ## [0.6.1] - 2026-12-16
 
 Beta release.

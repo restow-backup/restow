@@ -554,6 +554,24 @@ sign-in, and then lets Restow verify the permissions for real (token, permission
 first Graph call). Everything after that is the product's normal path. The Microsoft check
 has not been run against a real tenant yet: see "What the smoke does not do".
 
+## Downloads from outside the repository
+
+Jobs download from sites outside our control: Ubuntu packages on the runner, base images, the
+MySQL client programs and npm packages in the image builds, restic. A site that resets the
+connection or stops answering must cost a retry, not a four-hour wait or a red release run:
+
+- Packages on a runner come from `scripts/ci/apt-install.sh`: every fetch gives up after 30
+  seconds and is retried by apt, `apt-get update` is bounded to 5 minutes and `install` to 15,
+  and a failed round is tried again twice.
+- The image builds and the `compose up` of the smoke and of the recovery tests go through
+  `runRetrying` (`scripts/smoke/lib/exec.mjs`): a try that failed for a network reason (a reset
+  connection, a timeout, a registry that answers 429 or 5xx, a name that did not resolve) or
+  ran into its time limit (45 minutes for an image build of the recovery tests) is tried again,
+  three tries in all; the build cache keeps what was built. Every other failure stops at once.
+- A failed command's error keeps the last 40 lines of its output and, before them, the earlier
+  lines that name an error, so the line that says what went wrong is there even when a
+  parallel build wrote more after it.
+
 ## The release smoke
 
 `scripts/smoke/run.mjs`, one command, the same script locally and in CI:

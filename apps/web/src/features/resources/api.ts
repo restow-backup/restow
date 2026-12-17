@@ -128,6 +128,7 @@ export const capacityKeys = {
   all: ["capacity"] as const,
   overview: () => [...capacityKeys.all, "overview"] as const,
   tenant: (tenantId: string) => [...capacityKeys.all, "tenant", tenantId] as const,
+  map: (focus: string | null) => [...capacityKeys.all, "map", focus ?? "*"] as const,
 };
 
 /** Provider routes: they name no tenant in the header, the overview spans them. */

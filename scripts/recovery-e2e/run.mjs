@@ -592,6 +592,17 @@ export function e2eOverlay(agentDir, isoDir, version) {
 
 async function startInstance(options, workDir, agentDir) {
   const { Stack } = await import("../smoke/lib/stack.mjs");
+  const { runRetrying } = await import("../smoke/lib/exec.mjs");
+  // An image build downloads from outside (base images, the MySQL client programs, npm): a
+  // network failure, or a build that hangs past 45 minutes, is tried again; the cache keeps
+  // what was built.
+  const build = (target, tag) =>
+    runRetrying(
+      "docker",
+      ["buildx", "build", "--load", "--target", target, "-t", tag, repoRoot],
+      { stream: true, timeoutMs: 45 * 60_000 },
+      { log: (line) => console.log(line) },
+    );
   const { setUpInstallation } = await import("../smoke/lib/restow.mjs");
   const stack = new Stack({
     repoRoot,
@@ -610,16 +621,7 @@ async function startInstance(options, workDir, agentDir) {
     image: options.labImage ?? "restow-lab:recovery-e2e",
   });
   if (lab.RESTOW_LAB_TOKEN && !options.labImage) {
-    sh("docker", [
-      "buildx",
-      "build",
-      "--load",
-      "--target",
-      "lab",
-      "-t",
-      "restow-lab:recovery-e2e",
-      repoRoot,
-    ]);
+    await build("lab", "restow-lab:recovery-e2e");
   }
   const overlay = join(stack.dir, "docker-compose.recovery-e2e.yml");
   writeFileSync(overlay, e2eOverlay(agentDir, dirname(resolve(options.iso)), options.version));
@@ -640,26 +642,8 @@ async function startInstance(options, workDir, agentDir) {
     ...(options.webImage ? { RESTOW_WEB_IMAGE: options.webImage } : {}),
   });
   if (!options.image) {
-    sh("docker", [
-      "buildx",
-      "build",
-      "--load",
-      "--target",
-      "runtime",
-      "-t",
-      "restow-smoke/app:recovery-e2e",
-      repoRoot,
-    ]);
-    sh("docker", [
-      "buildx",
-      "build",
-      "--load",
-      "--target",
-      "web",
-      "-t",
-      "restow-smoke/web:recovery-e2e",
-      repoRoot,
-    ]);
+    await build("runtime", "restow-smoke/app:recovery-e2e");
+    await build("web", "restow-smoke/web:recovery-e2e");
   }
   await stack.up();
   await stack.waitForApi();

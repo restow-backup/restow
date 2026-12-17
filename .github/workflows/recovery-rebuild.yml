@@ -278,8 +278,7 @@ jobs:
 
       - name: Image checks
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends squashfs-tools xorriso
+          sh scripts/ci/apt-install.sh squashfs-tools xorriso
           sudo sh integrations/recovery/test/check-image.sh "$RUNNER_TEMP/recovery/restow-recovery_${ISO_VERSION}_amd64.iso" "$VERSION"
 
       - name: The same bytes under the release's ISO name, for the end-to-end test instance

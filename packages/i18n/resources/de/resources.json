@@ -158,5 +158,123 @@
     "noneDescription": "Die Kapazität erscheint, sobald ein Mandant Sicherungen speichert.",
     "filtered": "Kein Mandant ist nahe am Kontingent oder auf dem Weg an seine Grenze",
     "filteredDescription": "Beim geschätzten Wachstum braucht nichts Aufmerksamkeit."
+  },
+  "tabs": {
+    "label": "Ansichten der Kapazitätsplanung",
+    "map": "Karte (live)",
+    "table": "Tabelle"
+  },
+  "map": {
+    "label": "Karte der Datenflüsse",
+    "live": "Live",
+    "refresh": "aktualisiert alle 3 Sekunden",
+    "totals": "{running, plural, one {# Lauf aktiv} other {# Läufe aktiv}} · {waiting} wartend · {rate}",
+    "loadError": "Die Karte konnte nicht geladen werden.",
+    "tenant": {
+      "label": "Mandant",
+      "all": "Alle Mandanten",
+      "search": "Mandant suchen",
+      "none": "Kein Mandant gefunden"
+    },
+    "flows": "Datenflüsse",
+    "category": {
+      "backup": "Sicherungen",
+      "restore": "Wiederherstellungen",
+      "check": "Prüfungen",
+      "copy": "Kopien"
+    },
+    "hint": "Ziehen auf freier Fläche oder Pfeiltasten: verschieben · Mausrad, + und −: zoomen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "Einpassen",
+    "column": {
+      "source": "Quellen",
+      "server": "{appName}",
+      "target": "Speicherziele",
+      "copy": "Kopie-Ziele"
+    },
+    "legend": {
+      "running": "läuft",
+      "attention": "Achtung",
+      "error": "Fehler",
+      "idle": "ruhig",
+      "width": "Linienstärke = Datenrate"
+    },
+    "kind": {
+      "m365": "Microsoft 365",
+      "imap": "IMAP",
+      "server": "Server",
+      "client": "Clients",
+      "file_share": "Freigaben",
+      "pve": "Proxmox VE",
+      "local": "Lokaler Speicher",
+      "s3": "S3-Speicher",
+      "installation_default": "Standardspeicher",
+      "more": "{count, plural, one {# weiteres Ziel} other {# weitere Ziele}}",
+      "restow": "{appName}-Server",
+      "installation_copy": "Kopie des Standardspeichers"
+    },
+    "kicker": {
+      "source": "Quelle",
+      "server": "{appName}",
+      "target": "Speicherziel",
+      "copy": "Kopie-Ziel"
+    },
+    "sub": {
+      "sources": "{count, plural, one {# Quelle} other {# Quellen}}",
+      "running": "{count, plural, one {# Lauf} other {# Läufe}} · {rate}",
+      "runningNoRate": "{count, plural, one {# Lauf} other {# Läufe}}",
+      "idle": "ruhig",
+      "allTenants": "alle Mandanten"
+    },
+    "server": {
+      "load": "CPU {cpu} · RAM {memory}",
+      "noLoad": "Last nicht gemeldet",
+      "slots": "{running} / {slots} Plätze",
+      "waiting": "{count} wartend"
+    },
+    "fill": {
+      "of": "{used} / {total}",
+      "used": "{used} belegt",
+      "full": "voll in ca. {span}",
+      "noForecast": "keine Prognose"
+    },
+    "detail": {
+      "label": "Details",
+      "none": "Wählen Sie einen Knoten auf der Karte.",
+      "focus": "Nur diesen Mandanten zeigen",
+      "all": "Alle Mandanten zeigen",
+      "estimate": "„Voll in“ ist eine Schätzung aus dem bisherigen Wachstum.",
+      "more": "Auf der Karte stehen acht Ziele einzeln: zuerst die der Installation, dann die mit Fehler oder Hinweis, dann die mit der meisten Last. Wählen Sie einen Mandanten, um seine Ziele zu sehen.",
+      "group": "Alle Quellen dieser Art über die Mandanten. Wählen Sie einen Mandanten, um die laufenden einzeln zu sehen.",
+      "fact": {
+        "tenant": "Mandant",
+        "running": "Läufe",
+        "rate": "Datenrate",
+        "sources": "Quellen",
+        "used": "Belegt",
+        "total": "Größe",
+        "full": "Voll in",
+        "cpu": "CPU",
+        "memory": "Arbeitsspeicher",
+        "slots": "Plätze",
+        "workers": "Worker",
+        "waiting": "Wartend",
+        "oldestWait": "Ältester wartet",
+        "minutes": "{count} min",
+        "unknown": "unbekannt"
+      }
+    },
+    "bottlenecks": {
+      "title": "Engpässe",
+      "none": "Zurzeit kein Engpass.",
+      "truncated": "Weitere Engpässe sind ausgelassen.",
+      "full_soon": "{target} ist voll in ca. {span}.",
+      "copy_failed": "Die Kopie nach {target} ist bei {count, plural, one {# Repository} other {# Repositories}} fehlgeschlagen.",
+      "copy_behind": "Die Kopie nach {target} ist bei {count, plural, one {# Repository} other {# Repositories}} im Rückstand.",
+      "waiting": "{count, plural, one {# Lauf wartet} other {# Läufe warten}} auf einen freien Platz, der älteste seit {minutes} min.",
+      "server_load": "Der {appName}-Server ist zu {percent} % ausgelastet.",
+      "target_error": "{target} meldet einen Fehler."
+    }
   }
 }

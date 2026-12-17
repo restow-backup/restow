@@ -449,6 +449,10 @@ export type ServiceHeartbeatDetails = {
   leader?: boolean;
   // worker: the queues this instance consumes.
   queues?: string[];
+  // worker: its host's CPUs, load and memory, and the places it offers to backups, restores
+  // and checks together (apps/worker host-metrics.ts), for the capacity map.
+  host?: { cpus: number; load1: number; memTotal: number; memAvailable: number };
+  concurrency?: number;
   [key: string]: unknown;
 };
 

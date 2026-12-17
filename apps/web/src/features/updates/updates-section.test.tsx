@@ -1049,8 +1049,120 @@ describe("installing an update", () => {
       () => confirm.querySelector('[data-slot="install-runs"]:not([aria-busy="true"])'),
       { what: "the runs in progress" },
     );
+    // The fresh check of the releases (0.6.2) has answered.
+    await waitForElement(
+      () => confirm.querySelector('[data-slot="install-version"]:not([aria-busy="true"])'),
+      { what: "the fresh check of the releases" },
+    );
     return confirm;
   };
+
+  const checkedVersion = (confirm: HTMLElement) =>
+    (confirm.querySelector('input[name="update-version"]:checked') as HTMLInputElement | null)
+      ?.value;
+
+  it("checks for releases again on opening and offers one published since", async () => {
+    const view = twoReleases();
+    const newer = releaseFixture({
+      version: "0.2.1",
+      tag: "v0.2.1",
+      publishedAt: "2026-09-30T10:00:00.000Z",
+      notes: "Hotfix",
+    });
+    const fresh = updatesFixture({ ...view, latest: newer, releases: [newer, ...view.releases] });
+    let answer: (() => void) | null = null;
+    const { mock, requests } = routedFetch({
+      "GET /updates": () => json(view),
+      "GET /updates/jobs": () => json(activityFixture()),
+      "POST /updates/check": () =>
+        new Promise<Response>((resolve) => {
+          answer = () => resolve(json(fresh));
+        }),
+      "POST /updates/maintenance": () => json(fresh),
+      "GET /maintenance": () => json(maintenanceFixture()),
+    });
+    vi.stubGlobal("fetch", mock);
+    mounted = mount(<UpdatesSection />);
+
+    await click(
+      await waitForElement(() => buttonByText(document.body, "Install update"), {
+        what: "the Install update button",
+      }),
+    );
+    const confirm = dialog() as HTMLElement;
+    // While the check runs, nothing can be chosen or confirmed.
+    await waitForElement(() => confirm.querySelector('[data-slot="install-recheck"]'), {
+      what: "the check in progress",
+    });
+    expect(text(confirm)).toContain("Checking whether newer versions have come out since");
+    expect((buttonByText(confirm, "Announce update") as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      [...confirm.querySelectorAll<HTMLInputElement>('input[name="update-version"]')].every(
+        (input) => input.disabled,
+      ),
+    ).toBe(true);
+
+    (answer as unknown as () => void)();
+    await waitForElement(() => confirm.querySelector('[data-slot="install-recheck-found"]'), {
+      what: "the release found by the check",
+    });
+    expect(text(confirm)).toContain("Version 0.2.1 has come out since the last check.");
+    // The newest is chosen; the older ones can still be chosen instead.
+    expect(checkedVersion(confirm)).toBe("0.2.1");
+    expect(
+      [...confirm.querySelectorAll<HTMLInputElement>('input[name="update-version"]')].map(
+        (input) => input.value,
+      ),
+    ).toEqual(["0.2.1", "0.2.0", "0.1.1"]);
+    await waitForElement(
+      () => confirm.querySelector('[data-slot="install-runs"]:not([aria-busy="true"])'),
+      { what: "the runs in progress" },
+    );
+    await click(buttonByText(confirm, "Announce update"));
+    const post = await posted(requests);
+    expect(post.body).toMatchObject({ version: "0.2.1" });
+    expect(
+      requests.filter((request) => request.method === "POST" && request.path === "/updates/check"),
+    ).toHaveLength(1);
+  });
+
+  it("keeps the list of the last check when checking again fails", async () => {
+    const view = twoReleases();
+    const { mock } = routedFetch({
+      "GET /updates": () => json(view),
+      "GET /updates/jobs": () => json(activityFixture()),
+      "POST /updates/check": () => problem("about:blank", 503),
+      "GET /maintenance": () => json(maintenanceFixture()),
+    });
+    vi.stubGlobal("fetch", mock);
+    mounted = mount(<UpdatesSection />);
+
+    const confirm = await openInstallDialog();
+    await waitForElement(() => confirm.querySelector('[data-slot="install-recheck-failed"]'), {
+      what: "the failed check",
+    });
+    expect(text(confirm)).toContain("Checking again failed.");
+    expect(checkedVersion(confirm)).toBe("0.2.0");
+    expect((buttonByText(confirm, "Announce update") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("does not check again when the update check is off", async () => {
+    const view = updatesFixture({
+      ...twoReleases(),
+      check: { ...twoReleases().check, enabled: false },
+    });
+    const { mock, requests } = routedFetch({
+      "GET /updates": () => json(view),
+      "GET /updates/jobs": () => json(activityFixture()),
+      "GET /maintenance": () => json(maintenanceFixture()),
+    });
+    vi.stubGlobal("fetch", mock);
+    mounted = mount(<UpdatesSection />);
+
+    const confirm = await openInstallDialog();
+    expect(confirm.querySelector('[data-slot="install-recheck-failed"]')).toBeNull();
+    expect(requests.some((request) => request.path === "/updates/check")).toBe(false);
+  });
 
   const posted = (requests: RecordedRequest[]) =>
     waitFor(
@@ -1258,7 +1370,11 @@ describe("installing an update", () => {
     const announce = buttonByText(confirm, "Announce update") as HTMLButtonElement;
     expect(announce.disabled).toBe(true);
     await click(announce);
-    expect(requests.some((request) => request.method === "POST")).toBe(false);
+    expect(
+      requests.some(
+        (request) => request.method === "POST" && request.path === "/updates/maintenance",
+      ),
+    ).toBe(false);
 
     // Once the runs are known, the choice is offered and the button works.
     answerJobs(json(activityFixture({ mail: { running: 1, queued: 0 } })));
@@ -1274,7 +1390,11 @@ describe("installing an update", () => {
       jobs: "drain",
     });
     // The click while reading sent nothing: the only POST is the one after the runs were read.
-    expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
+    expect(
+      requests.filter(
+        (request) => request.method === "POST" && request.path === "/updates/maintenance",
+      ),
+    ).toHaveLength(1);
   });
 
   it("shows an update that waits for runs, and starts it on request (#46)", async () => {
@@ -1451,7 +1571,11 @@ describe("installing an update", () => {
     const confirm = await waitForElement(() => slot("confirm-identity"), {
       what: "the confirm-identity dialog",
     });
-    expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
+    expect(
+      requests.filter(
+        (request) => request.method === "POST" && request.path === "/updates/maintenance",
+      ),
+    ).toHaveLength(1);
     expect(text(dialog() as HTMLElement)).toContain("Confirm it is you first");
     expect(confirm).not.toBeNull();
     expect(text(confirm)).toContain("Confirm it is you");

@@ -30,7 +30,7 @@ import { endpoint } from "./checks/10-endpoint.mjs";
 import { importExport } from "./checks/11-import-export.mjs";
 import { fileShare } from "./checks/12-file-share.mjs";
 import { archiveCapture } from "./checks/13-archive-capture.mjs";
-import { run } from "./lib/exec.mjs";
+import { run, runRetrying } from "./lib/exec.mjs";
 import { buildLicenseTestImage, createLicenseSigner } from "./lib/license.mjs";
 import { CheckRun, formatDuration, RESULT, Report, Skip, StepFailure } from "./lib/report.mjs";
 import { APP_IMAGE, Stack, WEB_IMAGE } from "./lib/stack.mjs";
@@ -413,21 +413,20 @@ async function prepareImages(ctx) {
       `RESTOW_CREATED=${new Date().toISOString()}`,
       "--load",
     ];
-    await run(
+    // The build downloads from outside (base images, the MySQL client programs, npm): a
+    // network failure there is tried again (lib/exec.mjs runRetrying); the cache keeps what
+    // was built.
+    await runRetrying(
       "docker",
       ["buildx", "build", "--target", targets.app, ...args, "-t", `${APP_IMAGE}:${tag}`, repoRoot],
-      {
-        stream: true,
-        timeoutMs: 3_600_000,
-      },
+      { stream: true, timeoutMs: 3_600_000 },
+      { log },
     );
-    await run(
+    await runRetrying(
       "docker",
       ["buildx", "build", "--target", targets.web, ...args, "-t", `${WEB_IMAGE}:${tag}`, repoRoot],
-      {
-        stream: true,
-        timeoutMs: 3_600_000,
-      },
+      { stream: true, timeoutMs: 3_600_000 },
+      { log },
     );
     ctx.imageDescription = `${options.variant} build from this checkout (${options.revision || "no git revision"}) as ${APP_IMAGE}:${tag}`;
   }

@@ -1,6 +1,6 @@
 {
   "name": "restow",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -33,7 +33,7 @@
     "overrides": {
       "uuid": "^11.1.1",
       "esbuild@<0.25.0": "^0.25.0",
-      "readdir-glob>minimatch": "^11.0.9"
+      "readdir-glob>minimatch": "^11.0.10"
     },
     "patchedDependencies": {
       "pg-boss@10.4.2": "patches/pg-boss@10.4.2.patch"

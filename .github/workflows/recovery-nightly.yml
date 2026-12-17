@@ -138,8 +138,7 @@ jobs:
 
       - name: QEMU, OVMF and the firmware variable tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf \
+          sh scripts/ci/apt-install.sh qemu-system-x86 qemu-utils ovmf \
             python3-virt-firmware xorriso openssh-client
 
       - name: The agent build

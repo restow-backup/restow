@@ -10,12 +10,21 @@ import {
   HardDrive,
   Hourglass,
   Info,
+  Network,
+  Table as TableIcon,
   TrendingUp,
 } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState, ErrorState, KpiTile, PageHeader, StatusBadge } from "@/components/kit";
+import {
+  EmptyState,
+  ErrorState,
+  KpiTile,
+  PageHeader,
+  PageTabs,
+  StatusBadge,
+} from "@/components/kit";
 import { RequireRole } from "@/components/require-role";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
@@ -50,6 +59,7 @@ import {
   capacityKeys,
   fetchCapacity,
 } from "./api.js";
+import { CapacityMapView } from "./map/capacity-map.js";
 import { RESOURCES_PATH } from "./paths.js";
 import {
   ariaSortOf,
@@ -113,9 +123,38 @@ function useLanguage(): string {
   return i18n.resolvedLanguage ?? i18n.language;
 }
 
+/**
+ * Two views of one page, each its own address: the live map (the default) and the table
+ * (`?view=table`). The link of the price card (`?sort=price`) opens the table, which it sorts.
+ */
 export function ResourcesPage() {
   const { t } = useTranslation("resources");
   const { t: tCommon } = useTranslation();
+  const search = useSearch({ strict: false }) as { view?: unknown; sort?: unknown };
+  const view = search.view === "table" || search.sort === "price" ? "table" : "map";
+  const tabs = [
+    { id: "map", label: t("tabs.map"), to: RESOURCES_PATH, search: {}, icon: Network },
+    {
+      id: "table",
+      label: t("tabs.table"),
+      to: RESOURCES_PATH,
+      search: { view: "table" },
+      icon: TableIcon,
+    },
+  ];
+  return (
+    <RequireRole roles={["provider_admin"]}>
+      <div className="space-y-6" data-slot="resources-page">
+        <PageTabs label={t("tabs.label")} tabs={tabs} current={view} />
+        <PageHeader title={tCommon("nav.items.resources")} description={t("description")} />
+        {view === "map" ? <CapacityMapView /> : <CapacityTableView />}
+      </div>
+    </RequireRole>
+  );
+}
+
+function CapacityTableView() {
+  const { t } = useTranslation("resources");
   const language = useLanguage();
   const session = useSession();
   const [filter, setFilter] = React.useState<CapacityFilter>("all");
@@ -167,89 +206,85 @@ export function ResourcesPage() {
     : [];
 
   return (
-    <RequireRole roles={["provider_admin"]}>
-      <div className="space-y-6" data-slot="resources-page">
-        <PageHeader title={tCommon("nav.items.resources")} description={t("description")} />
+    <div className="space-y-6" data-slot="resources-table">
+      {data?.scope === "tenant" ? (
+        <Alert variant="info" data-slot="resources-scope">
+          <Info />
+          <AlertDescription>{t("scopeTenant")}</AlertDescription>
+        </Alert>
+      ) : null}
 
-        {data?.scope === "tenant" ? (
-          <Alert variant="info" data-slot="resources-scope">
-            <Info />
-            <AlertDescription>{t("scopeTenant")}</AlertDescription>
-          </Alert>
-        ) : null}
+      {/* Without figures there is no tile: zeros and "no date" would read as measurements. */}
+      {data || query.isPending ? (
+        <Kpis
+          kpis={data?.kpis ?? null}
+          tenants={data?.tenants.length ?? 0}
+          loading={query.isPending}
+        />
+      ) : null}
 
-        {/* Without figures there is no tile: zeros and "no date" would read as measurements. */}
-        {data || query.isPending ? (
-          <Kpis
-            kpis={data?.kpis ?? null}
-            tenants={data?.tenants.length ?? 0}
-            loading={query.isPending}
-          />
-        ) : null}
+      {query.isError ? (
+        <ErrorState
+          title={t("loadError")}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      ) : null}
 
-        {query.isError ? (
-          <ErrorState
-            title={t("loadError")}
-            error={query.error}
-            onRetry={() => void query.refetch()}
-            retrying={query.isFetching}
-          />
-        ) : null}
-
-        {data ? (
-          <>
-            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor={filterId}>{t("filter.label")}</Label>
-                <Select
-                  value={filter}
-                  onValueChange={(value) => isCapacityFilter(value) && setFilter(value)}
-                >
-                  <SelectTrigger id={filterId} className="w-56" data-slot="resources-filter">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CAPACITY_FILTERS.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {t(`filter.${value}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {/* Said once the filter or the figures change, not on every refresh. */}
-              <output aria-live="polite" className="pb-2 text-sm text-muted-foreground">
-                {t("filter.shown", { shown: rows.length, total: data.tenants.length })}
-              </output>
-              <p className="pb-2 text-sm text-muted-foreground sm:ml-auto">
-                {t("updated", { time: formatDateTime(data.generatedAt, language) ?? "" })}
-              </p>
+      {data ? (
+        <>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor={filterId}>{t("filter.label")}</Label>
+              <Select
+                value={filter}
+                onValueChange={(value) => isCapacityFilter(value) && setFilter(value)}
+              >
+                <SelectTrigger id={filterId} className="w-56" data-slot="resources-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CAPACITY_FILTERS.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(`filter.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
+            {/* Said once the filter or the figures change, not on every refresh. */}
+            <output aria-live="polite" className="pb-2 text-sm text-muted-foreground">
+              {t("filter.shown", { shown: rows.length, total: data.tenants.length })}
+            </output>
+            <p className="pb-2 text-sm text-muted-foreground sm:ml-auto">
+              {t("updated", { time: formatDateTime(data.generatedAt, language) ?? "" })}
+            </p>
+          </div>
 
-            {rows.length > 0 ? (
-              <CapacityTable
-                rows={rows}
-                sort={effectiveSort}
-                onSort={(key) => setSort(nextSort(effectiveSort, key))}
-                columns={columnsOf(priceColumn)}
-                prices={priceColumn ? prices : null}
-                priceEntries={priceEntries}
-                currency={currency}
-              />
-            ) : (
-              <EmptyState
-                icon={Gauge}
-                title={t(data.tenants.length === 0 ? "empty.none" : "empty.filtered")}
-                description={t(
-                  data.tenants.length === 0 ? "empty.noneDescription" : "empty.filteredDescription",
-                )}
-              />
-            )}
-            <p className="max-w-prose text-xs text-muted-foreground">{t("estimateNote")}</p>
-          </>
-        ) : null}
-      </div>
-    </RequireRole>
+          {rows.length > 0 ? (
+            <CapacityTable
+              rows={rows}
+              sort={effectiveSort}
+              onSort={(key) => setSort(nextSort(effectiveSort, key))}
+              columns={columnsOf(priceColumn)}
+              prices={priceColumn ? prices : null}
+              priceEntries={priceEntries}
+              currency={currency}
+            />
+          ) : (
+            <EmptyState
+              icon={Gauge}
+              title={t(data.tenants.length === 0 ? "empty.none" : "empty.filtered")}
+              description={t(
+                data.tenants.length === 0 ? "empty.noneDescription" : "empty.filteredDescription",
+              )}
+            />
+          )}
+          <p className="max-w-prose text-xs text-muted-foreground">{t("estimateNote")}</p>
+        </>
+      ) : null}
+    </div>
   );
 }
 

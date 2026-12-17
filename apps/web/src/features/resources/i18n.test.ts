@@ -66,6 +66,15 @@ describe("resources translations", () => {
       time: "23 Sep 2026, 10:00",
       slowest: "1 GB",
       fastest: "3 GB",
+      running: 3,
+      waiting: 1,
+      rate: "42 MB/s",
+      cpu: "40 %",
+      memory: "60 %",
+      slots: 6,
+      used: "1 TB",
+      target: "NAS",
+      minutes: 12,
     };
     for (const language of ["en", "de"]) {
       await i18n.changeLanguage(language);

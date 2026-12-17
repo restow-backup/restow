@@ -4,6 +4,7 @@ import { db, providerDb } from "../../db.js";
 import { currentInstallationDefault } from "../../lib/installation-default.js";
 import { requireProviderAdmin, type SessionEnv } from "../../middleware/session.js";
 import { parseOrProblem } from "../../schemas.js";
+import { loadCapacityMap } from "./map/service.js";
 import {
   type CapacityDeps,
   capacityFiguresCache,
@@ -26,6 +27,16 @@ export function createCapacityRoutes(deps: CapacityDeps): Hono<SessionEnv> {
 
   routes.get("/", requireProviderAdmin, async (c) => {
     return c.json(await loadCapacity(deps, c.get("providerAccess")));
+  });
+
+  // The live map (map/service.ts), before /:tenantId so "map" is not read as a tenant id.
+  routes.get("/map", requireProviderAdmin, async (c) => {
+    return c.json(await loadCapacityMap(deps, c.get("providerAccess"), null));
+  });
+
+  routes.get("/map/:tenantId", requireProviderAdmin, async (c) => {
+    const { tenantId } = parseOrProblem(tenantParamSchema, c.req.param());
+    return c.json(await loadCapacityMap(deps, c.get("providerAccess"), tenantId));
   });
 
   routes.get("/:tenantId", requireProviderAdmin, async (c) => {
