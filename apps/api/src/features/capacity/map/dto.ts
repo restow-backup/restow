@@ -23,6 +23,23 @@ export interface CapacityMapTenantRef {
   name: string;
 }
 
+/**
+ * How a tenant stands, for the tenant picker (0.6.3): `error` when a backup's latest run in the
+ * last 48 hours failed, one of its targets reports an error or a copy failed; `attention` when
+ * a target runs full within 90 days (model.ts FULL_SOON_DAYS) or copies are behind; `running` while a
+ * run goes on; `idle` otherwise. The worst one counts.
+ */
+export type CapacityMapTenantState = "error" | "attention" | "running" | "idle";
+
+export interface CapacityMapTenantStateDto {
+  id: string;
+  state: CapacityMapTenantState;
+  /** Runs going on now. */
+  running: number;
+  /** Backed-up objects whose latest backup in the last 48 hours failed. */
+  failing: number;
+}
+
 export interface CapacityMapFillDto {
   usedBytes: number;
   /** The space the target has; null where it is not known (S3, a shared default). */
@@ -113,6 +130,8 @@ export interface CapacityMapDto {
   focus: CapacityMapTenantRef | null;
   /** The tenants the viewer may focus on, for the picker. */
   tenants: CapacityMapTenantRef[];
+  /** One per tenant of `tenants`, in the same order. */
+  tenantStates: CapacityMapTenantStateDto[];
   nodes: CapacityMapNodeDto[];
   flows: CapacityMapFlowDto[];
   /** Most pressing first; at most {@link CAPACITY_MAP_BOTTLENECKS}. */

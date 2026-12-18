@@ -47,7 +47,7 @@ Build (docs/CI.md, "Two build targets"):
                             check 8 (one tenant per storage target) and check 13 (archive capture,
                             Business) are skipped with the reason.
                             Defaults for community: --project restow-smoke-community,
-                            --port-base 38500, --report smoke-report-community.md,
+                            --port-base 28500, --report smoke-report-community.md,
                             --work-dir smoke-out/run-community
 
 Images (default: build both from this checkout with docker buildx, for this machine's architecture):
@@ -66,7 +66,7 @@ Run:
   --report FILE             where smoke-report.md goes (default: smoke-report.md in the repository root)
   --work-dir DIR            working files, secrets and logs (default: smoke-out/run; must be inside $HOME for Colima)
   --project NAME            compose project name (default: restow-smoke)
-  --port-base N             first of the host ports (default 38300; ports N, N+14, N+25, N+43, N+80, N+90, and +100 for the upgrade stack)
+  --port-base N             first of the host ports (default 28300; ports N, N+14, N+25, N+43, N+80, N+90, and +100 for the upgrade stack)
   --keep                    leave the stack running afterwards (remove it with: docker compose -p restow-smoke down -v)
   --help
 
@@ -82,7 +82,7 @@ export function variantDefaults(variant) {
         workDir: join(repoRoot, "smoke-out/run-community"),
         logsDir: join(repoRoot, "smoke-out/logs-community"),
         project: "restow-smoke-community",
-        portBase: 38500,
+        portBase: 28500,
         tag: "under-test-community",
       }
     : {
@@ -90,7 +90,7 @@ export function variantDefaults(variant) {
         workDir: join(repoRoot, "smoke-out/run"),
         logsDir: join(repoRoot, "smoke-out/logs"),
         project: "restow-smoke",
-        portBase: 38300,
+        portBase: 28300,
         tag: "under-test",
       };
 }

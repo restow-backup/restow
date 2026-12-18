@@ -153,7 +153,7 @@ describe("oneshot cases (docs/BAREMETAL-ONESHOT.md 19.3)", () => {
   it("seeds the fresh machine with the command, its files and the case's network", () => {
     const testCase = ONESHOT_CASES.find((item) => item.id === "O-E1");
     const seed = freshSeed(testCase, {
-      instanceUrl: "https://restow-e2e.10.0.2.2.nip.io:39343",
+      instanceUrl: "https://restow-e2e.10.0.2.2.nip.io:29343",
       code: "OS-ABCDE-FGHIJ-KLMNO",
       caPem: "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----\n",
       sumsSha256: "a".repeat(64),

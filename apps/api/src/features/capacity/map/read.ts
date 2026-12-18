@@ -260,7 +260,13 @@ export async function readMapCopies(
 
 /** What the host reports with a worker's heartbeat (apps/worker host-metrics.ts). */
 interface HostDetails {
-  host?: { cpus?: number; load1?: number; memTotal?: number; memAvailable?: number };
+  host?: {
+    cpus?: number;
+    cpuBusy?: number;
+    load1?: number;
+    memTotal?: number;
+    memAvailable?: number;
+  };
   concurrency?: number;
 }
 
@@ -281,7 +287,12 @@ export async function readMapServer(
   const rows = beats.rows as unknown as { details: HostDetails | null }[];
   for (const { details } of rows) {
     const host = details?.host;
-    if (host?.cpus && host.load1 !== undefined) {
+    // How busy the CPUs were (0.6.3). A worker before 0.6.3, or one that just started, reports
+    // only the load average, which counts the processes waiting for a disk or the network too:
+    // it stands in until the busy share arrives.
+    if (typeof host?.cpuBusy === "number") {
+      cpu = Math.max(cpu ?? 0, Math.min(100, host.cpuBusy));
+    } else if (host?.cpus && host.load1 !== undefined) {
       cpu = Math.max(cpu ?? 0, Math.min(100, (host.load1 / host.cpus) * 100));
     }
     if (host?.memTotal && host.memAvailable !== undefined) {
@@ -315,4 +326,54 @@ export async function readMapServer(
     waiting,
     oldestWaitMs,
   };
+}
+
+/** How far back the tenant picker looks for failed backups. */
+export const FAILING_WINDOW_HOURS = 48;
+
+/**
+ * Per tenant, the backed-up objects (mailboxes and sites, machines, shares, Proxmox VE guests)
+ * whose latest finished backup in the last {@link FAILING_WINDOW_HOURS} hours failed: a later
+ * success clears it. Read with the structure, at most once a minute.
+ */
+export async function readMapFailing(
+  db: Database,
+  tenantIds: readonly string[],
+): Promise<Map<string, number>> {
+  const failing = new Map<string, number>();
+  if (tenantIds.length === 0) return failing;
+  const since = sql`now() - (${FAILING_WINDOW_HOURS}::int * interval '1 hour')`;
+  const result = await db.execute(sql`
+    select tenant_id::text as tenant_id, count(*)::int as failing from (
+      (select distinct on (protected_object_id) tenant_id, status::text = 'failed' as failed
+         from jobs
+        where tenant_id = any(${ids(tenantIds)}) and queue = 'backup'
+          and status in ('completed', 'failed') and created_at > ${since}
+          and protected_object_id is not null
+        order by protected_object_id, created_at desc)
+      union all
+      (select distinct on (endpoint_id) tenant_id, status::text = 'failed'
+         from endpoint_runs
+        where tenant_id = any(${ids(tenantIds)}) and kind = 'backup'
+          and status in ('succeeded', 'partial', 'failed') and created_at > ${since}
+        order by endpoint_id, created_at desc)
+      union all
+      (select distinct on (file_share_id) tenant_id, status = 'failed'
+         from file_share_runs
+        where tenant_id = any(${ids(tenantIds)}) and kind = 'backup'
+          and status in ('succeeded', 'warning', 'failed') and created_at > ${since}
+        order by file_share_id, created_at desc)
+      union all
+      (select distinct on (guest_id) tenant_id, status = 'failed'
+         from pve_runs
+        where tenant_id = any(${ids(tenantIds)}) and kind = 'backup'
+          and status in ('succeeded', 'failed') and created_at > ${since}
+        order by guest_id, created_at desc)
+    ) latest
+     where failed
+     group by tenant_id`);
+  for (const row of result.rows as unknown as { tenant_id: string; failing: number }[]) {
+    failing.set(row.tenant_id, Number(row.failing));
+  }
+  return failing;
 }

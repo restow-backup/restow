@@ -17,8 +17,25 @@ export const WEB_IMAGE = "restow-smoke/web";
 const hex = (bytes) => randomBytes(bytes).toString("hex");
 const base64 = (bytes) => randomBytes(bytes).toString("base64");
 
+/**
+ * The first port of Linux's ephemeral range (net.ipv4.ip_local_port_range, 32768-60999 by
+ * default): the source ports of outgoing connections come from there, so a host port a stack
+ * publishes in it can be taken by a docker pull or a download at the moment compose binds it
+ * ("address already in use"; the recovery case P3 failed that way on port 39380). Every port
+ * of a stack stays below it.
+ */
+export const EPHEMERAL_PORT_START = 32768;
+
+/** How far above its base a stack's ports reach (the upgrade stack adds 100 to `s3`). */
+export const PORT_SPAN = 200;
+
 /** Every port of a stack, derived from one base so two stacks never collide. */
 export function portsFor(base) {
+  if (!Number.isInteger(base) || base < 1024 || base + PORT_SPAN > EPHEMERAL_PORT_START) {
+    throw new Error(
+      `port base ${base}: the ports of a stack (base to base+${PORT_SPAN}) must lie between 1024 and ${EPHEMERAL_PORT_START - 1}, below the ephemeral ports`,
+    );
+  }
   return {
     api: base,
     journal: base + 25,

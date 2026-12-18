@@ -562,7 +562,13 @@ connection or stops answering must cost a retry, not a four-hour wait or a red r
 
 - Packages on a runner come from `scripts/ci/apt-install.sh`: every fetch gives up after 30
   seconds and is retried by apt, `apt-get update` is bounded to 5 minutes and `install` to 15,
-  and a failed round is tried again twice.
+  and a failed round is tried again twice. Whether the packages install decides: an
+  `apt-get update` that reports errors (a third-party source of the runner image, such as
+  packages.microsoft.com, answering 403) is noted and the install tried all the same.
+- The host ports the smoke and recovery stacks publish lie below 32768, out of Linux's
+  ephemeral range, from which outgoing connections take their source ports: a port in that
+  range could be taken by a pull at the moment compose binds it ("address already in use").
+  `portsFor` (`scripts/smoke/lib/stack.mjs`) refuses a base whose ports would reach into it.
 - The image builds and the `compose up` of the smoke and of the recovery tests go through
   `runRetrying` (`scripts/smoke/lib/exec.mjs`): a try that failed for a network reason (a reset
   connection, a timeout, a registry that answers 429 or 5xx, a name that did not resolve) or
@@ -595,7 +601,7 @@ builds take the signed agent from `agent/prebuilt`). In a checkout where the fil
 placeholder (a fork before its own key ceremony), `agent/build.sh` builds only development
 versions: the smoke then builds `<version>-dev`, and images built by hand for `--image`
 need the same suffix and `--version <version>-dev`. The Community run uses its own defaults (project
-`restow-smoke-community`, ports from 38500, `smoke-report-community.md`,
+`restow-smoke-community`, ports from 28500, `smoke-report-community.md`,
 `smoke-out/run-community`), so both runs can go side by side.
 
 **The license key of the full build.** The Business and Service Provider checks need a
@@ -631,7 +637,7 @@ It needs Docker with compose and buildx, Node 22 and, for check 9, `pnpm` (or co
 copies `deploy/release/docker-compose.yml` into `smoke-out/run/stack`, generates every
 secret of that stack fresh, adds the overlay `scripts/smoke/docker-compose.smoke.yml`
 (Dovecot, Garage, Samba, a bind-mounted directory standing in for an NFS share), starts it
-as the compose project `restow-smoke` on the ports from 38300 (`--port-base`), runs the
+as the compose project `restow-smoke` on the ports from 28300 (`--port-base`), runs the
 checks and removes the stack and its volumes again. Output: `smoke-report.md` (check,
 result, duration, detail and the date of each), the service logs in `smoke-out/logs`, the
 browser results and screenshots in `smoke-out/run/e2e`. Exit code 1 when a check failed.

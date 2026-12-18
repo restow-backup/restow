@@ -10,6 +10,64 @@ private repository.
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-18
+
+Beta release.
+
+### Summary
+
+Restow 0.6.3 lets the capacity map use the window's height, shows the server's real CPU use
+instead of a load that stayed near 100 %, and its tenant picker shows how each tenant stands:
+errors, attention, running or quiet, errors first. Nothing needs attention beyond updating.
+
+### Breaking Changes
+
+None. The integration API contract stays at 1.11.0.
+
+### Added
+
+- The capacity map's tenant picker shows how each tenant stands, with the map's marks: in error
+  (a backup's latest run in the last 48 hours failed, a target reports an error, or a copy
+  failed), needing attention (a target full within 90 days, copies behind), running or quiet.
+  It lists the tenants with errors first and counts the tenants per state beside "All tenants"
+  (docs/STORAGE.md, "Capacity map").
+
+### Changed
+
+- The capacity map uses the window's height: on a screen at least 768 pixels wide it reaches
+  down to the bottom of the window and fits the whole map into it, instead of stopping at the
+  map's own height. A narrower screen keeps the map's own height, so a swipe still scrolls the
+  page (docs/STORAGE.md, "Capacity map").
+
+### Fixed
+
+- The capacity map showed the server's CPU at or near 100 % most of the time. It divided the
+  load average by the CPUs, and Linux counts the processes waiting for a disk or the network in
+  the load; a backup host waits on them most of the time. Workers now report how busy the CPUs
+  were between two heartbeats, and the map shows that (docs/STORAGE.md, "Capacity map").
+
+The release checks no longer fail on two causes outside Restow: the test
+stacks publish their ports below Linux's ephemeral range (an outgoing connection held one of
+them during the 0.6.2 release run), and a third-party package source of the build machines
+answering 403 no longer stops the installation of the tools the checks need (docs/CI.md).
+
+### Security
+
+Nothing new.
+
+### Upgrade Notes
+
+New images; the agents of machines, the Proxmox VE nodes and the recovery ISO change only in
+their version. The `docker-compose.yml` of 0.5.2 stays, and there is no database migration.
+
+### Known Issues
+
+- The known issues of 0.6.0 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
+
 ## [0.6.2] - 2026-12-17
 
 Beta release.

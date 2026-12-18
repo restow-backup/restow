@@ -127,6 +127,24 @@ describe("the capacity map", () => {
     expect(nodeButton(page, "target:nas")?.textContent).toContain("full in about 41 days");
   });
 
+  it("fills the window's height on a wide screen and keeps its own on a narrow one", async () => {
+    const viewport = (page: HTMLElement) =>
+      page.querySelector<HTMLElement>('[data-slot="capacity-map-viewport"]');
+    vi.stubGlobal("innerWidth", 1600);
+    vi.stubGlobal("innerHeight", 1100);
+    let page = await render();
+    // jsdom places the viewport at the top: the window's height less the legend and padding.
+    expect(viewport(page)?.style.height).toBe("1036px");
+
+    act(() => root?.unmount());
+    host?.remove();
+    vi.stubGlobal("innerWidth", 500);
+    page = await render();
+    const narrow = Number.parseInt(viewport(page)?.style.height ?? "", 10);
+    expect(narrow).toBeGreaterThanOrEqual(360);
+    expect(narrow).toBeLessThan(1036);
+  });
+
   it("hides a kind of flow and brings it back", async () => {
     const page = await render();
     const copies = [...page.querySelectorAll('[data-slot="capacity-map-filter"]')].find((button) =>
@@ -178,6 +196,17 @@ describe("the capacity map", () => {
     expect(page.querySelector('[data-slot="capacity-map-tenant"]')?.textContent).toContain(
       "Alpha AG",
     );
+  });
+
+  it("lists the tenants in the picker by how they stand, errors first", async () => {
+    const page = await render();
+    await click(page.querySelector('[data-slot="capacity-map-tenant"]'));
+    const items = [...document.body.querySelectorAll<HTMLElement>("[data-tenant-state]")];
+    expect(items.map((item) => [item.textContent, item.dataset.tenantState])).toEqual([
+      ["Beta GmbH3 backups failed", "error"],
+      ["Alpha AGAttention", "attention"],
+      ["Gamma KGquiet", "idle"],
+    ]);
   });
 
   it("never wears green and offers a retry when the map cannot be loaded", async () => {

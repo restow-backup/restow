@@ -608,7 +608,7 @@ async function startInstance(options, workDir, agentDir) {
     repoRoot,
     dir: join(workDir, "instance"),
     project: "restow-recovery-e2e",
-    portBase: 39300,
+    portBase: 29300,
     tag: options.image ? "external" : "recovery-e2e",
   });
   const host = new URL(guestInstanceUrl(stack.ports.https)).hostname;

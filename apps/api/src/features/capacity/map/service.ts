@@ -6,6 +6,7 @@ import { type CapacityDeps, loadCapacity } from "../service.js";
 import type { CapacityMapDto, CapacityMapTenantRef } from "./dto.js";
 import {
   buildCapacityMap,
+  buildTenantStates,
   type MapCopyState,
   type MapSourceCount,
   type MapTarget,
@@ -13,6 +14,7 @@ import {
 import {
   type MapTargetRow,
   readMapCopies,
+  readMapFailing,
   readMapRuns,
   readMapServer,
   readMapSources,
@@ -36,6 +38,8 @@ interface Structure {
   sources: MapSourceCount[];
   targets: MapTargetRow[];
   copies: Map<string, MapCopyState>;
+  /** Objects whose latest backup in the last 48 hours failed, per tenant (read.ts). */
+  failing: Map<string, number>;
 }
 
 interface Kept {
@@ -58,10 +62,11 @@ async function readStructure(
 ): Promise<Structure> {
   const capacity = await loadCapacity(deps, access);
   const tenantIds = capacity.tenants.map((tenant) => tenant.tenantId);
-  const [sources, targets, copies] = await Promise.all([
+  const [sources, targets, copies, failing] = await Promise.all([
     readMapSources(deps.providerDb, tenantIds),
     readMapTargets(deps.providerDb, tenantIds),
     readMapCopies(deps.providerDb, tenantIds),
+    readMapFailing(deps.providerDb, tenantIds),
   ]);
   return {
     scope: capacity.scope,
@@ -70,6 +75,7 @@ async function readStructure(
     sources,
     targets,
     copies,
+    failing,
   };
 }
 
@@ -212,9 +218,17 @@ export async function loadCapacityMap(
     server,
     fullSoon,
   });
+  const tenants = structure.scope === "all" ? structure.tenants : focus ? [focus] : [];
   return {
     generatedAt: now.toISOString(),
-    tenants: structure.scope === "all" ? structure.tenants : focus ? [focus] : [],
+    tenants,
+    tenantStates: buildTenantStates({
+      tenantIds: tenants.map((tenant) => tenant.id),
+      runs,
+      targets,
+      fullSoon,
+      failing: structure.failing,
+    }),
     ...map,
     scope: structure.scope === "tenant" ? "tenant" : map.scope,
   };

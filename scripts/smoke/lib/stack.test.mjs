@@ -5,7 +5,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { JOURNAL_HOST, JOURNAL_TLS_MOUNT, Stack } from "./stack.mjs";
+import {
+  EPHEMERAL_PORT_START,
+  JOURNAL_HOST,
+  JOURNAL_TLS_MOUNT,
+  PORT_SPAN,
+  portsFor,
+  Stack,
+} from "./stack.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -25,7 +32,7 @@ function withStack(run, options = {}) {
       repoRoot,
       dir,
       project: "restow-smoke-test",
-      portBase: 38300,
+      portBase: 28300,
       tag: "test",
       ...options,
     });
@@ -106,4 +113,17 @@ test("the stack opts in to plain HTTP for the test S3 service on the compose net
     // api refuses http:// to any host but loopback (docs/STORAGE.md).
     assert.equal(envOf(stack).S3_ALLOW_INSECURE, "true");
   });
+});
+
+test("the ports of a stack stay below the ephemeral range", () => {
+  // The bases the smoke (full, Community, each with its upgrade stack) and the recovery run use.
+  for (const base of [28300, 28400, 28500, 28600, 29300]) {
+    const ports = Object.values(portsFor(base));
+    assert.ok(Math.max(...ports) < base + PORT_SPAN);
+    assert.ok(Math.max(...ports) < EPHEMERAL_PORT_START, `base ${base}`);
+  }
+  // A base whose ports reach into the range is refused before anything starts.
+  assert.throws(() => portsFor(39300), /below the ephemeral ports/);
+  assert.throws(() => portsFor(EPHEMERAL_PORT_START - PORT_SPAN + 1), /below the ephemeral ports/);
+  assert.throws(() => portsFor(80), /below the ephemeral ports/);
 });

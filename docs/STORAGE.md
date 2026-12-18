@@ -508,7 +508,7 @@ gate shows its one tenant.
 
 ### Capacity map
 
-The page opens on the live map (0.6.1); the table above is its second tab (`?view=table`). The
+The page opens on the live map (0.6.2); the table above is its second tab (`?view=table`). The
 map shows four columns, left to right: the sources, the Restow server, the storage targets and
 the copy targets. The backups, restores and checks going on now are drawn as moving lines whose
 width follows their current rate; a copy target is joined to its primary by a line that says
@@ -517,6 +517,19 @@ map, and the bottlenecks the server found are listed under it, most pressing fir
 error, copies that failed, a target full within 90 days (by the forecast above), copies behind,
 jobs waiting more than 15 minutes for a free place, the server at 90 % load or more. Picking a
 bottleneck selects its node.
+
+On a screen at least 768 pixels wide the map reaches down to the bottom of the window (0.6.3),
+and the whole map is fitted into it, never larger than life; it moves with a drag or the arrow
+keys and zooms with the wheel or + and −, and "Fit" brings the fitted view back. On a narrower
+screen it keeps its own height (at least 360 pixels), so a swipe still scrolls the page.
+
+The tenant picker shows how each tenant stands (0.6.3), with the map's marks, and lists the
+tenants with errors first, then those needing attention, then the busy ones; beside "All
+tenants" it counts them. **Error**: a backup's latest run in the last 48 hours failed (a later
+success clears it; mailboxes and sites, machines, shares and Proxmox VE guests count), one of
+the tenant's targets reports an error, or a copy failed. **Attention**: a target runs full within
+90 days, or copies are behind. **Running**: a run of the tenant goes on now. The failed backups
+are read with the slow layer, at most once a minute; the runs with every refresh.
 
 `GET /api/v1/capacity/map` answers for every tenant the viewer may enter, `GET
 /api/v1/capacity/map/:tenantId` for one in focus; the page asks every 3 seconds while it is in
@@ -533,10 +546,14 @@ view. The answer is built to stay small and fast for hundreds of tenants:
   tenants at once.
 - **Rates** come from the runs' own samples (the same as the run's detail panel) and from the
   Proxmox VE progress; a sample older than a minute shows no rate.
-- **The server** column shows the load and memory of the host the workers run on, the places
-  they offer to backups, restores and checks together (`WORKER_CONCURRENCY` per queue) and the
-  jobs waiting for one. Workers report these with their heartbeat; inside a container they are
-  the host's figures. An agent's or a file share's run uses no worker place.
+- **The server** column shows how busy the CPUs and how full the memory of the host the workers
+  run on are, the places they offer to backups, restores and checks together
+  (`WORKER_CONCURRENCY` per queue) and the jobs waiting for one. Workers report these with their
+  heartbeat; inside a container they are the host's figures. The CPU figure is the share of the
+  CPUs' time spent working between two heartbeats (0.6.3), not the load average: Linux counts the
+  processes waiting for a disk or the network in the load as well, so a backup host showed a load
+  above its CPUs (100 %) while they were mostly idle. A worker before 0.6.3 reports the load
+  only, which then stands in. An agent's or a file share's run uses no worker place.
 
 Green is proof in Restow, so nothing on the map is green: running work is blue, attention
 yellow, errors red, a quiet node a plain outline. For viewers who ask for reduced motion the
