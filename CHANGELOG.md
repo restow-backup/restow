@@ -16,9 +16,9 @@ Beta release.
 
 ### Summary
 
-Restow 0.6.3 lets the capacity map use the window's height, and its tenant picker shows how each
-tenant stands: errors, attention, running or quiet, errors first. Nothing needs attention beyond
-updating.
+Restow 0.6.3 lets the capacity map use the window's height, shows the server's real CPU use
+instead of a load that stayed near 100 %, and its tenant picker shows how each tenant stands:
+errors, attention, running or quiet, errors first. Nothing needs attention beyond updating.
 
 ### Breaking Changes
 
@@ -41,7 +41,12 @@ None. The integration API contract stays at 1.11.0.
 
 ### Fixed
 
-Nothing in the product. The release checks no longer fail on two causes outside Restow: the test
+- The capacity map showed the server's CPU at or near 100 % most of the time. It divided the
+  load average by the CPUs, and Linux counts the processes waiting for a disk or the network in
+  the load; a backup host waits on them most of the time. Workers now report how busy the CPUs
+  were between two heartbeats, and the map shows that (docs/STORAGE.md, "Capacity map").
+
+The release checks no longer fail on two causes outside Restow: the test
 stacks publish their ports below Linux's ephemeral range (an outgoing connection held one of
 them during the 0.6.2 release run), and a third-party package source of the build machines
 answering 403 no longer stops the installation of the tools the checks need (docs/CI.md).
