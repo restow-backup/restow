@@ -16,9 +16,9 @@ Beta release.
 
 ### Summary
 
-Restow 0.6.3 lets the capacity map use the window's height: on a wide screen it reaches down to
-the bottom of the window instead of stopping at the map's own height. Nothing needs attention
-beyond updating.
+Restow 0.6.3 lets the capacity map use the window's height, and its tenant picker shows how each
+tenant stands: errors, attention, running or quiet, errors first. Nothing needs attention beyond
+updating.
 
 ### Breaking Changes
 
@@ -26,7 +26,11 @@ None. The integration API contract stays at 1.11.0.
 
 ### Added
 
-Nothing.
+- The capacity map's tenant picker shows how each tenant stands, with the map's marks: in error
+  (a backup's latest run in the last 48 hours failed, a target reports an error, or a copy
+  failed), needing attention (a target full within 90 days, copies behind), running or quiet.
+  It lists the tenants with errors first and counts the tenants per state beside "All tenants"
+  (docs/STORAGE.md, "Capacity map").
 
 ### Changed
 
