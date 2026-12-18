@@ -10,6 +10,12 @@ private repository.
 
 ## [Unreleased]
 
+### Changed
+
+- The capacity map uses the window's height: on a screen at least 768 pixels wide it reaches
+  down to the bottom of the window and fits the whole map into it, instead of stopping at the
+  map's own height (docs/STORAGE.md, "Capacity map").
+
 ## [0.6.2] - 2026-12-17
 
 Beta release.

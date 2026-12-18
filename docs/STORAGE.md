@@ -508,7 +508,7 @@ gate shows its one tenant.
 
 ### Capacity map
 
-The page opens on the live map (0.6.1); the table above is its second tab (`?view=table`). The
+The page opens on the live map (0.6.2); the table above is its second tab (`?view=table`). The
 map shows four columns, left to right: the sources, the Restow server, the storage targets and
 the copy targets. The backups, restores and checks going on now are drawn as moving lines whose
 width follows their current rate; a copy target is joined to its primary by a line that says
@@ -517,6 +517,11 @@ map, and the bottlenecks the server found are listed under it, most pressing fir
 error, copies that failed, a target full within 90 days (by the forecast above), copies behind,
 jobs waiting more than 15 minutes for a free place, the server at 90 % load or more. Picking a
 bottleneck selects its node.
+
+On a screen at least 768 pixels wide the map reaches down to the bottom of the window (0.6.3),
+and the whole map is fitted into it, never larger than life; it moves with a drag or the arrow
+keys and zooms with the wheel or + and −, and "Fit" brings the fitted view back. On a narrower
+screen it keeps its own height (at least 360 pixels), so a swipe still scrolls the page.
 
 `GET /api/v1/capacity/map` answers for every tenant the viewer may enter, `GET
 /api/v1/capacity/map/:tenantId` for one in focus; the page asks every 3 seconds while it is in

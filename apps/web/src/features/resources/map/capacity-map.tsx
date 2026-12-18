@@ -63,6 +63,38 @@ const SERVER_NODE = "server";
 /** The viewport's height bounds: the fitted map is never taller than this. */
 const VIEWPORT_MIN = 360;
 const VIEWPORT_MAX = 800;
+/**
+ * On a wide screen the viewport reaches down to the bottom of the window (0.6.3), up to this
+ * height; below the map stay its legend and the page's bottom padding.
+ */
+const VIEWPORT_FILL_MAX = 1600;
+const BELOW_VIEWPORT = 64;
+/** Narrower than this (a phone), the map keeps its own height: a viewport filling the screen
+ * would catch every swipe meant to scroll the page. */
+const FILL_MIN_WIDTH = 768;
+
+/** The nearest ancestor that scrolls, or null for the window. */
+function scrollParentOf(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return null;
+}
+
+/**
+ * The height from the viewport's top to the bottom of the window, as if the page were scrolled to
+ * its top; null on a narrow screen.
+ */
+function fillHeightOf(element: HTMLElement): number | null {
+  if (window.innerWidth < FILL_MIN_WIDTH) return null;
+  const parent = scrollParentOf(element);
+  const scrolled = parent ? parent.scrollTop : window.scrollY;
+  const top = element.getBoundingClientRect().top + scrolled;
+  return Math.floor(window.innerHeight - top - BELOW_VIEWPORT);
+}
 
 function useLanguage(): string {
   const { i18n } = useTranslation();
@@ -343,18 +375,23 @@ function MapCanvas({
   const language = useLanguage();
   const viewportRef = React.useRef<HTMLElement | null>(null);
   const [width, setWidth] = React.useState(0);
+  const [fill, setFill] = React.useState<number | null>(null);
   const [view, setView] = React.useState<View | null>(null);
   const drag = React.useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const moved = React.useRef(false);
   const [dragging, setDragging] = React.useState(false);
 
-  // The scale at which the whole map fits the width (never larger than life).
-  // The scale at which the whole map fits, in width and within the tallest the viewport grows.
+  // On a wide screen the viewport takes the height down to the window's bottom; elsewhere it
+  // follows the map, up to VIEWPORT_MAX.
+  const filled = fill === null ? null : Math.min(VIEWPORT_FILL_MAX, Math.max(VIEWPORT_MIN, fill));
+  // The scale at which the whole map fits, in width and height (never larger than life).
   const fitZoom =
     width > 0
-      ? clampZoom(Math.min(1, (width - 16) / layout.width, VIEWPORT_MAX / layout.height))
+      ? clampZoom(
+          Math.min(1, (width - 16) / layout.width, ((filled ?? VIEWPORT_MAX) - 16) / layout.height),
+        )
       : 1;
-  const height = Math.round(Math.max(VIEWPORT_MIN, layout.height * fitZoom));
+  const height = filled ?? Math.round(Math.max(VIEWPORT_MIN, layout.height * fitZoom));
   const fitted: View = {
     zoom: fitZoom,
     panX: Math.max(8, (width - layout.width * fitZoom) / 2),
@@ -365,11 +402,21 @@ function MapCanvas({
   React.useLayoutEffect(() => {
     const element = viewportRef.current;
     if (!element) return;
-    setWidth(element.clientWidth);
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    const measure = () => {
+      setWidth(element.clientWidth);
+      setFill(fillHeightOf(element));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    if (typeof ResizeObserver === "undefined") {
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   // The view a zoom or a move starts from while the map is still fitted.
