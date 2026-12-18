@@ -34,7 +34,8 @@ const OWNER_EMAIL = "owner@example.com";
 const ADMIN_EMAIL = "tenant-admin@example.com";
 const PASSWORD = "correct-horse-battery-1";
 const SETUP_TOKEN = "7QKMZ-RT4VX-9HBNP-2WCAE";
-const FIGURES = /7\.77|3\.33|mailboxPrice|storagePrice/;
+// The prices as numbers of their own: a timestamp such as 23:47:47.779Z holds "7.77" too.
+const FIGURES = /(?<![\d.])(?:7\.77|3\.33)(?![\d])|mailboxPrice|storagePrice/;
 
 describe.skipIf(!testDatabaseAdminUrl)("the audit log and a tenant's own prices", () => {
   let owner: Database;
