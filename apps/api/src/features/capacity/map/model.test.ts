@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCapacityMap,
+  buildTenantStates,
   MAP_SOURCE_NODES,
   MAP_TARGET_NODES,
   type MapInput,
@@ -278,5 +279,41 @@ describe("bottlenecks", () => {
       }),
     );
     expect(node(map, SERVER_NODE_ID)?.status).toBe("error");
+  });
+});
+
+describe("the tenant picker's states", () => {
+  it("names the worst of each tenant: error, attention, running, idle", () => {
+    const copy = { current: 3, behind: 0, failed: 0, pending: 0 };
+    const states = buildTenantStates({
+      tenantIds: ["broken", "copyFailed", "failing", "full", "behind", "busy", "quiet"],
+      runs: [{ tenantId: "busy" }, { tenantId: "busy" }, { tenantId: "failing" }],
+      targets: [
+        target({ id: "a", tenantId: "broken", status: "error" }),
+        target({ id: "b", tenantId: "copyFailed", role: "copy", copy: { ...copy, failed: 1 } }),
+        target({ id: "c", tenantId: "behind", role: "copy", copy: { ...copy, behind: 2 } }),
+        // The installation default belongs to no tenant.
+        target({ id: "d", tenantId: null, status: "error" }),
+      ],
+      fullSoon: [
+        { tenantId: "full", inDays: 30 },
+        { tenantId: "quiet", inDays: 400 },
+      ],
+      failing: new Map([["failing", 2]]),
+    });
+    expect(states.map((entry) => [entry.id, entry.state])).toEqual([
+      ["broken", "error"],
+      ["copyFailed", "error"],
+      ["failing", "error"],
+      ["full", "attention"],
+      ["behind", "attention"],
+      ["busy", "running"],
+      ["quiet", "idle"],
+    ]);
+    expect(states.find((entry) => entry.id === "busy")).toMatchObject({ running: 2, failing: 0 });
+    expect(states.find((entry) => entry.id === "failing")).toMatchObject({
+      running: 1,
+      failing: 2,
+    });
   });
 });

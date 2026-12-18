@@ -254,6 +254,65 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
       status: "running",
       startedAt: now,
     } as never);
+    // web01's latest backup failed an hour ago; db01's failure was followed by a success.
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    await owner.insert(endpointRuns).values({
+      tenantId: beta,
+      endpointId: web01,
+      kind: "backup",
+      status: "failed",
+      startedAt: hoursAgo(1),
+      createdAt: hoursAgo(1),
+    } as never);
+    const db01 = one(
+      await owner
+        .insert(endpoints)
+        .values({
+          tenantId: beta,
+          hostname: "db01",
+          os: "linux",
+          arch: "amd64",
+          profile: "server",
+          secretHash: randomUUID(),
+          config: {} as never,
+        })
+        .returning({ id: endpoints.id }),
+    ).id;
+    for (const [status, hours] of [
+      ["failed", 3],
+      ["succeeded", 2],
+    ] as const) {
+      await owner.insert(endpointRuns).values({
+        tenantId: beta,
+        endpointId: db01,
+        kind: "backup",
+        status,
+        startedAt: hoursAgo(hours),
+        createdAt: hoursAgo(hours),
+      } as never);
+    }
+    // A failure older than two days no longer counts.
+    await owner.insert(endpointRuns).values({
+      tenantId: alpha,
+      endpointId: one(
+        await owner
+          .insert(endpoints)
+          .values({
+            tenantId: alpha,
+            hostname: "old01",
+            os: "linux",
+            arch: "amd64",
+            profile: "server",
+            secretHash: randomUUID(),
+            config: {} as never,
+          })
+          .returning({ id: endpoints.id }),
+      ).id,
+      kind: "backup",
+      status: "failed",
+      startedAt: hoursAgo(72),
+      createdAt: hoursAgo(72),
+    } as never);
 
     // One worker: 4 CPUs at a load of 3, 16 GiB with 4 GiB available, 6 places.
     await owner.insert(serviceHeartbeats).values({
@@ -317,7 +376,8 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
       expect.arrayContaining([
         { tenantId: alpha, kind: "m365", count: 1 },
         { tenantId: alpha, kind: "file_share", count: 1 },
-        { tenantId: beta, kind: "server", count: 1 },
+        { tenantId: alpha, kind: "server", count: 1 },
+        { tenantId: beta, kind: "server", count: 2 },
       ]),
     );
     const targets = await read.readMapTargets(installationDb, [alpha, beta]);
@@ -373,6 +433,23 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
       state: "behind",
     });
     expect(map.totals).toMatchObject({ running: 3, waiting: 1 });
+  });
+
+  it("counts per tenant the objects whose latest backup failed, and how each tenant stands", async () => {
+    const failing = await read.readMapFailing(installationDb, [alpha, beta]);
+    expect(Object.fromEntries(failing)).toEqual({ [beta]: 1 });
+
+    service.clearCapacityMapCache();
+    const map = await service.loadCapacityMap(deps(), null, null);
+    expect(map.tenantStates).toEqual([
+      // Alpha runs two things, but its copy is behind.
+      { id: alpha, state: "attention", running: 2, failing: 0 },
+      // Beta restores web01, whose latest backup failed.
+      { id: beta, state: "error", running: 1, failing: 1 },
+    ]);
+    // In focus the picker still lists every tenant with its state.
+    const focused = await service.loadCapacityMap(deps(), null, beta);
+    expect(focused.tenantStates.map((entry) => entry.id)).toEqual([alpha, beta]);
   });
 
   it("shows a limited member their tenants only and finds no other", async () => {

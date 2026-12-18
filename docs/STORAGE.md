@@ -523,6 +523,14 @@ and the whole map is fitted into it, never larger than life; it moves with a dra
 keys and zooms with the wheel or + and −, and "Fit" brings the fitted view back. On a narrower
 screen it keeps its own height (at least 360 pixels), so a swipe still scrolls the page.
 
+The tenant picker shows how each tenant stands (0.6.3), with the map's marks, and lists the
+tenants with errors first, then those needing attention, then the busy ones; beside "All
+tenants" it counts them. **Error**: a backup's latest run in the last 48 hours failed (a later
+success clears it; mailboxes and sites, machines, shares and Proxmox VE guests count), one of
+the tenant's targets reports an error, or a copy failed. **Attention**: a target runs full within
+90 days, or copies are behind. **Running**: a run of the tenant goes on now. The failed backups
+are read with the slow layer, at most once a minute; the runs with every refresh.
+
 `GET /api/v1/capacity/map` answers for every tenant the viewer may enter, `GET
 /api/v1/capacity/map/:tenantId` for one in focus; the page asks every 3 seconds while it is in
 view. The answer is built to stay small and fast for hundreds of tenants:
