@@ -546,10 +546,14 @@ view. The answer is built to stay small and fast for hundreds of tenants:
   tenants at once.
 - **Rates** come from the runs' own samples (the same as the run's detail panel) and from the
   Proxmox VE progress; a sample older than a minute shows no rate.
-- **The server** column shows the load and memory of the host the workers run on, the places
-  they offer to backups, restores and checks together (`WORKER_CONCURRENCY` per queue) and the
-  jobs waiting for one. Workers report these with their heartbeat; inside a container they are
-  the host's figures. An agent's or a file share's run uses no worker place.
+- **The server** column shows how busy the CPUs and how full the memory of the host the workers
+  run on are, the places they offer to backups, restores and checks together
+  (`WORKER_CONCURRENCY` per queue) and the jobs waiting for one. Workers report these with their
+  heartbeat; inside a container they are the host's figures. The CPU figure is the share of the
+  CPUs' time spent working between two heartbeats (0.6.3), not the load average: Linux counts the
+  processes waiting for a disk or the network in the load as well, so a backup host showed a load
+  above its CPUs (100 %) while they were mostly idle. A worker before 0.6.3 reports the load
+  only, which then stands in. An agent's or a file share's run uses no worker place.
 
 Green is proof in Restow, so nothing on the map is green: running work is blue, attention
 yellow, errors red, a quiet node a plain outline. For viewers who ask for reduced motion the

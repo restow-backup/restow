@@ -32,6 +32,7 @@ import {
   storageTargets,
   tenants,
 } from "@restow/db";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerApiExtension, resetExtensionsForTesting } from "../../../extensions.js";
 import type { ProviderAccess } from "../../../lib/provider-access.js";
@@ -402,6 +403,40 @@ describe.skipIf(!testDatabaseAdminUrl)("the capacity map", () => {
     });
     expect(server.oldestWaitMs).not.toBeNull();
     expect((await read.readMapServer(installationDb, [beta])).waiting).toBe(0);
+  });
+
+  it("takes the CPUs' busy share over the load, which counts waiting for I/O as well", async () => {
+    // The same worker on 0.6.3: a load of 9 on 4 CPUs (backups waiting on the disk), 20 % busy.
+    await owner
+      .update(serviceHeartbeats)
+      .set({
+        details: {
+          state: "running",
+          host: {
+            cpus: 4,
+            cpuBusy: 20,
+            load1: 9,
+            memTotal: 16 * 2 ** 30,
+            memAvailable: 4 * 2 ** 30,
+          },
+          concurrency: 6,
+        },
+      } as never)
+      .where(eq(serviceHeartbeats.instanceId, "w1"));
+    try {
+      expect((await read.readMapServer(installationDb, [alpha])).cpuPercent).toBe(20);
+    } finally {
+      await owner
+        .update(serviceHeartbeats)
+        .set({
+          details: {
+            state: "running",
+            host: { cpus: 4, load1: 3, memTotal: 16 * 2 ** 30, memAvailable: 4 * 2 ** 30 },
+            concurrency: 6,
+          },
+        } as never)
+        .where(eq(serviceHeartbeats.instanceId, "w1"));
+    }
   });
 
   it("draws every tenant's work on its target, the default for a tenant without one", async () => {
