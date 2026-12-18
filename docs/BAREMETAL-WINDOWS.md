@@ -1519,6 +1519,15 @@ Unterstützt werden SQL Server 2016 bis 2025 einschließlich Express; geprüft w
 Express (2019 und 2022), auf echter Hardware mit 2019 Standard und 2022 Express (H5, H10).
 Ältere Versionen laufen mit der Warnung "nicht geprüft".
 
+Die CI lädt die Express-Bootstrapper unter ihrer eigenen Adresse auf download.microsoft.com
+(`agent/scripts/test-sql-windows.ps1`), nicht über einen Weiterleitungslink: Der bisherige Link
+für 2022 leitet seit Dezember 2026 auf 2025 weiter, der Job "2022" hatte so 2025 installiert
+(0.6.4). Das Skript prüft die Hauptversion des Bootstrappers (15 für 2019, 16 für 2022) vor dem
+Setup und die der laufenden Instanz (`SERVERPROPERTY('ProductMajorVersion')`) danach. Hat C: auf
+dem Runner physische Sektoren über 4 KiB, was SQL Server nicht unterstützt und woran der Start
+von `master` scheitert (0x851A001A, "misaligned log IOs"), legt das Setup die Instanzen mit
+`/INSTANCEDIR` auf D:, sofern D: 4-KiB-Sektoren hat.
+
 #### 5.1.2 Verbindung und Rechte
 
 - Verbindung über PowerShell 5.1 und `System.Data.SqlClient` (in .NET Framework auf jedem

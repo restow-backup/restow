@@ -558,12 +558,16 @@ func TestOnlyOnACPowerBlocksScheduledBackup(t *testing.T) {
 	h.srv.Config.OnlyOnACPower = true
 	h.srv.Config.Schedule = api.Schedule{Kind: api.ScheduleOnConnect}
 	h.start()
-	time.Sleep(400 * time.Millisecond)
+	// The agent decides on its own time: wait until it says it waits, not a fixed while.
+	waiting := fakeserver.WaitFor(5*time.Second, func() bool {
+		st := h.status.Snapshot()
+		return st.Waiting == WaitingForACPower && st.WaitingCode == schedule.WaitACPower
+	})
+	if !waiting {
+		t.Fatalf("status on battery: %+v", h.status.Snapshot())
+	}
 	if n := len(h.srv.AllRuns()); n != 0 {
 		t.Fatalf("no backup may start on battery, got %d runs", n)
-	}
-	if st := h.status.Snapshot(); st.Waiting != WaitingForACPower || st.WaitingCode != schedule.WaitACPower {
-		t.Fatalf("status on battery: %+v", st)
 	}
 	if !waitHeartbeat(h, func(hb api.HeartbeatRequest) bool { return hb.Waiting != nil && *hb.Waiting == schedule.WaitACPower }) {
 		t.Fatal("no heartbeat reported the wait for AC power")

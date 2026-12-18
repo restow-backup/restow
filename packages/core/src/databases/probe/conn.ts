@@ -368,6 +368,12 @@ export class DbConn {
       }
       if ((await this.waitForData(deadline)) === "timeout" && this.buffered < length) {
         this.assertUsable();
+        // A wait cut to the probe's deadline ended at it, even when the timer fired a moment
+        // before Date.now() reached it (and so before `expired` reads true).
+        const scope = this.options.scope;
+        if (scope && deadline >= scope.deadline) {
+          throw probeTimeout();
+        }
         throw new DbConnError("timeout", "the server did not answer in time");
       }
     }

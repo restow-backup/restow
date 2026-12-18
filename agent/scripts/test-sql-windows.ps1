@@ -169,10 +169,15 @@ try {
     }
 
     # ---- SQL Server Express (download, signature, silent install) -------------
+    # The bootstrappers by their own address on download.microsoft.com, not by a forwarding link:
+    # the link the 2022 job used (fwlink 2216019) forwards to SQL Server 2025 since December 2026,
+    # so the job named 2022 installed 2025 (0.6.4). The bootstrapper's version is checked as well,
+    # and the instance's once it runs.
     $bootstrap = @{
-        '2019' = 'https://go.microsoft.com/fwlink/?linkid=866658'
-        '2022' = 'https://go.microsoft.com/fwlink/p/?linkid=2216019&clcid=0x409&culture=en-us&country=us'
+        '2019' = 'https://download.microsoft.com/download/926a8db2-3ad9-444c-8b37-8376e9256e9d/SQL2019-SSEI-Expr.exe'
+        '2022' = 'https://download.microsoft.com/download/29654887-7cde-4397-bba3-d7f087970845/SQL2022-SSEI-Expr.exe'
     }[$SqlVersion]
+    $expectedMajor = @{ '2019' = 15; '2022' = 16 }[$SqlVersion]
     function Test-MicrosoftSignature([string]$Path) {
         $sig = Get-AuthenticodeSignature -FilePath $Path
         return ($sig.Status -eq 'Valid' -and $null -ne $sig.SignerCertificate -and $sig.SignerCertificate.Subject -match 'O=Microsoft Corporation')
@@ -185,7 +190,8 @@ try {
     # Why a setup failed (0.5.4): some hosted runners end the install with 0x851A001A, "Wait on
     # the Database Engine recovery handle failed". One known cause is a disk whose physical sector
     # is larger than 4 KiB, which SQL Server refuses; the sector sizes of the runner's disks, the
-    # tail of the setup summary and of the instance's error log tell whether that is it.
+    # tail of the setup summary and of the instance's error log tell whether that is it. Since
+    # 0.6.4 the instances go to a drive with 4 KiB sectors where C: has larger ones (below).
     function Write-SetupDiagnostics([string]$Instance) {
         foreach ($drive in @('C:', 'D:')) {
             if (-not (Test-Path "$drive\")) { continue }
@@ -200,11 +206,35 @@ try {
             Write-Host "---- $($summary.FullName) (end)"
             Get-Content $summary.FullName -Tail 40 | ForEach-Object { Write-Host $_ }
         }
-        $errorLog = Get-ChildItem "C:\Program Files\Microsoft SQL Server\MSSQL*.$Instance\MSSQL\Log\ERRORLOG" -ErrorAction SilentlyContinue |
+        $errorLog = Get-ChildItem "C:\Program Files\Microsoft SQL Server\MSSQL*.$Instance\MSSQL\Log\ERRORLOG", "D:\RestowSql\MSSQL*.$Instance\MSSQL\Log\ERRORLOG" -ErrorAction SilentlyContinue |
             Select-Object -First 1
         if ($errorLog) {
             Write-Host "---- $($errorLog.FullName) (end)"
             Get-Content $errorLog.FullName -Tail 40 | ForEach-Object { Write-Host $_ }
+        }
+    }
+    # The physical sector size a drive writes atomically, from fsutil; 0 when it cannot be read.
+    function Get-AtomicSector([string]$Drive) {
+        $line = fsutil fsinfo sectorinfo $Drive 2>&1 | Select-String '^\s*PhysicalBytesPerSectorForAtomicity' | Select-Object -First 1
+        if ($null -eq $line) { return 0 }
+        $value = ($line.Line -split ':')[-1].Trim()
+        $n = 0
+        if ([int]::TryParse($value, [ref]$n)) { return $n }
+        return 0
+    }
+    # SQL Server supports physical sectors up to 4 KiB. Some hosted runners give C: 8 KiB ones and
+    # the engine stops while it creates master ("misaligned log IOs", 0x851A001A, the 0.6.3
+    # release run). There the instances, with master and the other system databases, go to D:
+    # when D: has 4 KiB sectors. The test databases are on the job's own disks (Q:, L:) anyway.
+    $instanceDir = $null
+    $cSector = Get-AtomicSector 'C:'
+    if ($cSector -gt 4096) {
+        $dSector = if (Test-Path 'D:\') { Get-AtomicSector 'D:' } else { 0 }
+        if ($dSector -gt 0 -and $dSector -le 4096) {
+            $instanceDir = 'D:\RestowSql'
+            Write-Host "C: has $cSector-byte physical sectors, more than SQL Server supports: the instances go to $instanceDir ($dSector-byte sectors)"
+        } else {
+            Write-Host "C: has $cSector-byte physical sectors and D: no smaller ones ($dSector): the setup may fail"
         }
     }
     $media = Join-Path $WorkDir 'media'
@@ -216,6 +246,10 @@ try {
             Invoke-WebRequest -Uri $bootstrap -OutFile $ssei -UseBasicParsing
         } catch { Exit-Incomplete ("the SQL Server Express bootstrapper could not be downloaded: " + $_.Exception.Message) }
         if (-not (Test-MicrosoftSignature $ssei)) { Exit-Incomplete 'the bootstrapper has no valid Microsoft signature' }
+        $bootstrapMajor = (Get-Item $ssei).VersionInfo.ProductMajorPart
+        if ($bootstrapMajor -ne $expectedMajor) {
+            Exit-Incomplete ("the bootstrapper is for SQL Server major version $bootstrapMajor, not $expectedMajor (SQL Server $SqlVersion): " + $bootstrap)
+        }
         $p = Start-Process -FilePath $ssei -ArgumentList @('/ACTION=Download', "/MEDIAPATH=$media", '/MEDIATYPE=Core', '/QUIET') -Wait -PassThru
         $package = Get-ChildItem -Path $media -Filter 'SQLEXPR*.exe' | Select-Object -First 1
         if ($p.ExitCode -ne 0 -or $null -eq $package) { Exit-Incomplete ("the media download ended with exit code " + $p.ExitCode) }
@@ -233,6 +267,7 @@ try {
             if (Test-Instance $inst) { continue }
             $setupArgs = @('/Q', '/ACTION=Install', '/FEATURES=SQLEngine', "/INSTANCENAME=$inst", "/SQLSYSADMINACCOUNTS=$runner",
                 '/IACCEPTSQLSERVERLICENSETERMS', '/UPDATEENABLED=0', '/TCPENABLED=0', '/NPENABLED=0')
+            if ($instanceDir) { $setupArgs += "/INSTANCEDIR=$instanceDir" }
             $p = Start-Process -FilePath $setup -ArgumentList $setupArgs -Wait -PassThru
             if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) {
                 Write-SetupDiagnostics $inst
@@ -268,6 +303,13 @@ try {
     # SQL Server writes its files under its own service SID.
     & icacls.exe 'Q:\Data' /grant 'NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)M' | Out-Null
     & icacls.exe 'L:\Log' /grant 'NT SERVICE\MSSQL$SQLEXPRESS:(OI)(CI)M' | Out-Null
+    # The instance is the version the job is named for (0.6.4: the 2022 job had installed 2025).
+    $major = Invoke-AdminSql 'SQLEXPRESS' "SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS int) AS m, CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(32)) AS v" -Rows
+    if ([int]$major.Rows[0].m -eq $expectedMajor) {
+        Ok ("SQL Server $SqlVersion runs: version " + [string]$major.Rows[0].v)
+    } else {
+        Fail ("the instance is version " + [string]$major.Rows[0].v + ", not SQL Server $SqlVersion (major $expectedMajor)")
+    }
     # Express (EngineEdition 4) has no backup compression and no option
     # "backup compression default"; sp_configure of it fails there (15123).
     $edition = Invoke-AdminSql 'SQLEXPRESS' "SELECT CAST(SERVERPROPERTY('EngineEdition') AS int) AS e, CAST(SERVERPROPERTY('Edition') AS nvarchar(128)) AS n" -Rows
@@ -323,7 +365,10 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.T') AN
         $out = Join-Path $WorkDir 'result.json'
         Remove-Item -Force $out, "$out.error" -ErrorAction SilentlyContinue
         [System.IO.File]::WriteAllText((Join-Path $WorkDir 'job.json'), (ConvertTo-Json -InputObject $Job -Depth 6))
-        Start-Service RestowSqlCi
+        # Start without waiting for "Running": a short job (restore-script-input)
+        # can be done and the service stopped before Start-Service sees it run,
+        # which Start-Service reports as a failed start (0.6.3 release, 2019 job).
+        (Get-Service RestowSqlCi).Start()
         $deadline = (Get-Date).AddMinutes(60)
         while ((Get-Service RestowSqlCi).Status -ne 'Stopped' -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
         if (Test-Path "$out.error") { throw ('the probe failed: ' + (Get-Content -Raw "$out.error")) }
