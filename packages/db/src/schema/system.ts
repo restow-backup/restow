@@ -451,7 +451,14 @@ export type ServiceHeartbeatDetails = {
   queues?: string[];
   // worker: its host's CPUs, load and memory, and the places it offers to backups, restores
   // and checks together (apps/worker host-metrics.ts), for the capacity map.
-  host?: { cpus: number; load1: number; memTotal: number; memAvailable: number };
+  host?: {
+    cpus: number;
+    /** The CPUs' busy share since the previous heartbeat, 0 to 100 (0.6.3); absent on the first. */
+    cpuBusy?: number;
+    load1: number;
+    memTotal: number;
+    memAvailable: number;
+  };
   concurrency?: number;
   [key: string]: unknown;
 };

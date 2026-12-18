@@ -166,7 +166,7 @@ import { mailFilesCleanupTask } from "./handlers/mail-files-cleanup.js";
 import { startRepositoryRepairs } from "./handlers/repository-repair.js";
 import { retentionTasks } from "./handlers/retention.js";
 import { emitJobWebhook, webhookOptionsFromEnv, webhooksHandler } from "./handlers/webhooks.js";
-import { hostMetrics, mapSlots } from "./host-metrics.js";
+import { hostSampler, mapSlots } from "./host-metrics.js";
 import { JobPauseGate } from "./job-pause.js";
 import { startManifestConversion } from "./manifest-conversion.js";
 import {
@@ -761,6 +761,8 @@ async function main(): Promise<void> {
   // Liveness for /readyz: reported once the queues are consumed, every 30 seconds, and
   // removed again on a graceful shutdown (docs/ARCHITECTURE.md, Health).
   let stopping = false;
+  // The CPUs' busy share is measured from one heartbeat to the next.
+  const sampleHost = hostSampler();
   const heartbeat = new ServiceHeartbeatReporter({
     // Installation-level (packages/db roles.ts): the installation pool.
     store: heartbeatStore(providerDb),
@@ -769,7 +771,7 @@ async function main(): Promise<void> {
       state: stopping ? "stopping" : "running",
       queues: consumed.map((handler) => handler.queue),
       // The capacity map's server column (host-metrics.ts).
-      host: hostMetrics(),
+      host: sampleHost(),
       concurrency: mapSlots(consumed, config.concurrency),
     }),
     onError: (error) => {
