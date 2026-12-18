@@ -17,6 +17,10 @@ private repository.
   2019 installers by their own address and checks the version before and after the setup. On
   build machines whose C: drive has sectors larger than SQL Server supports (the 0.6.3 release
   run failed on one), the test instances go to D: (docs/BAREMETAL-WINDOWS.md 5.1.1).
+- Release checks: the SQL Server test started its probe service and waited for it to run; a
+  short probe could finish first, which counted as a failed start (the 2019 job of the 0.6.3
+  release run). The test now starts the service and waits for it to stop. A test of the agent's
+  "only on AC power" setting waits for the agent's decision instead of a fixed 400 ms.
 
 ## [0.6.3] - 2026-12-18
 

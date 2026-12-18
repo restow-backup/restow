@@ -365,7 +365,10 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.T') AN
         $out = Join-Path $WorkDir 'result.json'
         Remove-Item -Force $out, "$out.error" -ErrorAction SilentlyContinue
         [System.IO.File]::WriteAllText((Join-Path $WorkDir 'job.json'), (ConvertTo-Json -InputObject $Job -Depth 6))
-        Start-Service RestowSqlCi
+        # Start without waiting for "Running": a short job (restore-script-input)
+        # can be done and the service stopped before Start-Service sees it run,
+        # which Start-Service reports as a failed start (0.6.3 release, 2019 job).
+        (Get-Service RestowSqlCi).Start()
         $deadline = (Get-Date).AddMinutes(60)
         while ((Get-Service RestowSqlCi).Status -ne 'Stopped' -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
         if (Test-Path "$out.error") { throw ('the probe failed: ' + (Get-Content -Raw "$out.error")) }
