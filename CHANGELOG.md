@@ -10,6 +10,14 @@ private repository.
 
 ## [Unreleased]
 
+### Fixed
+
+- Release checks: the SQL Server Express job on Windows named 2022 installed SQL Server 2025,
+  since Microsoft's download link for 2022 now forwards to 2025. It now downloads the 2022 and
+  2019 installers by their own address and checks the version before and after the setup. On
+  build machines whose C: drive has sectors larger than SQL Server supports (the 0.6.3 release
+  run failed on one), the test instances go to D: (docs/BAREMETAL-WINDOWS.md 5.1.1).
+
 ## [0.6.3] - 2026-12-18
 
 Beta release.
