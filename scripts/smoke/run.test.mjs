@@ -135,14 +135,14 @@ test("--variant picks the build, its targets and a stack that does not collide w
   const full = parseArgs([]);
   assert.equal(full.variant, "full");
   assert.equal(full.project, "restow-smoke");
-  assert.equal(full.portBase, 38300);
+  assert.equal(full.portBase, 28300);
   assert.equal(full.tag, "under-test");
   assert.deepEqual(targetsOf("full"), { app: "runtime", web: "web" });
 
   const community = parseArgs(["--variant", "community"]);
   assert.equal(community.variant, "community");
   assert.equal(community.project, "restow-smoke-community");
-  assert.equal(community.portBase, 38500);
+  assert.equal(community.portBase, 28500);
   assert.equal(community.tag, "under-test-community");
   assert.match(community.report, /smoke-report-community\.md$/);
   assert.match(community.workDir, /smoke-out\/run-community$/);
