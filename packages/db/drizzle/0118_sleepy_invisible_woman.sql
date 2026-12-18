@@ -1,0 +1,1 @@
+CREATE INDEX "jobs_queued_boss_idx" ON "jobs" USING btree ("pg_boss_job_id") WHERE "jobs"."status" = 'queued';

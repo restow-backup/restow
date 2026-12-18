@@ -138,6 +138,8 @@ export const jobs = pgTable(
     // The worker's reconciler (apps/worker reconcile.ts) reads the active rows and finds one by its
     // pg-boss job: only the few running jobs are in it.
     index("jobs_active_boss_idx").on(t.pgBossJobId).where(sql`${t.status} = 'active'`),
+    // The reconciler's look for waiting rows whose pg-boss job is gone (apps/worker reconcile.ts).
+    index("jobs_queued_boss_idx").on(t.pgBossJobId).where(sql`${t.status} = 'queued'`),
     // The ransomware judgement (apps/worker suspicion/scan.ts) reads the newest restore points of
     // mailboxes and accounts by time; the predicate is the scan's, word for word.
     index("jobs_suspicion_idx")

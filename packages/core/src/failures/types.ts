@@ -252,6 +252,8 @@ export const FAILURE_CODES = [
   "job.interrupted",
   // Held in restore mode: the job is from before a restored database dump (docs/STORAGE.md).
   "job.restore_mode_hold",
+  // The queue dropped the job before any worker took it (its retention ran out, apps/worker reconcile.ts).
+  "job.dropped",
   "unknown",
 ] as const;
 
@@ -415,6 +417,7 @@ export const FAILURE_STEP_IDS = [
   "check_database",
   "worker_resources",
   "start_again_if_needed",
+  "check_workers_take_queue",
   "check_share_account",
   "check_share_server",
   "check_share_path",

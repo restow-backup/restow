@@ -1277,6 +1277,12 @@ export const FAILURE_CATALOG: Readonly<Record<FailureCode, FailureCatalogEntry>>
     retryable: true,
     steps: () => [step("start_again_if_needed")],
   },
+  "job.dropped": {
+    category: "system",
+    transient: false,
+    retryable: true,
+    steps: () => [step("check_workers_take_queue")],
+  },
   unknown: {
     category: "system",
     transient: false,
