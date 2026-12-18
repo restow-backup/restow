@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { Check, ChevronsUpDown, Maximize2, Minus, Plus, X } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -26,6 +27,7 @@ import {
   type CapacityMapFlowCategory,
   type CapacityMapNode,
   type CapacityMapTenantRef,
+  type CapacityMapTenantState,
   fetchCapacityMap,
 } from "./api.js";
 import { COLUMN_ORDER, COLUMN_X, layoutMap, type MapLayout, type PlacedFlow } from "./layout.js";
@@ -168,6 +170,7 @@ export function CapacityMapView() {
           {data && (data.tenants.length > 1 || focus !== null) ? (
             <TenantPicker
               tenants={data.tenants}
+              states={data.tenantStates ?? []}
               focus={focus}
               focusName={data.focus?.name ?? null}
               onPick={pickFocus}
@@ -263,13 +266,40 @@ export function CapacityMapView() {
 // The tenant picker
 // ---------------------------------------------------------------------------
 
+/** The picker lists the tenants with errors first, then those needing attention, then the busy. */
+const STATE_ORDER: Record<CapacityMapTenantState["state"], number> = {
+  error: 0,
+  attention: 1,
+  running: 2,
+  idle: 3,
+};
+
+/** What the picker says beside a tenant's name. */
+function tenantStateText(state: CapacityMapTenantState, t: TFunction<"resources">): string {
+  switch (state.state) {
+    case "error":
+      return state.failing > 0
+        ? t("map.tenant.state.error", { count: state.failing })
+        : t("map.tenant.state.errorTarget");
+    case "attention":
+      return t("map.tenant.state.attention");
+    case "running":
+      return t("map.tenant.state.running", { count: state.running });
+    default:
+      return t("map.tenant.state.idle");
+  }
+}
+
 function TenantPicker({
   tenants,
+  states,
   focus,
   focusName,
   onPick,
 }: {
   tenants: readonly CapacityMapTenantRef[];
+  /** Absent for a server before 0.6.3: the tenants are listed without a state. */
+  states: readonly CapacityMapTenantState[];
   focus: string | null;
   focusName: string | null;
   onPick: (tenantId: string | null) => void;
@@ -277,6 +307,23 @@ function TenantPicker({
   const { t } = useTranslation("resources");
   const [open, setOpen] = React.useState(false);
   const id = React.useId();
+  const stateOf = React.useMemo(() => new Map(states.map((state) => [state.id, state])), [states]);
+  const listed = React.useMemo(
+    () =>
+      tenants
+        .map((tenant, index) => ({ tenant, index, state: stateOf.get(tenant.id) ?? null }))
+        .sort(
+          (a, b) =>
+            (a.state ? STATE_ORDER[a.state.state] : 4) -
+              (b.state ? STATE_ORDER[b.state.state] : 4) || a.index - b.index,
+        ),
+    [tenants, stateOf],
+  );
+  const focusState = focus ? (stateOf.get(focus) ?? null) : null;
+  // Beside "All tenants": how many tenants stand where (quiet ones are not counted).
+  const counts = (["error", "attention", "running"] as const)
+    .map((state) => ({ state, count: states.filter((entry) => entry.state === state).length }))
+    .filter((entry) => entry.count > 0);
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-sm text-muted-foreground">
@@ -290,11 +337,14 @@ function TenantPicker({
             className="w-64 justify-between font-normal"
             data-slot="capacity-map-tenant"
           >
-            <span className="truncate">{focus ? (focusName ?? focus) : t("map.tenant.all")}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              {focusState ? <StatusDot status={focusState.state} /> : null}
+              <span className="truncate">{focus ? (focusName ?? focus) : t("map.tenant.all")}</span>
+            </span>
             <ChevronsUpDown aria-hidden="true" className="opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="end">
+        <PopoverContent className="w-(--radix-popover-trigger-width) min-w-80 p-0" align="end">
           <Command>
             <CommandInput placeholder={t("map.tenant.search")} />
             <CommandList>
@@ -308,12 +358,27 @@ function TenantPicker({
                   }}
                 >
                   <Check aria-hidden="true" className={cn(focus ? "opacity-0" : "opacity-100")} />
-                  {t("map.tenant.all")}
+                  <span className="min-w-0 flex-1 truncate">{t("map.tenant.all")}</span>
+                  {counts.length > 0 ? (
+                    <span
+                      className="flex flex-none items-center gap-2.5 text-xs text-muted-foreground"
+                      data-slot="capacity-map-tenant-counts"
+                    >
+                      {counts.map(({ state, count }) => (
+                        <span key={state} className="flex items-center gap-1">
+                          <StatusDot status={state} />
+                          <span>{count}</span>
+                          <span className="sr-only">{t(`map.legend.${state}`)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
                 </CommandItem>
-                {tenants.map((tenant) => (
+                {listed.map(({ tenant, state }) => (
                   <CommandItem
                     key={tenant.id}
                     value={`${tenant.name} ${tenant.id}`}
+                    data-tenant-state={state?.state}
                     onSelect={() => {
                       onPick(tenant.id);
                       setOpen(false);
@@ -323,7 +388,22 @@ function TenantPicker({
                       aria-hidden="true"
                       className={cn(focus === tenant.id ? "opacity-100" : "opacity-0")}
                     />
-                    <span className="truncate">{tenant.name}</span>
+                    {state ? <StatusDot status={state.state} /> : null}
+                    <span className="min-w-0 flex-1 truncate">{tenant.name}</span>
+                    {state ? (
+                      <span
+                        className={cn(
+                          "flex-none text-xs",
+                          state.state === "error" && "text-destructive",
+                          state.state === "attention" && "text-warning-text",
+                          state.state !== "error" &&
+                            state.state !== "attention" &&
+                            "text-muted-foreground",
+                        )}
+                      >
+                        {tenantStateText(state, t)}
+                      </span>
+                    ) : null}
                   </CommandItem>
                 ))}
               </CommandGroup>

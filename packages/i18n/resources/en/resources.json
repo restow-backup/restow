@@ -174,7 +174,14 @@
       "label": "Tenant",
       "all": "All tenants",
       "search": "Search tenant",
-      "none": "No tenant found"
+      "none": "No tenant found",
+      "state": {
+        "error": "{count, plural, one {# backup failed} other {# backups failed}}",
+        "errorTarget": "Storage error",
+        "attention": "Attention",
+        "running": "{count, plural, one {# run} other {# runs}}",
+        "idle": "quiet"
+      }
     },
     "flows": "Data flows",
     "category": {

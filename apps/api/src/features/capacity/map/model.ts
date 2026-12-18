@@ -9,6 +9,7 @@ import {
   type CapacityMapServerDto,
   type CapacityMapSourceKind,
   type CapacityMapTenantRef,
+  type CapacityMapTenantStateDto,
 } from "./dto.js";
 
 /**
@@ -154,7 +155,9 @@ function statusOf(running: number, attention: boolean, error: boolean): Capacity
   return running > 0 ? "running" : "idle";
 }
 
-export function buildCapacityMap(input: MapInput): Omit<CapacityMapDto, "generatedAt" | "tenants"> {
+export function buildCapacityMap(
+  input: MapInput,
+): Omit<CapacityMapDto, "generatedAt" | "tenants" | "tenantStates"> {
   const focusId = input.focus?.id ?? null;
   const inScope = (tenantId: string | null) => focusId === null || tenantId === focusId;
   const runs = input.runs.filter((run) => inScope(run.tenantId));
@@ -490,4 +493,40 @@ export function buildCapacityMap(input: MapInput): Omit<CapacityMapDto, "generat
     bottlenecksTruncated: bottlenecks.length > CAPACITY_MAP_BOTTLENECKS,
     totals: { running, waiting: input.server.waiting, bps },
   };
+}
+
+/**
+ * How each tenant stands, for the tenant picker (dto.ts `CapacityMapTenantState`), in the order
+ * of `tenantIds`. Runs count over every tenant, whatever the map has in focus.
+ */
+export function buildTenantStates(input: {
+  tenantIds: readonly string[];
+  runs: readonly Pick<MapRun, "tenantId">[];
+  targets: readonly MapTarget[];
+  fullSoon: readonly { tenantId: string; inDays: number }[];
+  /** Objects whose latest backup in the last 48 hours failed, per tenant. */
+  failing: ReadonlyMap<string, number>;
+}): CapacityMapTenantStateDto[] {
+  const running = new Map<string, number>();
+  for (const run of input.runs) running.set(run.tenantId, (running.get(run.tenantId) ?? 0) + 1);
+  const broken = new Set<string>();
+  const lagging = new Set<string>();
+  for (const target of input.targets) {
+    if (target.tenantId === null) continue;
+    if (target.status === "error" || (target.copy?.failed ?? 0) > 0) broken.add(target.tenantId);
+    if ((target.copy?.behind ?? 0) > 0) lagging.add(target.tenantId);
+  }
+  for (const entry of input.fullSoon) {
+    if (entry.inDays <= FULL_SOON_DAYS) lagging.add(entry.tenantId);
+  }
+  return input.tenantIds.map((id) => {
+    const failing = input.failing.get(id) ?? 0;
+    const runs = running.get(id) ?? 0;
+    return {
+      id,
+      state: statusOf(runs, lagging.has(id), failing > 0 || broken.has(id)),
+      running: runs,
+      failing,
+    };
+  });
 }

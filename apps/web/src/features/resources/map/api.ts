@@ -24,6 +24,14 @@ export interface CapacityMapTenantRef {
   name: string;
 }
 
+/** How a tenant stands, for the tenant picker (apps/api capacity/map/dto.ts, 0.6.3). */
+export interface CapacityMapTenantState {
+  id: string;
+  state: "error" | "attention" | "running" | "idle";
+  running: number;
+  failing: number;
+}
+
 export interface CapacityMapNode {
   id: string;
   column: CapacityMapColumn;
@@ -81,6 +89,8 @@ export interface CapacityMap {
   scope: "all" | "tenant";
   focus: CapacityMapTenantRef | null;
   tenants: CapacityMapTenantRef[];
+  /** One per tenant; absent from servers before 0.6.3. */
+  tenantStates?: CapacityMapTenantState[];
   nodes: CapacityMapNode[];
   flows: CapacityMapFlow[];
   bottlenecks: CapacityMapBottleneck[];

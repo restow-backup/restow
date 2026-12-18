@@ -174,7 +174,14 @@
       "label": "Mandant",
       "all": "Alle Mandanten",
       "search": "Mandant suchen",
-      "none": "Kein Mandant gefunden"
+      "none": "Kein Mandant gefunden",
+      "state": {
+        "error": "{count, plural, one {# Sicherung fehlgeschlagen} other {# Sicherungen fehlgeschlagen}}",
+        "errorTarget": "Fehler am Speicher",
+        "attention": "Achtung",
+        "running": "{count, plural, one {# Lauf} other {# Läufe}}",
+        "idle": "ruhig"
+      }
     },
     "flows": "Datenflüsse",
     "category": {

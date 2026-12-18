@@ -19,6 +19,12 @@ export const MAP: CapacityMap = {
   tenants: [
     { id: "alpha", name: "Alpha AG" },
     { id: "beta", name: "Beta GmbH" },
+    { id: "gamma", name: "Gamma KG" },
+  ],
+  tenantStates: [
+    { id: "alpha", state: "attention", running: 2, failing: 0 },
+    { id: "beta", state: "error", running: 1, failing: 3 },
+    { id: "gamma", state: "idle", running: 0, failing: 0 },
   ],
   nodes: [
     {

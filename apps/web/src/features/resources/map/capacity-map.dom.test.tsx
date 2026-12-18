@@ -198,6 +198,17 @@ describe("the capacity map", () => {
     );
   });
 
+  it("lists the tenants in the picker by how they stand, errors first", async () => {
+    const page = await render();
+    await click(page.querySelector('[data-slot="capacity-map-tenant"]'));
+    const items = [...document.body.querySelectorAll<HTMLElement>("[data-tenant-state]")];
+    expect(items.map((item) => [item.textContent, item.dataset.tenantState])).toEqual([
+      ["Beta GmbH3 backups failed", "error"],
+      ["Alpha AGAttention", "attention"],
+      ["Gamma KGquiet", "idle"],
+    ]);
+  });
+
   it("never wears green and offers a retry when the map cannot be loaded", async () => {
     let page = await render();
     expect(page.innerHTML).not.toMatch(/success/);
