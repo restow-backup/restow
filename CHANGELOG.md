@@ -10,6 +10,28 @@ private repository.
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-18
+
+Beta release.
+
+### Summary
+
+Restow 0.6.4 brings the changes of 0.6.3, which was never published: its release checks
+failed on the build machines' SQL Server tests, not on Restow. Updating from 0.6.2 gets the
+capacity map changes listed under 0.6.3. Nothing needs attention beyond updating.
+
+### Breaking Changes
+
+None. The integration API contract stays at 1.11.0.
+
+### Added
+
+None beyond 0.6.3.
+
+### Changed
+
+None beyond 0.6.3.
+
 ### Fixed
 
 - Release checks: the SQL Server Express job on Windows named 2022 installed SQL Server 2025,
@@ -22,9 +44,28 @@ private repository.
   release run). The test now starts the service and waits for it to stop. A test of the agent's
   "only on AC power" setting waits for the agent's decision instead of a fixed 400 ms.
 
+### Security
+
+Nothing new.
+
+### Upgrade Notes
+
+From 0.6.2: new images; the agents of machines, the Proxmox VE nodes and the recovery ISO
+change only in their version. The `docker-compose.yml` of 0.5.2 stays, and there is no database
+migration. Read the 0.6.3 section for what changes in the web interface.
+
+### Known Issues
+
+- The known issues of 0.6.0 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
+
 ## [0.6.3] - 2026-12-18
 
-Beta release.
+Beta release. Not published: its release checks failed (see 0.6.4), and 0.6.4 brings its
+changes.
 
 ### Summary
 
