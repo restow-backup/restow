@@ -10,11 +10,54 @@ private repository.
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-18
+
+Beta release.
+
+### Summary
+
+Restow 0.6.3 lets the capacity map use the window's height: on a wide screen it reaches down to
+the bottom of the window instead of stopping at the map's own height. Nothing needs attention
+beyond updating.
+
+### Breaking Changes
+
+None. The integration API contract stays at 1.11.0.
+
+### Added
+
+Nothing.
+
 ### Changed
 
 - The capacity map uses the window's height: on a screen at least 768 pixels wide it reaches
   down to the bottom of the window and fits the whole map into it, instead of stopping at the
-  map's own height (docs/STORAGE.md, "Capacity map").
+  map's own height. A narrower screen keeps the map's own height, so a swipe still scrolls the
+  page (docs/STORAGE.md, "Capacity map").
+
+### Fixed
+
+Nothing in the product. The release checks no longer fail on two causes outside Restow: the test
+stacks publish their ports below Linux's ephemeral range (an outgoing connection held one of
+them during the 0.6.2 release run), and a third-party package source of the build machines
+answering 403 no longer stops the installation of the tools the checks need (docs/CI.md).
+
+### Security
+
+Nothing new.
+
+### Upgrade Notes
+
+New images; the agents of machines, the Proxmox VE nodes and the recovery ISO change only in
+their version. The `docker-compose.yml` of 0.5.2 stays, and there is no database migration.
+
+### Known Issues
+
+- The known issues of 0.6.0 still apply.
+
+### Verification
+
+To be filled by the release pipeline.
 
 ## [0.6.2] - 2026-12-17
 
