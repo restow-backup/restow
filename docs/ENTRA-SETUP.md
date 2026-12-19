@@ -6,9 +6,10 @@ Schritt die beiden benötigten App-Registrierungen, die exakten Berechtigungen, 
 Unterschied Secret gegen Zertifikat, den Admin-Consent-Link für Kunden und woher die
 Redirect-URIs kommen. Pflichtlektüre vorab: `docs/MICROSOFT.md` (Fakten, Grenzen,
 Fallstricke). Stand: Version 0.1.0. Bei Zweifel gegen den Dev-Tenant testen, nicht raten.
-Ehrlicher Hinweis: Restow 0.1.0 ist noch nie gegen einen echten Microsoft-365-Tenant gelaufen
-(nur gegen eine simulierte Graph-API); die Schritte folgen der Microsoft-Dokumentation und
-dem Code. Rechne bei der ersten echten Einrichtung mit Abweichungen und melde sie.
+Ehrlicher Hinweis: Diese Einrichtung ist seit Oktober 2026 bei echten Mandanten im täglichen
+Einsatz, intern und bei Kunden. Die automatisierten Tests laufen weiter nur gegen eine simulierte
+Graph-API; ändert Microsoft das Portal oder die Berechtigungen, kann ein Schritt abweichen. Melde
+solche Abweichungen.
 
 ## Zwei getrennte Apps, ein Prinzip
 

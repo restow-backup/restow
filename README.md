@@ -11,10 +11,13 @@ restorable once it has been read back.
 
 **Status: beta (0.6.4).** Run it alongside your
 existing backups, not as your only one, until you have verified restores
-against your own data. Microsoft 365 backup and restore have been tested
-against a simulated Graph API, never against a real Microsoft 365 tenant. What
-works and what does not yet is in [CHANGELOG.md](CHANGELOG.md), especially its
-Known Issues.
+against your own data. Microsoft 365 backup has been in daily production use
+since October 2026, internally and for customers; every restore of single items
+from mailboxes and OneDrive in that time came back without errors. Restoring a
+whole mailbox, SharePoint and Teams have not been exercised in production yet,
+and the automated tests still run against a simulated Graph API. What works and
+what does not yet is in [CHANGELOG.md](CHANGELOG.md), especially its Known
+Issues.
 
 [Website](https://restowbackup.com) · [Documentation](https://docs.restowbackup.com) ·
 [Live demo](https://demo.restowbackup.com) · [Changelog](CHANGELOG.md) ·

@@ -10,6 +10,17 @@ private repository.
 
 ## [Unreleased]
 
+### Changed
+
+- README: the status names the production use of Microsoft 365 backup (single-item restores
+  from mailboxes and OneDrive) and what has not been exercised in production yet.
+
+### Fixed
+
+- Audit log test: the check that a tenant administrator's export holds no prices looked for
+  "7.77" anywhere and failed when a timestamp held those digits (`…47.779Z`); it now looks for
+  the prices as numbers of their own.
+
 ## [0.6.4] - 2026-12-18
 
 Beta release.
