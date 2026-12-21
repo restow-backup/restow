@@ -20,6 +20,9 @@ import (
 // `<root>/node.key`, creating a self-signed one (P-256, ten years) on first start. Restow pins it
 // at pairing (docs/STORAGE-NODE.md, section 5), so no certificate authority is involved.
 func LoadOrCreateIdentity(root string, names []string) (tls.Certificate, error) {
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return tls.Certificate{}, err
+	}
 	certPath, keyPath := filepath.Join(root, "node.crt"), filepath.Join(root, "node.key")
 	if cert, err := tls.LoadX509KeyPair(certPath, keyPath); err == nil {
 		return cert, nil

@@ -13,7 +13,8 @@ func TestCommands(t *testing.T) {
 		t.Fatalf("no command: %d %q", code, errOut.String())
 	}
 	out.Reset()
-	if code := run([]string{"fingerprint", "--root", t.TempDir()}, &out, &errOut); code != 0 {
+	// A root that does not exist yet is created.
+	if code := run([]string{"fingerprint", "--root", t.TempDir() + "/new"}, &out, &errOut); code != 0 {
 		t.Fatalf("fingerprint: %d %s", code, errOut.String())
 	}
 	if !regexp.MustCompile(`^[0-9a-f]{64}\n$`).MatchString(out.String()) {

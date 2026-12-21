@@ -28,6 +28,14 @@ private repository.
   `global_search`). Only names and paths are searched, never contents
   (`GET /api/v1/search/backups`, `GET /api/v1/search/tenant/backups`, docs/GLOBAL-SEARCH.md S2).
 
+- Storage node, first part (docs/STORAGE-NODE.md, milestone N1, not yet selectable as a
+  repository): the node's service `restow-store` (agent/cmd/restow-store) keeps backup data in a
+  directory and enforces its rules itself. An object under lock is neither overwritten nor deleted,
+  backup data is locked for at least the minimum lock (30 days unless set otherwise) even when the
+  server sends no date, and a lock date only grows. It answers only over HTTPS with pinned client
+  certificates: one for the Restow server, one read-only for emergencies. Restow's side of it is
+  `NodeStorageBackend` (packages/core src/storage/node.ts), tested against the real service in CI.
+
 ### Changed
 
 - README: the status names the production use of Microsoft 365 backup (single-item restores

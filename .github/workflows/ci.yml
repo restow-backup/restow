@@ -160,6 +160,19 @@ jobs:
           chmod +x "$RUNNER_TEMP/planner/restow-agent"
           echo "RESTOW_PLANNER_BIN=$RUNNER_TEMP/planner/restow-agent" >> "$GITHUB_ENV"
 
+      - name: Set up Go (the storage node's service for its backend suite)
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: agent/go.mod
+          cache: false
+
+      - name: Build restow-store for the storage node suite
+        # packages/core src/storage/node.store.test.ts runs the backend against the real service;
+        # without RESTOW_STORE_BIN it skips itself.
+        run: |
+          (cd agent && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/restow-store" ./cmd/restow-store)
+          echo "RESTOW_STORE_BIN=$RUNNER_TEMP/restow-store" >> "$GITHUB_ENV"
+
       - name: Start MySQL and MariaDB with TLS (the suites of the D4 runs)
         # MySQL 8.4 and 8.0, MariaDB 11.8 and 10.6, each in its own container with a throwaway
         # self-signed certificate, on port 3306 of its own address
