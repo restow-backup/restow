@@ -11,6 +11,7 @@ Entscheidungen des Maintainers (Dezember 2026):
   Business**.
 - **Mandanten-Rollen bekommen die Suche gleich mit**, im eigenen Mandanten und im Rahmen ihrer
   Rolle (Abschnitt 6).
+- **Die Inhaltssuche ist ab Werk aus** und wird je Mandant eingeschaltet (Abschnitt 5.3).
 
 ## 0. Kurzfassung
 
@@ -94,7 +95,7 @@ Nicht-Ziele:
 - **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
   (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
   nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
-  Chunk-Speicher (Frage 5). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Chunk-Speicher (Frage 4). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
   Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
@@ -129,15 +130,20 @@ Größe der Suchindizes.
   später aus dem Speicher.
 - **Kleiner Umfang**: PostgreSQL-Volltext (`tsvector`) wie im Archiv.
 - **Großer Umfang**: ein eigener Suchdienst im Stack, der nur den Index hält. Ob er nötig wird,
-  entscheidet eine Messung (Frage 2).
+  entscheidet eine Messung (Frage 1).
 
 ### 5.3 Abwägung
 
 - Der Index enthält **lesbaren Text** aus den Sicherungen. Die Sicherungen selbst sind je Mandant
   verschlüsselt; der Index liegt in der Datenbank wie heute schon der Text des Archivs. Wer die
   Datenbank hat, kann den Text lesen.
-- Deshalb **aus bei Auslieferung** und **je Mandant einzuschalten**, mit genau diesem Hinweis. Der
-  Index wird beim Ausschalten gelöscht.
+- Deshalb **aus bei Auslieferung** und **je Mandant einzuschalten** (Entscheidung Dezember 2026),
+  mit genau diesem Hinweis. Einschalten darf das Provider-Team; der `tenant_admin` sieht, ob sie an
+  ist, und kann sie für seinen Mandanten ausschalten. Ein- und Ausschalten stehen im
+  Audit-Protokoll. Der Index wird beim Ausschalten gelöscht.
+- Nach dem Einschalten erfasst der Index, was ab dann gesichert wird. Ältere Sicherungsstände
+  kommen nur auf ausdrücklichen Wunsch hinzu (Nachindizieren aus dem Speicher, mit Fortschritt und
+  niedriger Priorität), weil dafür alle Daten noch einmal gelesen und entschlüsselt werden.
 - Der Platzbedarf liegt erfahrungsgemäß bei einem kleinen Teil der Originaldaten, kann bei vielen
   Textdokumenten aber deutlich wachsen; die Einstellung zeigt die Größe je Mandant.
 
@@ -187,10 +193,9 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 ## 10. Offene Fragen an den Maintainer
 
-1. **Inhaltssuche**: aus bei Auslieferung und je Mandant einschalten (Vorschlag), oder an?
-2. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
+1. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
    einen eigenen Suchdienst einplanen?
-3. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
-4. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
-5. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+2. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
+3. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
+4. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
    ersten Sicherung des Tages), oder nur auf Wunsch je VM?
