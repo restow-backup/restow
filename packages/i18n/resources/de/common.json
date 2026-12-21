@@ -263,7 +263,7 @@
     "open": "Seiten und Aktionen suchen",
     "title": "Befehlspalette",
     "description": "Zu einer Seite oder einem Konto wechseln, den Mandanten wechseln oder Einstellungen ändern.",
-    "placeholder": "Seiten, Aktionen und Konten suchen …",
+    "placeholder": "Seiten, Konten und Namen in Sicherungen suchen …",
     "empty": "Keine passende Seite und keine passende Aktion.",
     "current": "Aktuelle Einstellung",
     "groups": {
@@ -272,7 +272,8 @@
       "preferences": "Darstellung und Sprache",
       "account": "Konto",
       "objectsAllTenants": "Geschützte Objekte in allen Mandanten",
-      "machines": "Rechner in allen Mandanten"
+      "machines": "Rechner in allen Mandanten",
+      "backups": "In Sicherungen gefunden"
     },
     "objectKinds": {
       "mailbox": "Postfach",
@@ -284,6 +285,9 @@
     "hitIn": "{kind} · {tenant}",
     "hitInRevoked": "{kind} · {tenant} · widerrufen",
     "machine": "Rechner",
+    "backupHitDeleted": "{where} · in der Quelle gelöscht",
+    "backupTruncated": "Es passen noch mehr Namen. Geben Sie mehr vom Namen ein, um die Suche einzugrenzen.",
+    "backupTimedOut": "Die Suche hat zu lange gedauert. Geben Sie mehr vom Namen ein, um sie einzugrenzen.",
     "switchTo": "Zu {name} wechseln",
     "theme": "Darstellung: {theme}",
     "language": "Sprache: {language}",

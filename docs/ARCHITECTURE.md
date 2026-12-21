@@ -1111,6 +1111,18 @@ alle Schritte erledigt oder nicht nötig, verschwindet „Start" aus dem Menü.
   (wie die Kapazitätskarte), höchstens acht Treffer je Art, Namen mit dem Suchwort am Anfang zuerst.
   Ein Treffer wechselt im Browser zu seinem Mandanten und öffnet dort die Seite. Mandanten-Rollen
   suchen weiter im aktiven Mandanten über `/directory/objects`.
+- Suche nach Namen in Sicherungen (`features/search/backups.ts`, `GET /api/v1/search/backups` für
+  Provider-Admins über ihre Mandanten, `GET /api/v1/search/tenant/backups` im aktiven Mandanten,
+  docs/GLOBAL-SEARCH.md Stufe S2): `manifest_versions` (Microsoft 365, IMAP; Mails über den Betreff
+  im Namen) und `file_share_catalog`, je Pfad die neueste Version mit dem neuesten aktiven
+  Sicherungsstand, der sie enthält. Je Art höchstens 500 Kandidaten (Namen mit dem Suchwort am
+  Anfang zuerst), dann höchstens 20 Treffer, Zeitgrenze 5 Sekunden (`statement_timeout`), ab drei
+  Zeichen. Trigramm-Index `manifest_versions_name_trgm_idx` (Migration 0119) wie
+  `file_share_catalog_name_trgm_idx` (0035). Im Mandanten unter Row Level Security; `tenant_user`
+  nur eigene Postfächer und OneDrives (wie `snapshots/access.ts`), Freigaben nur für
+  `tenant_admin` und Provider-Admins. Jede Suche mit Treffern als `snapshot.searched`
+  (`details.view = "global_search"`) im Audit-Protokoll jedes Mandanten mit Treffern. Noch nicht
+  umgewandelte Manifestzeilen von 0.3.4 (`legacy_manifest_objects`) werden nicht durchsucht.
 - Worker-Knoten (`apps/api/src/features/cluster`, Installation › Cluster, docs/SIZING.md
   „Several hosts: worker nodes“): Der Inhaber stellt ein Einmal-Beitrittstoken aus (`rsj_…`,
   nur ein Hash gespeichert, einmal gültig, 15 Minuten bis 24 Stunden, optional an die Adresse

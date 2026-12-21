@@ -7,6 +7,7 @@ import type { SessionTenant } from "@/lib/session";
 import { canAccess } from "@/lib/session";
 
 import {
+  backupGroup,
   buildPaletteGroups,
   commandValue,
   crossTenantGroups,
@@ -537,6 +538,90 @@ describe("crossTenantGroups", () => {
     });
     // Two hits with the same id in different tenants stay apart.
     expect(object?.id).toBe("object:t-beta:o1");
+  });
+});
+
+describe("backupGroup", () => {
+  const hit = {
+    tenantId: "t-alpha",
+    tenantName: "Alpha AG",
+    source: "object" as const,
+    containerId: "o1",
+    containerKind: "mailbox",
+    containerName: "anna@alpha.example",
+    kind: "mail",
+    name: "Angebot Müller.eml",
+    path: "Inbox/Angebot Müller.eml",
+    parentPath: "Inbox",
+    size: 42,
+    modifiedAt: null,
+    deleted: false,
+    snapshotId: "s3",
+    snapshotAt: null,
+  };
+
+  it("offers nothing without hits", () => {
+    expect(backupGroup(undefined, "angebot", true, t)).toBeNull();
+    expect(backupGroup({ hits: [], truncated: false, timedOut: false }, "ang", true, t)).toBeNull();
+  });
+
+  it("opens the explorer at the restore point with the entry selected, in its tenant", () => {
+    const group = backupGroup(
+      {
+        hits: [
+          hit,
+          { ...hit, containerId: "o2", path: "Angebot.eml", parentPath: "", deleted: true },
+          {
+            ...hit,
+            source: "file_share",
+            containerId: "fs1",
+            containerKind: "file_share",
+            containerName: "Projekte",
+            kind: "file",
+            name: "Angebot.pdf",
+            path: "Kunden/Angebot.pdf",
+            parentPath: "",
+          },
+        ],
+        truncated: false,
+        timedOut: false,
+      },
+      "angebot",
+      true,
+      t,
+    );
+    const [mail, deleted, shared] = group?.commands ?? [];
+    expect(mail?.action).toEqual({
+      kind: "tenantNavigate",
+      tenant: { id: "t-alpha", name: "Alpha AG" },
+      to: "/restore",
+      search: { object: "o1", snapshot: "s3", path: "Inbox", item: "Inbox/Angebot Müller.eml" },
+    });
+    expect(mail?.hint).toBe("anna@alpha.example · Alpha AG");
+    // A hit in a top folder has no folder to browse.
+    expect(deleted?.action).toMatchObject({ search: { object: "o2", item: "Angebot.eml" } });
+    const deletedSearch = (deleted?.action as { search?: Record<string, unknown> } | undefined)
+      ?.search;
+    expect(deletedSearch ?? {}).not.toHaveProperty("path");
+    expect(deleted?.hint).toBe("search.backupHitDeleted(anna@alpha.example · Alpha AG)");
+    expect(shared?.action).toEqual({
+      kind: "tenantNavigate",
+      tenant: { id: "t-alpha", name: "Alpha AG" },
+      to: "/file-shares/fs1",
+      search: { tab: "restore-points" },
+    });
+  });
+
+  it("names only the object in the active tenant, and says when to narrow the search", () => {
+    const group = backupGroup({ hits: [hit], truncated: true, timedOut: false }, "ang", false, t);
+    expect(group?.commands[0]?.hint).toBe("anna@alpha.example");
+    expect(group?.commands.at(-1)).toMatchObject({
+      label: "search.backupTruncated",
+      disabled: true,
+    });
+    expect(
+      backupGroup({ hits: [], truncated: false, timedOut: true }, "ang", false, t)?.commands,
+    ).toEqual([expect.objectContaining({ label: "search.backupTimedOut", disabled: true })]);
   });
 });
 

@@ -5,8 +5,13 @@ import { Check } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { fetchPaletteSearch } from "@/components/command-palette/api";
 import {
+  BACKUP_SEARCH_MIN_LENGTH,
+  fetchBackupSearch,
+  fetchPaletteSearch,
+} from "@/components/command-palette/api";
+import {
+  backupGroup,
   buildPaletteGroups,
   commandValue,
   crossTenantGroups,
@@ -187,6 +192,21 @@ function CommandPalette() {
     enabled: open && isProviderAdmin && debouncedSearch.length >= 2,
     staleTime: 30_000,
   });
+  // Names in backups: across tenants for a provider admin, in the active tenant for everyone else.
+  const backups = useQuery({
+    queryKey: [
+      "command-palette",
+      "backups",
+      isProviderAdmin ? null : (activeTenant?.id ?? null),
+      debouncedSearch,
+    ],
+    queryFn: () => fetchBackupSearch(debouncedSearch, isProviderAdmin),
+    enabled:
+      open &&
+      (isProviderAdmin || activeTenant !== null) &&
+      debouncedSearch.length >= BACKUP_SEARCH_MIN_LENGTH,
+    staleTime: 30_000,
+  });
   const searching = debouncedSearch.length >= 2;
   const foundObjects = isProviderAdmin
     ? null
@@ -194,7 +214,18 @@ function CommandPalette() {
   const foundAcross = isProviderAdmin
     ? crossTenantGroups(searching ? acrossTenants.data : undefined, debouncedSearch, t)
     : [];
-  const groups = [...foundAcross, ...(foundObjects ? [foundObjects] : []), ...baseGroups];
+  const foundInBackups = backupGroup(
+    debouncedSearch.length >= BACKUP_SEARCH_MIN_LENGTH ? backups.data : undefined,
+    debouncedSearch,
+    isProviderAdmin,
+    t,
+  );
+  const groups = [
+    ...foundAcross,
+    ...(foundObjects ? [foundObjects] : []),
+    ...(foundInBackups ? [foundInBackups] : []),
+    ...baseGroups,
+  ];
 
   const run = (action: PaletteAction) => {
     keepFocusOnPage.current = action.kind === "navigate";

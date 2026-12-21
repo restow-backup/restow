@@ -263,7 +263,7 @@
     "open": "Search pages and actions",
     "title": "Command palette",
     "description": "Go to a page or an account, switch the tenant or change your preferences.",
-    "placeholder": "Search pages, actions and accounts …",
+    "placeholder": "Search pages, accounts and names in backups …",
     "empty": "No matching page or action.",
     "current": "Current setting",
     "groups": {
@@ -272,7 +272,8 @@
       "preferences": "Appearance and language",
       "account": "Account",
       "objectsAllTenants": "Protected objects in all tenants",
-      "machines": "Machines in all tenants"
+      "machines": "Machines in all tenants",
+      "backups": "Found in backups"
     },
     "objectKinds": {
       "mailbox": "Mailbox",
@@ -284,6 +285,9 @@
     "hitIn": "{kind} · {tenant}",
     "hitInRevoked": "{kind} · {tenant} · revoked",
     "machine": "Machine",
+    "backupHitDeleted": "{where} · deleted in the source",
+    "backupTruncated": "More names match. Type more of the name to narrow the search.",
+    "backupTimedOut": "The search took too long. Type more of the name to narrow it.",
     "switchTo": "Switch to {name}",
     "theme": "Appearance: {theme}",
     "language": "Language: {language}",

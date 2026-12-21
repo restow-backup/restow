@@ -214,7 +214,7 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 | | Inhalt |
 |---|---|
 | S1 (0.7) | Vorhandene Palette: für das Provider-Team Objekte und Rechner aller betreuten Mandanten, Treffer wechseln den Mandanten (umgesetzt, `features/search`); Aufträge und Läufe folgen mit S2 |
-| S2 (0.7) | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung |
+| S2 (0.7) | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung (umgesetzt in der Palette, `features/search/backups.ts`; eine eigene Ergebnisseite und Aufträge und Läufe folgen) |
 | S3 (0.8) | Katalog für Rechner und Proxmox-Container, Aufbau für bestehende Sicherungen; danach Proxmox-VMs |
 | S4 (0.9) | Inhalte von Mails, je Mandant einschaltbar |
 | S5 (danach) | Messung (5.4), danach Inhalte von Dokumenten |

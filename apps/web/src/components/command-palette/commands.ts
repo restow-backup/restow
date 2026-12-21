@@ -1,25 +1,37 @@
 import type { SupportedLanguage } from "@restow/i18n";
 import {
   Building2,
+  CalendarDays,
+  Contact,
+  FileText,
   Fingerprint,
+  Folder,
   Globe,
   HardDrive,
   Inbox,
   Languages,
   LogOut,
   type LucideIcon,
+  Mail,
   Monitor,
   Moon,
   Palette as PaletteIcon,
+  Search as SearchIcon,
   Server,
   Sun,
   UsersRound,
 } from "lucide-react";
 
-import type { PaletteSearchResult } from "@/components/command-palette/api";
+import type {
+  BackupHit,
+  BackupSearchResult,
+  PaletteSearchResult,
+} from "@/components/command-palette/api";
 import { PALETTES, type Palette, type Theme } from "@/components/theme-provider";
 import { directoryPath } from "@/features/directory/search";
 import { endpointDetailTo } from "@/features/endpoints/paths";
+import { fileShareTo } from "@/features/file-shares/paths";
+import { explorerAt } from "@/features/restore/navigation";
 import { visibleSectionMeta } from "@/features/tenant-page/meta";
 import { TENANTS_PATH } from "@/features/tenants/paths";
 import { ACCOUNT_PATH } from "@/lib/entry";
@@ -420,6 +432,77 @@ export function crossTenantGroups(
     });
   }
   return groups;
+}
+
+const BACKUP_HIT_ICONS: Readonly<Record<string, LucideIcon>> = {
+  mail: Mail,
+  folder: Folder,
+  file: FileText,
+  event: CalendarDays,
+  contact: Contact,
+};
+
+/** Where a name found in a backup opens: the explorer at its restore point, or the share. */
+function backupHitTarget(hit: BackupHit): { to: string; search?: Record<string, unknown> } {
+  if (hit.source === "file_share") {
+    const share = fileShareTo(hit.containerId, "restore-points");
+    return { to: share.to as string, search: { ...share.search } };
+  }
+  const explorer = explorerAt(hit.containerId, hit.snapshotId);
+  return {
+    to: explorer.to as string,
+    search: {
+      ...explorer.search,
+      ...(hit.parentPath ? { path: hit.parentPath } : {}),
+      item: hit.path,
+    },
+  };
+}
+
+/**
+ * Names found in backups (docs/GLOBAL-SEARCH.md S2): each opens the restore explorer at the newest
+ * restore point that holds it, with the entry selected (a file share's hit opens its restore
+ * points), in its tenant. `acrossTenants` names the tenant of each hit. A search that matched too
+ * much ends the group with a note to narrow it. Null when there is nothing to show.
+ */
+export function backupGroup(
+  result: BackupSearchResult | undefined,
+  search: string,
+  acrossTenants: boolean,
+  t: Translate,
+): PaletteGroup | null {
+  if (!result) {
+    return null;
+  }
+  const commands: PaletteCommand[] = result.hits.map((hit) => {
+    const where = acrossTenants ? `${hit.containerName} · ${hit.tenantName}` : hit.containerName;
+    return {
+      id: `backup:${hit.source}:${hit.containerId}:${hit.path}`,
+      label: hit.name,
+      keywords: [search, hit.path, hit.containerName, hit.tenantName],
+      icon: BACKUP_HIT_ICONS[hit.kind] ?? FileText,
+      action: {
+        kind: "tenantNavigate",
+        tenant: { id: hit.tenantId, name: hit.tenantName },
+        ...backupHitTarget(hit),
+      },
+      hint: hit.deleted ? t("search.backupHitDeleted", { where }) : where,
+    };
+  });
+  if (result.truncated || result.timedOut) {
+    commands.push({
+      id: "backup:narrow",
+      label: t(result.timedOut ? "search.backupTimedOut" : "search.backupTruncated"),
+      keywords: [search],
+      icon: SearchIcon,
+      action: { kind: "navigate", to: "" },
+      disabled: true,
+    });
+  }
+  if (commands.length === 0) {
+    return null;
+  }
+  return { id: "backups", heading: t("search.groups.backups"), commands };
 }
 
 export function buildPaletteGroups(input: PaletteInput): PaletteGroup[] {

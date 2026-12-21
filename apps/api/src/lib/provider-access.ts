@@ -545,6 +545,10 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   // The command palette's search across tenants (features/search): names and addresses of
   // objects and machines, narrowed by the handler to the tenants the member's team role covers.
   "GET /api/v1/search/palette": view(LIST),
+  // Names in the backups of those tenants (features/search/backups.ts), narrowed the same way and
+  // audited in every tenant with hits; and of the active tenant, through the tenant context.
+  "GET /api/v1/search/backups": view(LIST),
+  "GET /api/v1/search/tenant/backups": view(),
   // What runs right now, for the "All tenants" start page: narrowed by the handler to the
   // tenants the member's team role covers, like the tenant list.
   "GET /api/v1/tenant-running": view(LIST),

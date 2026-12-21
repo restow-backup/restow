@@ -17,6 +17,16 @@ private repository.
   names its tenant; choosing it switches to that tenant and opens the object on its protection
   page or the machine's page. A member limited to some tenants finds only in those. Only names,
   addresses and host names are searched (`GET /api/v1/search/palette`, docs/ARCHITECTURE.md).
+- Search by name across backups in the command palette: from three characters on it finds mails
+  (by subject), attachments, files, folders, events and contacts in the backups of Microsoft 365
+  and IMAP objects, and files of file shares, as the newest version of each path that a restore
+  point still holds, also when the source deleted it. Choosing a hit opens the restore explorer
+  at that restore point with the entry selected (a file share's hit opens its restore points).
+  Provider admins search every tenant their provider team role covers; everyone else the active
+  tenant, an end user their own mailbox and OneDrive only. Every search with hits is recorded in
+  the audit log of each tenant it found something in (`snapshot.searched`, view
+  `global_search`). Only names and paths are searched, never contents
+  (`GET /api/v1/search/backups`, `GET /api/v1/search/tenant/backups`, docs/GLOBAL-SEARCH.md S2).
 
 ### Changed
 
@@ -36,6 +46,15 @@ private repository.
 - Audit log test: the check that a tenant administrator's export holds no prices looked for
   "7.77" anywhere and failed when a timestamp held those digits (`…47.779Z`); it now looks for
   the prices as numbers of their own.
+
+### Upgrade Notes
+
+- Two migrations: `0118` adds a small partial index on `jobs`; `0119` creates the `pg_trgm`
+  extension where it can (it does already for file shares since `0035`) and a trigram index on the
+  names in `manifest_versions` for the search across backups. Building that index reads the table
+  once: on an installation with many millions of backed-up items the update takes some minutes
+  longer, and backups wait meanwhile as during every update with migrations. Without `pg_trgm` the
+  search works without the index, more slowly.
 
 ## [0.6.4] - 2026-12-18
 
