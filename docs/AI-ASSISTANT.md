@@ -10,6 +10,8 @@ Maintainers (Dezember 2026):
   Einstellungen: Anbieter aus einer Liste wählen, Endpunkt und Schlüssel eingeben, speichern,
   prüfen, Modell auswählen.
 - Der Assistent kommt **in allen Stufen (K1 bis K5) ab der Business-Edition**.
+- **Zunächst nur das Provider-Team** chattet. Mandanten-Rollen bekommen den Chat in einer späteren
+  Stufe (K6).
 
 ## 0. Kurzfassung
 
@@ -97,7 +99,7 @@ ChatEvent = text.delta | tool.call | message.end (usage, stop reason) | error
 
 ### 2.3 Netz
 
-- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 5.
+- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 4.
 - Der Endpunkt wird nur von `provider_admin` gesetzt. Trotzdem lehnt Restow Adressen ab, die auf
   den Host selbst, Link-Local- oder Metadaten-Adressen zeigen, damit das Feld kein Weg in interne
   Dienste wird.
@@ -210,7 +212,8 @@ Bereich; der Chat bietet eine neue Unterhaltung für den neuen Mandanten an.
 | `tenant_admin` | nur der eigene Mandant | nur eigene Unterhaltungen |
 | `tenant_restore`, `tenant_user` | nur der eigene Mandant, im Rahmen der Rolle | nur eigene Unterhaltungen |
 
-Ob Mandanten-Rollen den Chat überhaupt bekommen, ist Frage 2. Die Werkzeuge prüfen den Bereich
+Zunächst bekommt nur das Provider-Team den Chat (Entscheidung Dezember 2026); die Zeilen der
+Mandanten-Rollen gelten erst ab K6. Die Werkzeuge prüfen den Bereich
 **und** die Rechte bei jedem Aufruf; ein Bereich gibt nie mehr Rechte, als die Rolle hat.
 
 ### 7.3 Freigabe je Mandant
@@ -218,8 +221,8 @@ Ob Mandanten-Rollen den Chat überhaupt bekommen, ist Frage 2. Die Werkzeuge pr�
 - Ein Mandant, dessen KI-Freigabe aus ist, wird **aus jedem Bereich ausgenommen**, auch aus dem
   Provider-Bereich. Werkzeuge über mehrere Mandanten sagen dann "3 Mandanten ausgenommen", damit
   eine Antwort wie "keine Fehler" nicht täuscht.
-- Für einen ausgenommenen Mandanten lässt sich keine Unterhaltung anlegen; seine Benutzer sehen
-  den Chat nicht.
+- Für einen ausgenommenen Mandanten lässt sich keine Unterhaltung anlegen; ab K6 sehen seine
+  Benutzer den Chat nicht.
 - Wird die Freigabe später entzogen, bleiben bestehende Unterhaltungen lesbar, neue Fragen darin
   werden abgelehnt.
 
@@ -229,11 +232,11 @@ Ob Mandanten-Rollen den Chat überhaupt bekommen, ist Frage 2. Die Werkzeuge pr�
 - Der Verbrauch wird **je Bereich** gezählt: je Mandant und für den Provider-Bereich. Damit kann
   der MSP die KI-Nutzung seinen Kunden weiterberechnen; die Zahlen erscheinen neben der übrigen
   Nutzung des Mandanten.
-- Eigener Schlüssel je Mandant (der Kunde bringt seinen Vertrag mit): Frage 3.
+- Eigener Schlüssel je Mandant (der Kunde bringt seinen Vertrag mit): Frage 2.
 
 ### 7.5 Erscheinungsbild
 
-Mandanten-Benutzer sehen den Assistenten im Branding des MSP (vorhandenes Branding), ohne Namen
+Ab K6 sehen Mandanten-Benutzer den Assistenten im Branding des MSP (vorhandenes Branding), ohne Namen
 des KI-Anbieters, wenn der MSP das so einstellt. Der Hinweis, dass Daten an einen externen Dienst
 gehen, bleibt immer sichtbar.
 
@@ -243,7 +246,7 @@ gehen, bleibt immer sichtbar.
   an den Anbieter gehen (Metadaten, Namen, Adressen, Fehlermeldungen) und welche nie (Inhalte).
 - **Je Mandant abschaltbar** (Abschnitt 7.3): Ein Kunde des MSP kann verlangen, dass seine Daten
   nicht an einen KI-Anbieter gehen. Vorgabe für neue Mandanten ist Frage 1.
-- Wer den Chat benutzen darf: Rollen nach Frage 2.
+- Wer den Chat benutzen darf: zunächst nur das Provider-Team (Abschnitt 7.2).
 - Der Anbieter verarbeitet die Daten nach seinen Bedingungen. Restow nennt in der Maske, dass dafür
   ein Vertrag zur Auftragsverarbeitung mit dem Anbieter nötig sein kann.
 
@@ -282,19 +285,18 @@ gehen, bleibt immer sichtbar.
 | K3 | Lesende Werkzeuge mit `READ ONLY`, Rechten, Kürzung, Lese-Audit; Freigabe je Mandant |
 | K4 | Aktionen: Links |
 | K5 | Aktionen: vorausgefüllte Masken |
+| K6 | Chat für Mandanten-Rollen im eigenen Mandanten, im Branding des MSP |
 
 ## 12. Offene Fragen an den Maintainer
 
 1. **Freigabe je Mandant**: neue Mandanten mit KI an (Vorschlag: an, abschaltbar) oder aus?
-2. **Wer darf chatten**: nur `provider_admin` (Vorschlag für den Anfang), auch `tenant_admin`, oder
-   alle Rollen im Rahmen ihrer Rechte?
-3. **Eigener Schlüssel je Mandant** zulassen (der Kunde bringt seinen eigenen Vertrag mit), oder
+2. **Eigener Schlüssel je Mandant** zulassen (der Kunde bringt seinen eigenen Vertrag mit), oder
    nur der Schlüssel der Installation (Vorschlag für den Anfang)?
-4. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
+3. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
    der Antwort zurückübersetzt werden? Das schützt mehr, macht Antworten aber schlechter und den
    Bau deutlich aufwendiger.
-5. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
-6. **Masken (K5)** gleich mitbauen oder erst Links?
-7. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
-8. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
+4. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
+5. **Masken (K5)** gleich mitbauen oder erst Links?
+6. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
+7. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
    Sprache der Frage?
