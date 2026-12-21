@@ -12,6 +12,8 @@ Entscheidungen des Maintainers (Dezember 2026):
 - **Mandanten-Rollen bekommen die Suche gleich mit**, im eigenen Mandanten und im Rahmen ihrer
   Rolle (Abschnitt 6).
 - **Die Inhaltssuche ist ab Werk aus** und wird je Mandant eingeschaltet (Abschnitt 5.3).
+- **Erst messen**: Die Inhaltssuche beginnt mit dem Volltext von PostgreSQL; ein eigener
+  Suchdienst kommt nur, wenn die Messung in Abschnitt 5.4 es verlangt.
 
 ## 0. Kurzfassung
 
@@ -95,7 +97,7 @@ Nicht-Ziele:
 - **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
   (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
   nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
-  Chunk-Speicher (Frage 4). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Chunk-Speicher (Frage 3). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
   Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
@@ -129,8 +131,8 @@ Größe der Suchindizes.
 - Text wird **beim Sichern** ausgelesen, solange die Daten ohnehin entschlüsselt vorliegen, nicht
   später aus dem Speicher.
 - **Kleiner Umfang**: PostgreSQL-Volltext (`tsvector`) wie im Archiv.
-- **Großer Umfang**: ein eigener Suchdienst im Stack, der nur den Index hält. Ob er nötig wird,
-  entscheidet eine Messung (Frage 1).
+- **Großer Umfang**: ein eigener Suchdienst im Stack, der nur den Index hält, nur wenn die
+  Messung in 5.4 es verlangt (Entscheidung Dezember 2026: erst messen).
 
 ### 5.3 Abwägung
 
@@ -146,6 +148,24 @@ Größe der Suchindizes.
   niedriger Priorität), weil dafür alle Daten noch einmal gelesen und entschlüsselt werden.
 - Der Platzbedarf liegt erfahrungsgemäß bei einem kleinen Teil der Originaldaten, kann bei vielen
   Textdokumenten aber deutlich wachsen; die Einstellung zeigt die Größe je Mandant.
+
+### 5.4 Messung vor S5
+
+Vor dem Bau der Dokumentensuche (S5) misst eine Testreihe den PostgreSQL-Volltext mit erzeugten
+Daten in drei Größen: 10, 100 und 1.000 Mandanten mit je 50.000 Mails und 20.000 Dokumenten
+(Text aus öffentlichen Quellen, gemischte Sprachen). Gemessen werden:
+
+| Größe | Grenze für "PostgreSQL reicht" |
+|-------|--------------------------------|
+| Antwortzeit einer Suche über alle betreuten Mandanten (p95) | unter 2 Sekunden |
+| Antwortzeit innerhalb eines Mandanten (p95) | unter 1 Sekunde |
+| Zusätzliche Zeit je Sicherung durch das Indizieren | unter 10 % |
+| Größe des Index gegenüber dem ausgelesenen Text | unter dem Dreifachen |
+| Dauer von `VACUUM` und Aufbewahrung auf den Indextabellen | ohne Rückstau über eine Nacht |
+
+Hält PostgreSQL alle Grenzen in der größten Stufe, bleibt es dabei. Reißt es eine Grenze erst ab
+einer Größe, nennt `docs/SIZING.md` diese Größe als Schwelle, ab der der Suchdienst empfohlen wird,
+und er wird als eigener Meilenstein geplant. Die Ergebnisse kommen als Bericht in den Entwurf.
 
 ## 6. Rechte und Mandanten
 
@@ -189,13 +209,11 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 | S2 | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung |
 | S3 | Katalog für Rechner und Proxmox-Container, Aufbau für bestehende Sicherungen; danach Proxmox-VMs |
 | S4 | Inhalte von Mails, je Mandant einschaltbar |
-| S5 | Inhalte von Dokumenten |
+| S5 | Messung (5.4), danach Inhalte von Dokumenten |
 
 ## 10. Offene Fragen an den Maintainer
 
-1. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
-   einen eigenen Suchdienst einplanen?
-2. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
-3. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
-4. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+1. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
+2. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
+3. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
    ersten Sicherung des Tages), oder nur auf Wunsch je VM?
