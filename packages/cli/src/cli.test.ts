@@ -7,6 +7,7 @@
  * manifest's SHA-256 must each make the run fail with a non-zero exit code,
  * without a file for that object on disk.
  */
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,6 +19,7 @@ import {
   LocalStorageBackend,
   MANIFEST_VERSION,
   type ManifestObject,
+  NodeStorageBackend,
   PackWriter,
   type SnapshotManifest,
   sealManifest,
@@ -511,4 +513,128 @@ describe("chunk-id key", () => {
     expect(failed.output).toMatch(/SHA-256 mismatch/);
     expect(await filesBelow(tampered.outDir)).toEqual(["docs/bravo.txt", "media/charlie.bin"]);
   });
+});
+
+/**
+ * Restore without the server from a storage node (docs/STORAGE-NODE.md, section 10): the store is
+ * written to a real restow-store as Restow would, the node hands out an emergency access, and
+ * restow-restore reads the snapshot with it. Runs when RESTOW_STORE_BIN names a built restow-store
+ * and openssl is on the PATH.
+ */
+describe.skipIf(!process.env.RESTOW_STORE_BIN)("restow-restore from a storage node", () => {
+  const bin = process.env.RESTOW_STORE_BIN as string;
+  let node: ChildProcess | undefined;
+  let writer: NodeStorageBackend | undefined;
+
+  afterAll(() => {
+    writer?.close();
+    node?.kill();
+  });
+
+  it("restores a snapshot through the emergency access, which cannot write", async () => {
+    const store = await buildStore("node", null);
+    const nodeRoot = join(root, "node-root");
+    execFileSync(bin, ["fingerprint", "--root", nodeRoot]);
+    const nodeCertificate = await readFile(join(nodeRoot, "node.crt"), "utf8");
+
+    // Restow's own client certificate, accepted as the server.
+    const keyPath = join(root, "restow.key");
+    const certPath = join(root, "restow.crt");
+    execFileSync(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "ec",
+        "-pkeyopt",
+        "ec_paramgen_curve:P-256",
+        "-nodes",
+        "-keyout",
+        keyPath,
+        "-out",
+        certPath,
+        "-days",
+        "1",
+        "-subj",
+        "/CN=restow",
+      ],
+      { stdio: "ignore" },
+    );
+    const certificate = await readFile(certPath, "utf8");
+    const der = Buffer.from(
+      certificate.replace(/-----(BEGIN|END) CERTIFICATE-----/g, "").replace(/\s+/g, ""),
+      "base64",
+    );
+    await writeFile(
+      join(nodeRoot, "clients.json"),
+      JSON.stringify([
+        { fingerprint: createHash("sha256").update(der).digest("hex"), role: "server" },
+      ]),
+    );
+
+    const port = 20_000 + Math.floor(Math.random() * 20_000);
+    const url = `https://127.0.0.1:${port}`;
+    node = spawn(bin, ["serve", "--root", nodeRoot, "--listen", `127.0.0.1:${port}`], {
+      stdio: "ignore",
+    });
+    writer = new NodeStorageBackend(
+      { url, certificate: nodeCertificate },
+      { certificate, privateKey: await readFile(keyPath, "utf8") },
+    );
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await writer.state();
+        break;
+      } catch (error) {
+        if (attempt > 50) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+    for (const file of await filesBelow(store.storageDir)) {
+      await writer.put(file, await readFile(join(store.storageDir, file)));
+    }
+
+    const accessFile = join(root, "node-access.json");
+    execFileSync(
+      bin,
+      ["emergency-access", "--root", nodeRoot, "--address", url, "--out", accessFile],
+      {
+        stdio: "ignore",
+      },
+    );
+    // The running service rereads clients.json about once a second.
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+
+    const io = captureIo();
+    const code = await runCli(
+      [
+        "restore",
+        "--manifest",
+        MANIFEST_KEY,
+        "--storage",
+        `node:${accessFile}`,
+        "--key",
+        store.keyFile,
+        "--out",
+        store.outDir,
+      ],
+      io,
+    );
+    expect(io.err()).not.toMatch(/error/i);
+    expect(code).toBe(0);
+    expect(await filesBelow(store.outDir)).toEqual([
+      "docs/alpha.txt",
+      "docs/bravo.txt",
+      "media/charlie.bin",
+    ]);
+    expect((await readFile(join(store.outDir, "docs/alpha.txt"))).equals(alpha)).toBe(true);
+
+    const { openNodeAccess } = await import("./node-access.js");
+    const reader = openNodeAccess(`node:${accessFile}`) as NodeStorageBackend;
+    await expect(reader.put("tenants/x/probes/p", Buffer.from("x"))).rejects.toMatchObject({
+      code: "read_only",
+    });
+    reader.close();
+  }, 60_000);
 });

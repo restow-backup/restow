@@ -197,3 +197,44 @@ func TestPairingCodesAndAddresses(t *testing.T) {
 		t.Errorf("address: %q %v", got, err)
 	}
 }
+
+func TestEmergencyAccessReadsButNeverWrites(t *testing.T) {
+	root, address, clients := startPairableNode(t)
+	raw, reader, err := CreateReaderAccess(root, address, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	access, err := ParseAccess(raw)
+	if err != nil || access.URL != address || reader.Role != RoleReader {
+		t.Fatalf("access: %+v %v", access, err)
+	}
+	paired, _ := LoadClients(filepath.Join(root, "clients.json"))
+	clients.Replace(paired)
+
+	pair, err := tls.X509KeyPair([]byte(access.Certificate), []byte(access.PrivateKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, _ := pem.Decode([]byte(access.NodeCertificate))
+	nodeCert, _ := x509.ParseCertificate(block.Bytes)
+	pool := x509.NewCertPool()
+	pool.AddCert(nodeCert)
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{
+		RootCAs: pool, ServerName: "localhost", Certificates: []tls.Certificate{pair},
+	}}}
+	if res, body := do(t, client, http.MethodGet, address+"/v1/list?prefix=", nil, nil); res == nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("list: %v %s", res, body)
+	}
+	res, body := do(t, client, http.MethodPut, address+"/v1/objects/tenants/t/packs/p", strings.NewReader("x"), nil)
+	if res == nil || res.StatusCode != http.StatusForbidden || !strings.Contains(body, "read_only") {
+		t.Fatalf("a reader must not write: %v %s", res, body)
+	}
+
+	removed, err := RevokeReaders(root)
+	if err != nil || removed != 1 {
+		t.Fatalf("revoke: %d %v", removed, err)
+	}
+	if left, _ := LoadClients(filepath.Join(root, "clients.json")); len(left) != 0 {
+		t.Fatalf("left: %+v", left)
+	}
+}

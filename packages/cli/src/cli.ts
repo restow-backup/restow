@@ -25,6 +25,7 @@ import {
 } from "@restow/core";
 import { Command, CommanderError } from "commander";
 import { type Keyring, loadKeyring } from "./keyring.js";
+import { isNodeStorage, openNodeAccess } from "./node-access.js";
 import { type ObjectResult, type RunReport, restoreSnapshot, verifySnapshot } from "./restore.js";
 import { ChunkStore, readManifest } from "./store.js";
 
@@ -140,7 +141,12 @@ class Reporter {
  * before (`readOnlyFallbackChain` is a pass-through for one backend).
  */
 function openBackends(storageDirs: readonly string[]): StorageBackend {
-  return readOnlyFallbackChain(storageDirs.map((dir) => new LocalStorageBackend(dir)));
+  // `node:<file>`: a storage node read with its emergency access (node-access.ts).
+  return readOnlyFallbackChain(
+    storageDirs.map((dir) =>
+      isNodeStorage(dir) ? openNodeAccess(dir) : new LocalStorageBackend(dir),
+    ),
+  );
 }
 
 /**
@@ -188,7 +194,8 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
     .requiredOption("--manifest <path>", "snapshot manifest: a local file, or a key in the store")
     .requiredOption(
       "--storage <dir>",
-      "path to a local storage backend root; repeat to also read pack and key material a " +
+      "path to a local storage backend root, or node:<access file> for a storage node read with " +
+        "its emergency access; repeat to also read pack and key material a " +
         '"keep" storage-target replacement left on earlier targets, current primary first',
       collectStorageDir,
     )
@@ -218,7 +225,8 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
     .requiredOption("--manifest <path>", "snapshot manifest: a local file, or a key in the store")
     .requiredOption(
       "--storage <dir>",
-      "path to a local storage backend root; repeat to also read pack and key material a " +
+      "path to a local storage backend root, or node:<access file> for a storage node read with " +
+        "its emergency access; repeat to also read pack and key material a " +
         '"keep" storage-target replacement left on earlier targets, current primary first',
       collectStorageDir,
     )
@@ -247,7 +255,7 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
     )
     .requiredOption(
       "--storage <dir>",
-      "path to the local storage backend root that holds endpoints/<endpoint id>/; repeat to also look on earlier targets",
+      "path to the local storage backend root that holds endpoints/<endpoint id>/, or node:<access file>; repeat to also look on earlier targets",
       collectStorageDir,
     )
     .requiredOption("--key <file|env>", "KEK or exported keyring: a file path or env var name")
@@ -281,9 +289,12 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
       io.stderr(
         "warning: this is the password of the restic repository of this machine. With it and the storage, anyone can read every backup of the machine: keep it out of shell histories, tickets and logs, and delete a copy once the restore is done.\n",
       );
+      // plain restic reads a directory; a node's repository is copied off it first.
+      const local = options.storage.filter((dir) => !isNodeStorage(dir));
       const repository = join(
-        options.storage.find((dir) => existsSync(join(dir, "endpoints", endpointId, "config"))) ??
-          (options.storage[0] as string),
+        local.find((dir) => existsSync(join(dir, "endpoints", endpointId, "config"))) ??
+          local[0] ??
+          "<copy of endpoints/ from the storage node>",
         "endpoints",
         endpointId,
       );

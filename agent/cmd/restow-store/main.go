@@ -6,8 +6,13 @@
 //	restow-store serve [--root DIR] [--listen ADDR] [--min-lock-days N] [--name HOST]...
 //	                   [--pair-code CODE --address URL]
 //	restow-store pair --code CODE --address URL [--root DIR]
+//	restow-store emergency-access --address URL [--out FILE] [--root DIR]
+//	restow-store revoke-emergency-access [--root DIR]
 //	restow-store fingerprint [--root DIR]     the node certificate's SHA-256, to compare at pairing
 //	restow-store version
+//
+// emergency-access makes a read-only access for restow-restore when the Restow server is lost
+// (docs/STORAGE-NODE.md, section 10): shown once, kept with the master key.
 //
 // The paired certificates are in <root>/clients.json ([{"fingerprint","role","name"}], role
 // "server" or "reader"). The service reloads the file when it changes (and on SIGHUP). Pairing
@@ -43,6 +48,8 @@ Usage:
   restow-store serve [--root DIR] [--listen ADDR] [--min-lock-days N] [--name HOST]...
                      [--pair-code CODE --address URL]
   restow-store pair --code CODE --address URL [--root DIR]
+  restow-store emergency-access --address URL [--out FILE] [--root DIR]
+  restow-store revoke-emergency-access [--root DIR]
   restow-store fingerprint [--root DIR]
   restow-store version
 
@@ -86,6 +93,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serve(args[1:], stderr)
 	case "pair":
 		return pairCommand(args[1:], stdout, stderr)
+	case "emergency-access":
+		return emergencyAccess(args[1:], stdout, stderr)
+	case "revoke-emergency-access":
+		flags := flag.NewFlagSet("revoke-emergency-access", flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		root := flags.String("root", defaultRoot(), "data and state folder")
+		if flags.Parse(args[1:]) != nil {
+			return 2
+		}
+		removed, err := store.RevokeReaders(*root)
+		if err != nil {
+			fmt.Fprintln(stderr, "restow-store:", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Revoked %d emergency access(es).\n", removed)
+		return 0
 	default:
 		fmt.Fprintf(stderr, usage, buildinfo.Version)
 		return 2
@@ -275,5 +298,42 @@ func pairCommand(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "  This node:    %s\n", result.NodeFingerprint)
 	fmt.Fprintf(stdout, "  Restow's key: %s\n", result.KeyFingerprint)
 	fmt.Fprintln(stdout, "Compare both with what Restow shows, then save the node there.")
+	return 0
+}
+
+func emergencyAccess(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("emergency-access", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	root := flags.String("root", defaultRoot(), "data and state folder")
+	address := flags.String("address", os.Getenv("RESTOW_STORE_ADDRESS"), "where restow-restore reaches this node (https://host[:port])")
+	out := flags.String("out", "", "write the access into this new file (mode 0600) instead of printing it")
+	if flags.Parse(args) != nil {
+		return 2
+	}
+	raw, _, err := store.CreateReaderAccess(*root, *address, time.Now())
+	if err != nil {
+		fmt.Fprintln(stderr, "restow-store:", err)
+		return 1
+	}
+	fmt.Fprintln(stderr, "This access reads every backup on this node together with the master key. Keep it with the master key, offline; it is shown only now.")
+	if *out == "" {
+		_, _ = stdout.Write(raw)
+		return 0
+	}
+	file, err := os.OpenFile(*out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		fmt.Fprintln(stderr, "restow-store:", err)
+		return 1
+	}
+	if _, err := file.Write(raw); err != nil {
+		_ = file.Close()
+		fmt.Fprintln(stderr, "restow-store:", err)
+		return 1
+	}
+	if err := file.Close(); err != nil {
+		fmt.Fprintln(stderr, "restow-store:", err)
+		return 1
+	}
+	fmt.Fprintf(stderr, "Wrote %s. Read with: restow-restore restore --storage node:%s ...\n", *out, *out)
 	return 0
 }
