@@ -28,7 +28,8 @@ sie auch schlecht wiederherstellen; eine Suche ist dann wertvoller als ein Verze
 | Archiv (Journal, IMAP-Archiv) | ja | ja, Volltext über Betreff, Text und Umschlag (`archive.ts`, `archive.searched` im Audit) |
 | Dateifreigaben | ja, `file_share_catalog` mit Trigramm-Index auf dem Namen | nein |
 | Rechner (Agent, Linux und Windows) | nein, nur in den restic-Snapshots; der Explorer liest live | nein |
-| Proxmox VE (Container, VMs) | nein, wie Rechner | nein |
+| Proxmox VE, Container | nein, wie Rechner (restic) | nein |
+| Proxmox VE, VMs | nein; der Explorer liest die Platten live aus dem Chunk-Speicher (`packages/core/src/pve/guestfs`, ext, XFS, NTFS, FAT) | nein |
 | Datenbanken | Datenbank- und Sicherungsnamen | nein, und nicht vorgesehen |
 
 `manifest_versions` hat heute nur Indizes je geschütztem Objekt (Pfad, übergeordneter Pfad,
@@ -47,8 +48,8 @@ Ziele:
 Nicht-Ziele:
 
 - Suche in verschlüsselten Speicherzielen zur Laufzeit. Gesucht wird nur in Indizes.
-- Inhalte von Datenbank-Sicherungen und VM-Abbildern auf Blockebene (Dateien in VMs schon, über
-  den Katalog in S3).
+- Inhalte von Datenbank-Sicherungen. Dateien in VMs schon, soweit der vorhandene Leser ihr
+  Dateisystem kennt (Abschnitt 4.1).
 - Ändernde Befehle aus der Suche. Die Palette führt zu Seiten und Masken, sie tut nichts selbst.
 
 ## 3. Die Palette (Strg+K)
@@ -78,11 +79,16 @@ Nicht-Ziele:
   Präfixsuche. Für Mails zusätzlich Betreff und Absender aus den Metadaten in einer eigenen,
   schmalen Spalte (`search_name`), damit der Index nicht das ganze JSON trägt.
 - **Freigaben**: vorhandener Katalog.
-- **Rechner und Proxmox VE**: neuer **Katalog** `endpoint_catalog` nach dem Muster von
+- **Rechner und Proxmox-Container**: neuer **Katalog** `endpoint_catalog` nach dem Muster von
   `file_share_catalog`: eine Zeile je Version einer Datei, gültig von Sicherungsstand bis
   Sicherungsstand. Der **Worker** baut ihn nach jeder erfolgreichen Sicherung aus `restic ls
   --json` auf dem Server, nicht auf dem Agenten, und trägt nur die Unterschiede zum vorigen Stand
   ein. Aufbewahrung und Löschen der Sicherungsstände räumen den Katalog mit auf.
+- **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
+  (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
+  nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
+  Chunk-Speicher (Frage 7). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
 
@@ -163,7 +169,7 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 |---|---|
 | S1 | Palette mit Strg+K: Navigation, Mandanten, Objekte, Aufträge |
 | S2 | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung |
-| S3 | Katalog für Rechner und Proxmox VE, Aufbau für bestehende Sicherungen |
+| S3 | Katalog für Rechner und Proxmox-Container, Aufbau für bestehende Sicherungen; danach Proxmox-VMs |
 | S4 | Inhalte von Mails, je Mandant einschaltbar |
 | S5 | Inhalte von Dokumenten |
 
@@ -176,3 +182,5 @@ Fundstelle an den Anbieter, nie als Text der Datei.
    einen eigenen Suchdienst einplanen?
 5. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
 6. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
+7. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+   ersten Sicherung des Tages), oder nur auf Wunsch je VM?
