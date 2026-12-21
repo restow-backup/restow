@@ -9,6 +9,8 @@ Entscheidungen des Maintainers (Dezember 2026):
 
 - **Palette und Namenssuche (S1 bis S3) in allen Editionen**, die **Inhaltssuche (S4, S5) ab
   Business**.
+- **Mandanten-Rollen bekommen die Suche gleich mit**, im eigenen Mandanten und im Rahmen ihrer
+  Rolle (Abschnitt 6).
 
 ## 0. Kurzfassung
 
@@ -92,7 +94,7 @@ Nicht-Ziele:
 - **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
   (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
   nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
-  Chunk-Speicher (Frage 6). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Chunk-Speicher (Frage 5). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
   Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
@@ -127,7 +129,7 @@ Größe der Suchindizes.
   später aus dem Speicher.
 - **Kleiner Umfang**: PostgreSQL-Volltext (`tsvector`) wie im Archiv.
 - **Großer Umfang**: ein eigener Suchdienst im Stack, der nur den Index hält. Ob er nötig wird,
-  entscheidet eine Messung (Frage 3).
+  entscheidet eine Messung (Frage 2).
 
 ### 5.3 Abwägung
 
@@ -143,8 +145,11 @@ Größe der Suchindizes.
 
 - **Provider-Team**: über alle Mandanten, die es betreut (`provider_member_tenants`). Ein
   Mitglied mit ausgewählten Mandanten findet nur dort etwas.
-- **Mandanten-Rollen**: nur im eigenen Mandanten. `tenant_user` nur in den eigenen Objekten,
-  soweit die Rolle das heute schon begrenzt.
+- **Mandanten-Rollen** (ab S1, Entscheidung Dezember 2026): nur im eigenen Mandanten. Gefunden
+  wird nur, was die Rolle heute schon sehen und wiederherstellen darf: `tenant_admin` und
+  `tenant_restore` alles des Mandanten, `tenant_user` nur seine eigenen Objekte. Navigation und
+  Objekte in der Palette folgen denselben Grenzen; Seiten, die die Rolle nicht öffnen darf,
+  erscheinen nicht. Die Palette trägt das Branding des MSP.
 - Die Abfragen laufen unter Row Level Security wie jede andere; mandantenübergreifend nur über die
   Rolle des Provider-Teams, nie über eine Sonderrolle der Suche.
 - **Audit**: jede Suche über Sicherungen als `search.performed` (Suchbegriff, Bereich, Zahl der
@@ -160,7 +165,9 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 ## 8. Tests
 
-- Rechte: Teammitglied mit ausgewählten Mandanten, Mandanten-Rollen, Archiv ohne Recht.
+- Rechte: Teammitglied mit ausgewählten Mandanten; `tenant_admin`, `tenant_restore` und
+  `tenant_user` sehen genau, was sie heute in der Wiederherstellung sehen; Archiv ohne Recht;
+  Seiten ohne Recht fehlen in der Palette.
 - Katalog der Rechner: Unterschiede zwischen Sicherungsständen, gelöschte Dateien, Aufbewahrung
   räumt auf, Wiederaufbau nach Abbruch.
 - Leistung: Messung mit erzeugten Daten in Größen von `docs/SIZING.md` (100, 1.000 Mandanten),
@@ -180,11 +187,10 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 ## 10. Offene Fragen an den Maintainer
 
-1. **Mandanten-Rollen** gleich mit, oder wie beim KI-Assistenten zuerst nur das Provider-Team?
-2. **Inhaltssuche**: aus bei Auslieferung und je Mandant einschalten (Vorschlag), oder an?
-3. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
+1. **Inhaltssuche**: aus bei Auslieferung und je Mandant einschalten (Vorschlag), oder an?
+2. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
    einen eigenen Suchdienst einplanen?
-4. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
-5. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
-6. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+3. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
+4. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
+5. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
    ersten Sicherung des Tages), oder nur auf Wunsch je VM?
