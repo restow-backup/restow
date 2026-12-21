@@ -399,18 +399,26 @@ export type NodeCheck = (
   readonly freeBytes: number | null;
 }>;
 
-export const checkNode: NodeCheck = async (location, credentials) => {
+/** Attempts of {@link checkNode}: a node that has just accepted the certificate may need a moment. */
+const NODE_CHECK_ATTEMPTS = 3;
+const NODE_CHECK_PAUSE_MS = 2_000;
+
+async function checkNodeOnce(
+  location: NodeStorageLocation,
+  credentials: NodeCredentials,
+): ReturnType<NodeCheck> {
   const backend = new NodeStorageBackend(location, credentials);
-  const timer = new Promise<never>((_, reject) => {
-    setTimeout(
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
       () =>
         reject(Object.assign(new Error("the node did not answer in time"), { code: "ETIMEDOUT" })),
       NODE_CHECK_TIMEOUT_MS,
-    ).unref();
+    );
   });
   try {
-    const state = await Promise.race([backend.state(), timer]);
-    const space = await Promise.race([backend.freeSpace(), timer]);
+    const state = await Promise.race([backend.state(), deadline]);
+    const space = await Promise.race([backend.freeSpace(), deadline]);
     return {
       protocol: state.protocol,
       version: state.version,
@@ -419,8 +427,24 @@ export const checkNode: NodeCheck = async (location, credentials) => {
       freeBytes: space?.freeBytes ?? null,
     };
   } finally {
+    clearTimeout(timer);
     backend.close();
   }
+}
+
+export const checkNode: NodeCheck = async (location, credentials) => {
+  let last: unknown;
+  for (let attempt = 1; attempt <= NODE_CHECK_ATTEMPTS; attempt++) {
+    try {
+      return await checkNodeOnce(location, credentials);
+    } catch (error) {
+      last = error;
+      if (attempt < NODE_CHECK_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, NODE_CHECK_PAUSE_MS));
+      }
+    }
+  }
+  throw last;
 };
 
 function describeCheckError(error: unknown): string {

@@ -4,15 +4,22 @@
 // — behind HTTPS with pinned client certificates.
 //
 //	restow-store serve [--root DIR] [--listen ADDR] [--min-lock-days N] [--name HOST]...
+//	                   [--pair-code CODE --address URL]
+//	restow-store pair --code CODE --address URL [--root DIR]
 //	restow-store fingerprint [--root DIR]     the node certificate's SHA-256, to compare at pairing
 //	restow-store version
 //
 // The paired certificates are in <root>/clients.json ([{"fingerprint","role","name"}], role
-// "server" or "reader"); SIGHUP reloads them. Pairing with a code (milestone N2) writes this file.
+// "server" or "reader"). The service reloads the file when it changes (and on SIGHUP). Pairing
+// with a code from Restow (docs/STORAGE-NODE.md, section 5) writes it: `pair` next to a running
+// service, or `serve --pair-code` (RESTOW_STORE_PAIR_CODE, RESTOW_STORE_ADDRESS), which pairs
+// once after it started listening — the way of the Docker image.
 package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -34,8 +41,13 @@ const usage = `restow-store %s
 
 Usage:
   restow-store serve [--root DIR] [--listen ADDR] [--min-lock-days N] [--name HOST]...
+                     [--pair-code CODE --address URL]
+  restow-store pair --code CODE --address URL [--root DIR]
   restow-store fingerprint [--root DIR]
   restow-store version
+
+--address is where Restow reaches this node (https://host[:port]); the service must be running
+while it pairs, because Restow connects to it before it says yes.
 `
 
 type names []string
@@ -72,6 +84,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "serve":
 		return serve(args[1:], stderr)
+	case "pair":
+		return pairCommand(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, usage, buildinfo.Version)
 		return 2
@@ -93,6 +107,8 @@ func serve(args []string, stderr io.Writer) int {
 	minLockDays := flags.Int("min-lock-days", 30, "least lock of backup data, in days")
 	var hostNames names
 	flags.Var(&hostNames, "name", "a name Restow reaches the node under (repeatable)")
+	pairCode := flags.String("pair-code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "pair once with this code from Restow after starting")
+	address := flags.String("address", os.Getenv("RESTOW_STORE_ADDRESS"), "where Restow reaches this node (https://host[:port]), for --pair-code")
 	if flags.Parse(args) != nil {
 		return 2
 	}
@@ -140,18 +156,26 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	reload := make(chan os.Signal, 1)
 	signal.Notify(reload, syscall.SIGHUP)
+	reloadClients := func() {
+		if next, err := store.LoadClients(clientsPath); err != nil {
+			log.Error("reloading the paired certificates failed", "error", err)
+		} else {
+			clients.Replace(next)
+			log.Info("paired certificates reloaded", "paired", len(next))
+		}
+	}
 	go func() {
 		for range reload {
-			if next, err := store.LoadClients(clientsPath); err != nil {
-				log.Error("reloading the paired certificates failed", "error", err)
-			} else {
-				clients.Replace(next)
-				log.Info("paired certificates reloaded", "paired", len(next))
-			}
+			reloadClients()
 		}
 	}()
+	// `restow-store pair` next to this service writes clients.json; Restow connects within seconds.
+	go watchFile(ctx, clientsPath, time.Second, reloadClients)
 	errs := make(chan error, 1)
 	go func() { errs <- server.ListenAndServeTLS("", "") }()
+	if *pairCode != "" {
+		go pairOnce(ctx, *root, *pairCode, *address, clients.Replace, log)
+	}
 	select {
 	case err := <-errs:
 		if !errors.Is(err, http.ErrServerClosed) {
@@ -163,5 +187,93 @@ func serve(args []string, stderr io.Writer) int {
 		defer cancel()
 		_ = server.Shutdown(shutdown)
 	}
+	return 0
+}
+
+// watchFile calls changed whenever the file's size or modification time changes.
+func watchFile(ctx context.Context, path string, every time.Duration, changed func()) {
+	stamp := func() string {
+		info, err := os.Stat(path)
+		if err != nil {
+			return ""
+		}
+		return fmt.Sprintf("%d/%d", info.Size(), info.ModTime().UnixNano())
+	}
+	last := stamp()
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if now := stamp(); now != last {
+				last = now
+				changed()
+			}
+		}
+	}
+}
+
+// pairOnce pairs with the code given to `serve`, unless that code already paired this node (the
+// variable often stays in the container's settings after the first start).
+func pairOnce(ctx context.Context, root, rawCode, address string, accepted func([]store.Client), log *slog.Logger) {
+	code, err := store.DecodePairingCode(rawCode)
+	if err != nil {
+		log.Error("pairing code not usable", "error", err)
+		return
+	}
+	marker := filepath.Join(root, "paired-codes")
+	sum := sha256.Sum256([]byte(code.Token))
+	done := hex.EncodeToString(sum[:])
+	if seen, err := os.ReadFile(marker); err == nil && strings.Contains(string(seen), done) {
+		log.Info("the pairing code was used before; remove RESTOW_STORE_PAIR_CODE")
+		return
+	}
+	// The interface has just started listening; give it a moment before Restow connects.
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(time.Second):
+	}
+	result, err := store.Pair(ctx, store.PairOptions{Root: root, Code: code, Address: address, Accepted: accepted})
+	if err != nil {
+		log.Error("pairing failed", "error", err)
+		return
+	}
+	if f, err := os.OpenFile(marker, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+		_, _ = f.WriteString(done + "\n")
+		_ = f.Close()
+	}
+	log.Info("paired with Restow; save the node in Restow now", "restow", code.URL,
+		"nodeFingerprint", result.NodeFingerprint, "restowKey", result.KeyFingerprint)
+}
+
+func pairCommand(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("pair", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	root := flags.String("root", defaultRoot(), "data and state folder")
+	rawCode := flags.String("code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "the code Restow shows")
+	address := flags.String("address", os.Getenv("RESTOW_STORE_ADDRESS"), "where Restow reaches this node (https://host[:port])")
+	if flags.Parse(args) != nil {
+		return 2
+	}
+	code, err := store.DecodePairingCode(*rawCode)
+	if err != nil {
+		fmt.Fprintln(stderr, "restow-store:", err)
+		return 2
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	// The running service rereads clients.json about once a second (watchFile).
+	result, err := store.Pair(ctx, store.PairOptions{Root: *root, Code: code, Address: *address, Settle: 2500 * time.Millisecond})
+	if err != nil {
+		fmt.Fprintln(stderr, "restow-store:", err)
+		return 1
+	}
+	fmt.Fprintf(stdout, "Paired with %s.\n", code.URL)
+	fmt.Fprintf(stdout, "  This node:    %s\n", result.NodeFingerprint)
+	fmt.Fprintf(stdout, "  Restow's key: %s\n", result.KeyFingerprint)
+	fmt.Fprintln(stdout, "Compare both with what Restow shows, then save the node there.")
 	return 0
 }
