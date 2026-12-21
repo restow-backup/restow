@@ -108,7 +108,7 @@ export interface CapacityTarget {
   id: string;
   name: string | null;
   role: "primary" | "copy";
-  kind: "local" | "s3" | "installation_default";
+  kind: "local" | "s3" | "node" | "installation_default";
   status: string;
   usedBytes: number;
 }

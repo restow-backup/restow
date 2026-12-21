@@ -4,6 +4,7 @@ import type {
   CreateTargetInput,
   DefaultTestResult,
   ImmutabilityDto,
+  NodePairing,
   ProbeInput,
   ProbeOutcome,
   PromoteResult,
@@ -12,6 +13,7 @@ import type {
   RestorePointImmutability,
   SetImmutabilityInput,
   SetImmutabilityResult,
+  StartedNodePairing,
   StorageMigrationDto,
   StorageTargetDto,
   StorageTargetList,
@@ -52,6 +54,24 @@ export function fetchUsage(): Promise<StorageUsage> {
 
 export function createTarget(input: CreateTargetInput): Promise<StorageTargetDto> {
   return apiFetch<StorageTargetDto>("/storage/targets", { method: "POST", body: input });
+}
+
+/** Start pairing a storage node; `instanceUrl` is used when the instance has no public address set. */
+export function startNodePairing(instanceUrl: string): Promise<StartedNodePairing> {
+  return apiFetch<StartedNodePairing>("/storage/node-pairings", {
+    method: "POST",
+    body: { instanceUrl },
+  });
+}
+
+export function fetchNodePairing(id: string): Promise<NodePairing> {
+  return apiFetch<NodePairing>(`/storage/node-pairings/${encodeURIComponent(id)}`);
+}
+
+export function revokeNodePairing(id: string): Promise<NodePairing> {
+  return apiFetch<NodePairing>(`/storage/node-pairings/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export function updateTarget(

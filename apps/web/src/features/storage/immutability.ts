@@ -22,7 +22,11 @@ export interface ImmutabilityLine {
 
 /** The modes a repository of `kind` can be given. */
 export function availableModes(kind: StorageKind): readonly ImmutabilityMode[] {
-  return kind === "s3" ? ["compliance", "governance"] : ["delayed_deletion"];
+  if (kind === "s3") {
+    return ["compliance", "governance"];
+  }
+  // A storage node locks what it holds itself, like a bucket in COMPLIANCE mode.
+  return kind === "node" ? ["compliance"] : ["delayed_deletion"];
 }
 
 const STRENGTH: Record<ImmutabilityMode, number> = {
@@ -52,7 +56,7 @@ export function immutabilityHeadline(
   objectLockEnabled: boolean,
 ): ImmutabilityLine {
   if (!immutability?.mode) {
-    if (kind === "s3") {
+    if (kind === "s3" || kind === "node") {
       return {
         tone: "neutral",
         key: objectLockEnabled ? "immutability.offObjectLock" : "immutability.offNoObjectLock",

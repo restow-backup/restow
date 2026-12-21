@@ -6,6 +6,7 @@ import {
   Cloud,
   HardDrive,
   type LucideIcon,
+  Server,
   TriangleAlert,
 } from "lucide-react";
 import type * as React from "react";
@@ -40,7 +41,7 @@ export function RoleBadge({ value }: { value: StorageRole }) {
 }
 
 export function TargetKindIcon({ kind, className }: { kind: StorageKind; className?: string }) {
-  const Icon = kind === "s3" ? Cloud : HardDrive;
+  const Icon = kind === "s3" ? Cloud : kind === "node" ? Server : HardDrive;
   return <Icon aria-hidden="true" className={className} />;
 }
 

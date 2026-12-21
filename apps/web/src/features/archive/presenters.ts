@@ -129,7 +129,8 @@ export function archiveProtectionOf(list: StorageTargetList | undefined): Archiv
   if (kind === "local") {
     return "filesystem";
   }
-  if (kind !== "s3") {
+  // A storage node enforces its locks like a bucket in COMPLIANCE mode.
+  if (kind !== "s3" && kind !== "node") {
     return "unknown";
   }
   switch (primary?.objectLock?.status) {

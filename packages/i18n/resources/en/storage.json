@@ -13,7 +13,8 @@
   "kindLong": {
     "local": "Server path (volume, NFS)",
     "s3": "S3-compatible object storage",
-    "installation_default": "Retired installation default"
+    "installation_default": "Retired installation default",
+    "node": "Storage node"
   },
   "role": {
     "primary": "Primary",
@@ -47,7 +48,9 @@
     "checkCopy": "Check copy",
     "moreActions": "More actions for {name}",
     "create": "Add repository",
-    "useDefault": "Use installation default"
+    "useDefault": "Use installation default",
+    "addNode": "Storage node",
+    "save": "Save"
   },
   "usage": {
     "title": "Usage",
@@ -606,7 +609,8 @@
     "unnamed": "Primary repository",
     "kind": {
       "local": "Directory on the server",
-      "s3": "S3-compatible object storage"
+      "s3": "S3-compatible object storage",
+      "node": "Storage node"
     },
     "misconfigured": "The installation default repository is misconfigured: backups cannot be written until the provider fixes it or a primary repository is added.",
     "serverDisk": {
@@ -706,5 +710,36 @@
       "locked": "Some restore points on this copy are still locked and are removed once their lock has run out.",
       "other": "Retention on this copy waits."
     }
+  },
+  "node": {
+    "title": "Pair a storage node",
+    "description": "A storage node keeps backups on its own disks and locks them itself: even with full access to {appName}, nobody can delete them before their lock ends.",
+    "starting": "Creating a pairing code…",
+    "startFailed": "The pairing could not be started",
+    "step1": "Start restow-store on the node.",
+    "step2": "Enter the address {appName} reaches the node at, then run the command below on the node. The code is valid for one hour and can be used once.",
+    "step3": "{appName} then connects to the node and shows it here for saving.",
+    "address": "Address of the node",
+    "addressHint": "https with host and port, as {appName} reaches the node, for example over a VPN.",
+    "command": "Command for the node",
+    "copyCommand": "Copy command",
+    "keyFingerprint": "The node checks the key of {appName} against this code: {fingerprint}",
+    "waiting": "Waiting for the node (code valid until {until})…",
+    "expired": "The code has expired",
+    "expiredHint": "Create a new code and run the command on the node again.",
+    "newCode": "New code",
+    "paired": "The node is paired",
+    "pairedHint": "{appName} has reached the node with the new certificates. Compare the fingerprint with the output of restow-store on the node, then save.",
+    "facts": {
+      "address": "Address",
+      "fingerprint": "Fingerprint",
+      "version": "Version",
+      "minLock": "Minimum lock",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "space": "Space",
+      "spaceValue": "{free} free of {total}"
+    },
+    "save": "Save storage node",
+    "editHint": "The address and the certificates of a storage node come from pairing. To change them, pair the node again."
   }
 }

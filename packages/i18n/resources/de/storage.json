@@ -13,7 +13,8 @@
   "kindLong": {
     "local": "Serverpfad (Volume, NFS)",
     "s3": "S3-kompatibler Objektspeicher",
-    "installation_default": "Abgelöster Installationsstandard"
+    "installation_default": "Abgelöster Installationsstandard",
+    "node": "Speicherknoten"
   },
   "role": {
     "primary": "Primär",
@@ -47,7 +48,9 @@
     "checkCopy": "Kopie prüfen",
     "moreActions": "Weitere Aktionen für {name}",
     "create": "Repository hinzufügen",
-    "useDefault": "Installationsstandard nutzen"
+    "useDefault": "Installationsstandard nutzen",
+    "addNode": "Speicherknoten",
+    "save": "Speichern"
   },
   "usage": {
     "title": "Belegung",
@@ -606,7 +609,8 @@
     "unnamed": "Primäres Repository",
     "kind": {
       "local": "Verzeichnis auf dem Server",
-      "s3": "S3-kompatibler Objektspeicher"
+      "s3": "S3-kompatibler Objektspeicher",
+      "node": "Speicherknoten"
     },
     "misconfigured": "Das Standard-Repository der Installation ist falsch eingerichtet: Sicherungen können erst geschrieben werden, wenn der Anbieter es behebt oder ein primäres Repository hinzugefügt wird.",
     "serverDisk": {
@@ -706,5 +710,36 @@
       "locked": "Einige Sicherungsstände auf dieser Kopie sind noch gesperrt und werden entfernt, sobald ihre Sperre abgelaufen ist.",
       "other": "Die Aufbewahrung auf dieser Kopie wartet."
     }
+  },
+  "node": {
+    "title": "Speicherknoten anbinden",
+    "description": "Ein Speicherknoten hält Sicherungen auf eigenen Platten und sperrt sie selbst: Auch mit vollem Zugriff auf {appName} kann niemand sie vor Ablauf ihrer Sperre löschen.",
+    "starting": "Code zum Anbinden wird erstellt …",
+    "startFailed": "Das Anbinden konnte nicht gestartet werden",
+    "step1": "Starten Sie restow-store auf dem Knoten.",
+    "step2": "Tragen Sie die Adresse ein, unter der {appName} den Knoten erreicht, und führen Sie den Befehl unten auf dem Knoten aus. Der Code gilt eine Stunde und nur einmal.",
+    "step3": "{appName} verbindet sich dann mit dem Knoten und zeigt ihn hier zum Speichern an.",
+    "address": "Adresse des Knotens",
+    "addressHint": "https mit Host und Port, so wie {appName} den Knoten erreicht, zum Beispiel über ein VPN.",
+    "command": "Befehl für den Knoten",
+    "copyCommand": "Befehl kopieren",
+    "keyFingerprint": "Der Knoten prüft den Schlüssel von {appName} anhand dieses Codes: {fingerprint}",
+    "waiting": "Warte auf den Knoten (Code gültig bis {until}) …",
+    "expired": "Der Code ist abgelaufen",
+    "expiredHint": "Erstellen Sie einen neuen Code und führen Sie den Befehl erneut auf dem Knoten aus.",
+    "newCode": "Neuer Code",
+    "paired": "Der Knoten ist angebunden",
+    "pairedHint": "{appName} hat den Knoten mit den neuen Zertifikaten erreicht. Vergleichen Sie den Fingerabdruck mit der Ausgabe von restow-store auf dem Knoten und speichern Sie dann.",
+    "facts": {
+      "address": "Adresse",
+      "fingerprint": "Fingerabdruck",
+      "version": "Version",
+      "minLock": "Mindestsperre",
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "space": "Speicherplatz",
+      "spaceValue": "{free} frei von {total}"
+    },
+    "save": "Speicherknoten speichern",
+    "editHint": "Adresse und Zertifikate eines Speicherknotens stammen aus dem Anbinden. Um sie zu ändern, binden Sie den Knoten neu an."
   }
 }

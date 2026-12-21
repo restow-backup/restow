@@ -22,7 +22,7 @@ export interface BackupDestination {
   targetId: string | null;
   name: string | null;
   installationDefault: boolean;
-  kind: "local" | "s3" | null;
+  kind: "local" | "s3" | "node" | null;
   /** A path or `s3://bucket/prefix (host)`; null for the installation default below provider admins. */
   location: string | null;
   onServerDisk: boolean;

@@ -64,7 +64,7 @@ export function ImmutabilityDialog({
   const isLowering = lowers({ mode: current?.mode ?? null, days: current?.days ?? 0 }, next);
   const unchanged = (current?.mode ?? null) === next.mode && (current?.days ?? 0) === next.days;
   const blocked = isLowering && !current?.canLower;
-  const objectLock = target.kind === "s3";
+  const objectLock = target.kind === "s3" || target.kind === "node";
 
   const submit = async (): Promise<void> => {
     try {

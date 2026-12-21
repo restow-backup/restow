@@ -1,4 +1,13 @@
-import { Building, ChevronDown, Cloud, CopyPlus, HardDrive, Plus, ShieldAlert } from "lucide-react";
+import {
+  Building,
+  ChevronDown,
+  Cloud,
+  CopyPlus,
+  HardDrive,
+  Plus,
+  Server,
+  ShieldAlert,
+} from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CopyDialog } from "./components/copy-dialog";
 import { DefaultTargetCard } from "./components/default-target-card";
 import { DeleteTargetDialog } from "./components/delete-target-dialog";
+import { NodePairingDialog, NodeTargetDialog } from "./components/node-pairing-dialog";
 import { RepositoryRepairCard } from "./components/repository-repair-card";
 import { type TargetAction, TargetCard } from "./components/target-card";
 import { TargetDialog } from "./components/target-dialog";
@@ -30,6 +40,7 @@ import { useTargetList } from "./use-storage";
 /** Which dialog is open, and for which target. */
 type DialogState =
   | { kind: "create"; storageKind: EditableKind }
+  | { kind: "pairNode" }
   | { kind: "edit"; target: StorageTargetDto }
   | { kind: "delete"; target: StorageTargetDto }
   | { kind: "promote"; target: StorageTargetDto }
@@ -71,6 +82,7 @@ export function StoragePage() {
           <AddTargetMenu
             canManageLocal={query.data?.canManageLocal ?? false}
             onSelect={(storageKind) => setDialog({ kind: "create", storageKind })}
+            onPairNode={() => setDialog({ kind: "pairNode" })}
           />
         </>
       ) : null}
@@ -139,7 +151,20 @@ export function StoragePage() {
           keepBlocked={Boolean(list.switchBlockedBy)}
         />
       ) : null}
-      {list && dialog?.kind === "edit" && dialog.target.kind !== "installation_default" ? (
+      {list && dialog?.kind === "pairNode" ? (
+        <NodePairingDialog
+          open
+          onOpenChange={close}
+          primaryBlocked={primaryBlockedReason(list)}
+          keepBlocked={Boolean(list.switchBlockedBy)}
+        />
+      ) : null}
+      {dialog?.kind === "edit" && dialog.target.kind === "node" ? (
+        <NodeTargetDialog open onOpenChange={close} target={dialog.target} />
+      ) : null}
+      {list &&
+      dialog?.kind === "edit" &&
+      (dialog.target.kind === "local" || dialog.target.kind === "s3") ? (
         <TargetDialog
           open
           onOpenChange={close}
@@ -212,9 +237,11 @@ function Targets({
 function AddTargetMenu({
   canManageLocal,
   onSelect,
+  onPairNode,
 }: {
   canManageLocal: boolean;
   onSelect: (kind: EditableKind) => void;
+  onPairNode: () => void;
 }) {
   const { t } = useTranslation("storage");
   return (
@@ -230,6 +257,10 @@ function AddTargetMenu({
         <DropdownMenuItem onSelect={() => onSelect("s3")}>
           <Cloud />
           {t("actions.addS3")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onPairNode}>
+          <Server />
+          {t("actions.addNode")}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canManageLocal} onSelect={() => onSelect("local")}>
           <HardDrive />

@@ -168,7 +168,7 @@ export interface Repository {
   /** The storage target; null when the tenant has none of its own (the installation default). */
   id: string | null;
   name: string | null;
-  kind: "local" | "s3" | "installation_default";
+  kind: "local" | "s3" | "node" | "installation_default";
   role: "primary" | "copy" | "previous" | null;
   status: "unverified" | "ok" | "error" | null;
   /**

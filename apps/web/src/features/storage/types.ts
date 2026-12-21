@@ -3,7 +3,8 @@
  * sync by hand; the API is the source of truth.
  */
 
-export type StorageKind = "local" | "s3" | "installation_default";
+/** `node`: a storage node paired with this instance (docs/STORAGE-NODE.md). */
+export type StorageKind = "local" | "s3" | "node" | "installation_default";
 /** The two kinds a person can add or edit; `installation_default` is a placeholder no one creates. */
 export type EditableKind = "local" | "s3";
 export type StorageRole = "primary" | "copy" | "previous";
@@ -123,6 +124,8 @@ export interface StorageTargetDto {
   location: string;
   local: LocalTargetDto | null;
   s3: S3TargetDto | null;
+  /** A storage node: its address and the fingerprint of its certificate; absent from an older server. */
+  node?: { url: string; fingerprint: string } | null;
   configValid: boolean;
   status: TargetStatus;
   errorMessage: string | null;
@@ -450,7 +453,41 @@ export type CreateTargetInput =
       config: S3ConfigInput;
       credentials: S3CredentialsInput;
       migrationMode?: MigrationMode;
+    }
+  | {
+      /** A paired storage node: address and certificates come from the pairing. */
+      kind: "node";
+      name: string;
+      role: AssignableRole;
+      pairingId: string;
+      migrationMode?: MigrationMode;
     };
+
+/** Pairing a storage node (apps/api storage/node-pairing.ts). */
+export type NodePairingStatus = "pending" | "paired" | "used" | "expired" | "revoked";
+
+export interface NodePairing {
+  id: string;
+  status: NodePairingStatus;
+  expiresAt: string;
+  node: {
+    url: string;
+    fingerprint: string;
+    version: string | null;
+    minLockSeconds: number | null;
+    totalBytes: number | null;
+    freeBytes: number | null;
+    pairedAt: string;
+  } | null;
+  targetId: string | null;
+}
+
+export interface StartedNodePairing extends NodePairing {
+  /** Shown once: what is entered at the node. */
+  code: string;
+  /** SHA-256 of this instance's key; the node shows it too. */
+  keyFingerprint: string;
+}
 
 export interface UpdateTargetInput {
   name?: string;
