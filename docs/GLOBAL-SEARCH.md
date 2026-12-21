@@ -14,6 +14,7 @@ Entscheidungen des Maintainers (Dezember 2026):
 - **Die Inhaltssuche ist ab Werk aus** und wird je Mandant eingeschaltet (Abschnitt 5.3).
 - **Erst messen**: Die Inhaltssuche beginnt mit dem Volltext von PostgreSQL; ein eigener
   Suchdienst kommt nur, wenn die Messung in Abschnitt 5.4 es verlangt.
+- **Grenzen beim Auslesen**: Dateien bis 50 MB, höchstens 1 MB Text je Datei (Abschnitt 5.1).
 
 ## 0. Kurzfassung
 
@@ -97,7 +98,7 @@ Nicht-Ziele:
 - **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
   (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
   nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
-  Chunk-Speicher (Frage 3). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Chunk-Speicher (Frage 2). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
   Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
@@ -123,7 +124,9 @@ Größe der Suchindizes.
 
 - **Mails** (Microsoft 365 und IMAP): Betreff, Text, Absender und Empfänger, wie im Archiv.
 - **Dokumente** in OneDrive, SharePoint, Freigaben und auf Rechnern: Text aus PDF, Office-Formaten
-  und reinen Textdateien, bis zu einer Größengrenze je Datei (Vorschlag: 50 MB, höchstens 1 MB Text).
+  und reinen Textdateien, bis 50 MB je Datei und mit höchstens 1 MB Text je Datei (Entscheidung
+  Dezember 2026). Größere Dateien bleiben über Namen und Pfad auffindbar; ein Treffer zeigt, wenn
+  nur der Anfang einer Datei im Index steht.
 - Keine Bilder (keine Texterkennung), keine Archive, keine verschlüsselten Dateien.
 
 ### 5.2 Index
@@ -213,7 +216,6 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 ## 10. Offene Fragen an den Maintainer
 
-1. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
-2. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
-3. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+1. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
+2. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
    ersten Sicherung des Tages), oder nur auf Wunsch je VM?
