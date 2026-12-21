@@ -9,6 +9,7 @@ Maintainers (Dezember 2026):
 - Anbieter: **Claude** (Anthropic), **OpenAI** und **OpenAI-kompatible Dienste**. In den
   Einstellungen: Anbieter aus einer Liste wählen, Endpunkt und Schlüssel eingeben, speichern,
   prüfen, Modell auswählen.
+- Der Assistent kommt **in allen Stufen (K1 bis K5) ab der Business-Edition**.
 
 ## 0. Kurzfassung
 
@@ -20,10 +21,11 @@ Maintainers (Dezember 2026):
   Gespeichert wird erst, wenn der Benutzer in der vorhandenen Maske selbst bestätigt, über die
   vorhandene API mit ihren Prüfungen und ihrem Audit-Eintrag.
 - **Die KI sieht nur, was der Benutzer sieht.** Ein Mandanten-Benutzer bekommt keine Daten
-  anderer Mandanten, auch nicht über die KI.
+  anderer Mandanten, auch nicht über die KI. Jede Unterhaltung hat einen festen **Bereich**:
+  ein Mandant oder, nur für das Provider-Team, alle freigegebenen Mandanten (Abschnitt 7).
 - **Inhalte von Sicherungen verlassen die Installation nie**: keine Mailtexte, keine Dateien,
   keine Anhänge. Was an den Anbieter geht, sind Metadaten (Aufträge, Fehler, Namen von Objekten,
-  Zustände), und auch das nur nach ausdrücklichem Einschalten (Abschnitt 7).
+  Zustände), und auch das nur nach ausdrücklichem Einschalten (Abschnitt 8).
 - **Verlauf in PostgreSQL**, je Benutzer, mit Aufbewahrungsfrist. Nur der Benutzer selbst sieht
   seine Unterhaltungen.
 - **Drei Anbietertypen** hinter einer gemeinsamen Schnittstelle: Claude über das offizielle
@@ -183,33 +185,86 @@ Oberfläche zeigt sie als Buttons unter der Antwort.
 - Die Maske kennzeichnet vorausgefüllte Felder ("vom Assistenten vorgeschlagen"); der Audit-Eintrag
   der späteren Änderung trägt den Vermerk, dass sie aus einem Vorschlag kam.
 
-## 7. Datenschutz und Freigabe
+## 7. Mehrmandantenfähigkeit
+
+### 7.1 Bereich einer Unterhaltung
+
+Jede Unterhaltung bekommt beim Anlegen einen **Bereich**, der sich danach nicht mehr ändert und
+über dem Chat steht:
+
+- **Ein Mandant**: Die Werkzeuge lesen nur diesen Mandanten, auch wenn der Benutzer mehr sehen
+  dürfte. Das ist der Normalfall, wenn ein Techniker am Fall eines Kunden arbeitet, und hält
+  Daten verschiedener Kunden aus derselben Unterhaltung heraus.
+- **Provider** (nur Mitglieder des Provider-Teams): Die Werkzeuge lesen alle Mandanten, die das
+  Mitglied sehen darf, für Fragen wie "Welche Kunden hatten heute Nacht Fehler?". Ein Mitglied,
+  das nur ausgewählte Mandanten betreut (`provider_member_tenants`), sieht auch hier nur diese.
+
+Wechselt der Benutzer in der Oberfläche den Mandanten, bleibt die offene Unterhaltung bei ihrem
+Bereich; der Chat bietet eine neue Unterhaltung für den neuen Mandanten an.
+
+### 7.2 Wer was sieht
+
+| Rolle | Bereiche | Sieht im Verlauf |
+|-------|----------|------------------|
+| `provider_admin` und Provider-Team | Provider, jeder betreute Mandant | nur eigene Unterhaltungen |
+| `tenant_admin` | nur der eigene Mandant | nur eigene Unterhaltungen |
+| `tenant_restore`, `tenant_user` | nur der eigene Mandant, im Rahmen der Rolle | nur eigene Unterhaltungen |
+
+Ob Mandanten-Rollen den Chat überhaupt bekommen, ist Frage 2. Die Werkzeuge prüfen den Bereich
+**und** die Rechte bei jedem Aufruf; ein Bereich gibt nie mehr Rechte, als die Rolle hat.
+
+### 7.3 Freigabe je Mandant
+
+- Ein Mandant, dessen KI-Freigabe aus ist, wird **aus jedem Bereich ausgenommen**, auch aus dem
+  Provider-Bereich. Werkzeuge über mehrere Mandanten sagen dann "3 Mandanten ausgenommen", damit
+  eine Antwort wie "keine Fehler" nicht täuscht.
+- Für einen ausgenommenen Mandanten lässt sich keine Unterhaltung anlegen; seine Benutzer sehen
+  den Chat nicht.
+- Wird die Freigabe später entzogen, bleiben bestehende Unterhaltungen lesbar, neue Fragen darin
+  werden abgelehnt.
+
+### 7.4 Schlüssel und Verbrauch
+
+- **Ein Schlüssel für die Installation**, den der MSP einrichtet und bezahlt.
+- Der Verbrauch wird **je Bereich** gezählt: je Mandant und für den Provider-Bereich. Damit kann
+  der MSP die KI-Nutzung seinen Kunden weiterberechnen; die Zahlen erscheinen neben der übrigen
+  Nutzung des Mandanten.
+- Eigener Schlüssel je Mandant (der Kunde bringt seinen Vertrag mit): Frage 3.
+
+### 7.5 Erscheinungsbild
+
+Mandanten-Benutzer sehen den Assistenten im Branding des MSP (vorhandenes Branding), ohne Namen
+des KI-Anbieters, wenn der MSP das so einstellt. Der Hinweis, dass Daten an einen externen Dienst
+gehen, bleibt immer sichtbar.
+
+## 8. Datenschutz und Freigabe
 
 - **Aus bei Auslieferung.** Einschalten nur durch `provider_admin`, mit einem Hinweis, welche Daten
   an den Anbieter gehen (Metadaten, Namen, Adressen, Fehlermeldungen) und welche nie (Inhalte).
-- **Je Mandant abschaltbar**: Ein Kunde des MSP kann verlangen, dass seine Daten nicht an einen
-  KI-Anbieter gehen. Dann liefern die Werkzeuge für diesen Mandanten nichts, und der Chat sagt das.
-  Vorgabe für neue Mandanten ist Frage 2.
-- Wer den Chat benutzen darf: Rollen nach Frage 3.
+- **Je Mandant abschaltbar** (Abschnitt 7.3): Ein Kunde des MSP kann verlangen, dass seine Daten
+  nicht an einen KI-Anbieter gehen. Vorgabe für neue Mandanten ist Frage 1.
+- Wer den Chat benutzen darf: Rollen nach Frage 2.
 - Der Anbieter verarbeitet die Daten nach seinen Bedingungen. Restow nennt in der Maske, dass dafür
   ein Vertrag zur Auftragsverarbeitung mit dem Anbieter nötig sein kann.
 
-## 8. Kosten und Grenzen
+## 9. Kosten und Grenzen
 
 - Verbrauch (Tokens ein und aus) wird je Nachricht gespeichert und unter Installation ›
   KI-Assistent je Monat und Benutzer angezeigt.
 - Tagesgrenze je Benutzer (Einstellung, Vorschlag: aus). Ist sie erreicht, sagt der Chat das.
 - Höchstens 10 Werkzeugaufrufe je Zug, damit eine Schleife nicht teuer wird.
 
-## 9. Tests
+## 10. Tests
 
 - **Adapter**: aufgezeichnete Ströme je Anbieter (Text, Werkzeugaufruf, Ablehnung, Abbruch,
   Fehler 401, 429, 5xx) gegen die einheitlichen Ereignisse.
 - **Nur lesen**: jedes Werkzeug in einer Transaktion `READ ONLY`; ein Test-Werkzeug, das schreiben
   will, muss scheitern. Ein Wächter in der CI schlägt fehl, wenn ein Werkzeug ohne Lese-Kennzeichen
   registriert wird.
-- **Rechte**: Benutzer A liest keine Unterhaltung von B; ein Werkzeug im Kontext von Mandant A
-  liefert nichts von Mandant B; ein abgeschalteter Mandant liefert nichts.
+- **Rechte und Bereiche**: Benutzer A liest keine Unterhaltung von B; eine Unterhaltung im Bereich
+  von Mandant A liefert nichts von Mandant B, auch für `provider_admin`; ein Teammitglied mit
+  ausgewählten Mandanten sieht im Provider-Bereich nur diese; ein abgeschalteter Mandant fehlt in
+  jedem Bereich und wird als ausgenommen gezählt; der Verbrauch landet beim richtigen Bereich.
 - **Aktionen**: unbekannte Route, fremde URL, Maske ohne Recht, ungültige Vorschlagswerte werden
   verworfen.
 - **Umlenkungsversuch**: ein Werkzeugergebnis mit Anweisungen an die KI führt zu keiner Änderung
@@ -218,7 +273,7 @@ Oberfläche zeigt sie als Buttons unter der Antwort.
 - **SSE**: Fortsetzen mit `Last-Event-ID`, Zug läuft nach Verbindungsabbruch zu Ende, Abbruch.
 - Aussagen ins Register (docs/CLAIMS.md), sobald gebaut, vor allem "die KI ändert nichts".
 
-## 10. Meilensteine (Vorschlag)
+## 11. Meilensteine (Vorschlag)
 
 | | Inhalt |
 |---|---|
@@ -228,12 +283,13 @@ Oberfläche zeigt sie als Buttons unter der Antwort.
 | K4 | Aktionen: Links |
 | K5 | Aktionen: vorausgefüllte Masken |
 
-## 11. Offene Fragen an den Maintainer
+## 12. Offene Fragen an den Maintainer
 
-1. **Edition**: für alle, ab Business, oder nur Service Provider?
-2. **Freigabe je Mandant**: neue Mandanten mit KI an (Vorschlag: an, abschaltbar) oder aus?
-3. **Wer darf chatten**: nur `provider_admin` (Vorschlag für den Anfang), auch `tenant_admin`, oder
+1. **Freigabe je Mandant**: neue Mandanten mit KI an (Vorschlag: an, abschaltbar) oder aus?
+2. **Wer darf chatten**: nur `provider_admin` (Vorschlag für den Anfang), auch `tenant_admin`, oder
    alle Rollen im Rahmen ihrer Rechte?
+3. **Eigener Schlüssel je Mandant** zulassen (der Kunde bringt seinen eigenen Vertrag mit), oder
+   nur der Schlüssel der Installation (Vorschlag für den Anfang)?
 4. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
    der Antwort zurückübersetzt werden? Das schützt mehr, macht Antworten aber schlechter und den
    Bau deutlich aufwendiger.
