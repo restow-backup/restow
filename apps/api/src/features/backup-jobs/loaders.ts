@@ -344,9 +344,11 @@ export function repositoryDto(target: TargetRow): RepositoryDto {
     role: target.role,
     status: target.status,
     objectLock:
-      target.kind === "s3"
-        ? (target.config as { objectLock?: boolean }).objectLock === true
-        : false,
+      target.kind === "node"
+        ? true
+        : target.kind === "s3"
+          ? (target.config as { objectLock?: boolean }).objectLock === true
+          : false,
   };
 }
 

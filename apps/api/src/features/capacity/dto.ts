@@ -161,7 +161,7 @@ export interface CapacityTargetDto {
   id: string;
   name: string | null;
   role: "primary" | "copy";
-  kind: "local" | "s3" | "installation_default";
+  kind: "local" | "s3" | "node" | "installation_default";
   status: string;
   /** The chunk store's bytes the target holds (every target holds the same). */
   usedBytes: number;

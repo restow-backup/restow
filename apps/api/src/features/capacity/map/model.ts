@@ -49,7 +49,7 @@ export interface MapTarget {
   id: string;
   name: string | null;
   role: "primary" | "copy";
-  kind: "local" | "s3" | "installation_default";
+  kind: "local" | "s3" | "node" | "installation_default";
   /** The tenant whose target it is; null for the installation default and its copies. */
   tenantId: string | null;
   usedBytes: number;

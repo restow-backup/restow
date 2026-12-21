@@ -49,7 +49,8 @@ export function toImmutabilityDto(
   const state = row.immutabilityState ?? {};
   const history = settings?.history ?? [];
   const current = history.at(-1) ?? null;
-  const objectLock = row.kind === "s3";
+  // A storage node enforces its locks like a bucket in COMPLIANCE mode (docs/STORAGE-NODE.md).
+  const objectLock = row.kind === "s3" || row.kind === "node";
   const active = !!settings?.mode;
   const renewedAt = state.renewedAt ?? null;
   return {

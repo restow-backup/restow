@@ -97,6 +97,17 @@ export const createStorageTargetSchema = z.discriminatedUnion("kind", [
     credentials: s3CredentialsSchema,
     migrationMode: storageMigrationModeSchema.optional(),
   }),
+  /**
+   * A storage node (docs/STORAGE-NODE.md): its address, certificate and this instance's client
+   * certificate come from a finished pairing (node-pairing.ts), never from the form.
+   */
+  z.object({
+    kind: z.literal("node"),
+    name: nameSchema,
+    role: storageRoleSchema,
+    pairingId: z.string().uuid(),
+    migrationMode: storageMigrationModeSchema.optional(),
+  }),
 ]);
 export type CreateStorageTargetInput = z.infer<typeof createStorageTargetSchema>;
 
@@ -146,6 +157,20 @@ export const probeStorageSchema = z
     }
   });
 export type ProbeStorageInput = z.infer<typeof probeStorageSchema>;
+
+/** POST /node-pairings: where the node reaches this instance (when RESTOW_PUBLIC_URL is not set). */
+export const startNodePairingSchema = z.object({
+  instanceUrl: z.string().trim().max(2048).optional(),
+});
+
+/** The node's second call (public route, node-pairing-routes.ts). */
+export const completeNodePairingSchema = z.object({
+  address: z.string().trim().min(1).max(2048),
+  certificate: z.string().min(1).max(16_384),
+  clientCertificate: z.string().min(1).max(16_384),
+});
+
+export const pairingIdParamSchema = z.object({ id: z.string().uuid() });
 
 export const targetIdParamSchema = z.object({ id: z.string().uuid() });
 export const migrationIdParamSchema = z.object({ id: z.string().uuid() });

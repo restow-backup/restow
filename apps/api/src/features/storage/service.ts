@@ -95,6 +95,7 @@ import {
   type HostResolver,
 } from "./endpoint-policy.js";
 import { deferredDeletionCounts } from "./immutability.js";
+import { claimPairing, linkPairingTarget, pairedLocation } from "./node-pairing.js";
 import {
   type CopySnapshotLister,
   copyRowsOn,
@@ -405,6 +406,15 @@ function installationDefaultReadOnly(): ProblemError {
     type: `${PROBLEM_PREFIX}installation-default-readonly`,
     detail:
       "This placeholder stands for a retired installation default and has no addressing of its own to change. Remove it once it is no longer needed.",
+  });
+}
+
+function nodeAddressFromPairing(): ProblemError {
+  return new ProblemError(409, "Paired address", {
+    type: `${PROBLEM_PREFIX}node-address-from-pairing`,
+    detail:
+      "A storage node's address and certificate come from pairing; pair the node again to change them.",
+    extensions: { code: "node_address_from_pairing" },
   });
 }
 
@@ -1140,7 +1150,10 @@ export async function createTarget(
   actor: Actor,
   deps: StorageDeps = {},
 ): Promise<StorageTargetDto> {
-  const location = validLocation(input.kind, input.config);
+  const location =
+    input.kind === "node"
+      ? (await pairedLocation(db, tenantId, input.pairingId)).location
+      : validLocation(input.kind, input.config);
   if (!actor.isProviderAdmin && location.kind === "local") {
     throw ruleProblem("local_requires_provider_admin");
   }
@@ -1172,17 +1185,7 @@ export async function createTarget(
       if (violation) {
         throw ruleProblem(violation);
       }
-      let secretRef: string | null = null;
-      const records: TargetConfigRecords = {};
-      if (input.kind === "s3") {
-        const secret = await storeSecret(tx, {
-          tenantId,
-          kind: "s3_credentials",
-          plaintext: serializeS3CredentialsSecret(toCredentials(input.credentials)),
-        });
-        secretRef = secret.id;
-        records.accessKeyIdHint = accessKeyIdHint(input.credentials.accessKeyId);
-      }
+      const { secretRef, records } = await secretOfNewTarget(tx, tenantId, input);
       const [inserted] = await tx
         .insert(storageTargets)
         .values({
@@ -1196,6 +1199,9 @@ export async function createTarget(
         .returning();
       if (!inserted) {
         throw new Error("storage target insert returned no row");
+      }
+      if (input.kind === "node") {
+        await linkPairingTarget(tx, tenantId, input.pairingId, inserted.id);
       }
       await audit(tx, {
         tenantId,
@@ -1223,17 +1229,47 @@ export async function createTarget(
   }
 }
 
+/**
+ * The secret a new target refers to: S3 keys are sealed now, a storage node's client certificate
+ * comes from its pairing, which is marked used in the same transaction (node-pairing.ts).
+ */
+async function secretOfNewTarget(
+  tx: DbExecutor,
+  tenantId: string,
+  input: CreateStorageTargetInput,
+): Promise<{ secretRef: string | null; records: TargetConfigRecords }> {
+  const records: TargetConfigRecords = {};
+  if (input.kind === "s3") {
+    const secret = await storeSecret(tx, {
+      tenantId,
+      kind: "s3_credentials",
+      plaintext: serializeS3CredentialsSecret(toCredentials(input.credentials)),
+    });
+    records.accessKeyIdHint = accessKeyIdHint(input.credentials.accessKeyId);
+    return { secretRef: secret.id, records };
+  }
+  if (input.kind === "node") {
+    return { secretRef: await claimPairing(tx, tenantId, input.pairingId), records };
+  }
+  return { secretRef: null, records };
+}
+
 /** The probe `startReplacePrimaryTx` requires before a "keep" switch (see its call site). */
 async function verifyKeepTarget(
+  db: Database,
   tenantId: string,
   location: StorageLocation,
   input: CreateStorageTargetInput,
   now: () => Date,
 ): Promise<void> {
   const credentials = input.kind === "s3" ? toCredentials(input.credentials) : undefined;
+  const nodeCredentials =
+    input.kind === "node"
+      ? (await pairedLocation(db, tenantId, input.pairingId)).credentials
+      : undefined;
   let opened: OpenedStorageTarget;
   try {
-    opened = openStorageLocation(location, { credentials, purpose: "probe" });
+    opened = openStorageLocation(location, { credentials, nodeCredentials, purpose: "probe" });
   } catch (error) {
     throw openProblem(error);
   }
@@ -1318,7 +1354,7 @@ async function startReplacePrimaryTx(
     // afterwards ("move" has its own verify pass instead): prove the target
     // is actually reachable first, the same write/read/list/delete probe
     // `POST /targets/:id/test` runs.
-    await verifyKeepTarget(tenantId, location, input, now);
+    await verifyKeepTarget(db, tenantId, location, input, now);
   }
   const { destination, migration } = await withTenantTx(db, tenantId, async (tx) => {
     // Credential issue takes this lock too: no run gets a credential for the primary this
@@ -1354,17 +1390,7 @@ async function startReplacePrimaryTx(
     }
     const currentPrimary = rows.find((row) => row.role === "primary") ?? null;
 
-    let secretRef: string | null = null;
-    const records: TargetConfigRecords = {};
-    if (input.kind === "s3") {
-      const secret = await storeSecret(tx, {
-        tenantId,
-        kind: "s3_credentials",
-        plaintext: serializeS3CredentialsSecret(toCredentials(input.credentials)),
-      });
-      secretRef = secret.id;
-      records.accessKeyIdHint = accessKeyIdHint(input.credentials.accessKeyId);
-    }
+    const { secretRef, records } = await secretOfNewTarget(tx, tenantId, input);
     const config = configFor(location, records) as StorageTarget["config"];
 
     if (mode === "keep") {
@@ -1389,6 +1415,9 @@ async function startReplacePrimaryTx(
         .returning();
       if (!inserted) {
         throw new Error("storage target insert returned no row");
+      }
+      if (input.kind === "node") {
+        await linkPairingTarget(tx, tenantId, input.pairingId, inserted.id);
       }
       const sourceTargetId = currentPrimary
         ? currentPrimary.id
@@ -1439,6 +1468,9 @@ async function startReplacePrimaryTx(
       .returning();
     if (!inserted) {
       throw new Error("storage target insert returned no row");
+    }
+    if (input.kind === "node") {
+      await linkPairingTarget(tx, tenantId, input.pairingId, inserted.id);
     }
     const [migrationRow] = await tx
       .insert(storageMigrations)
@@ -1764,6 +1796,10 @@ export async function updateTarget(
       // The placeholder for a retired installation default has no addressing
       // of its own to edit (docs/STORAGE.md); only its name may change.
       throw installationDefaultReadOnly();
+    }
+    if (current.kind === "node") {
+      // A node's address and certificate come from pairing only: pair it again to change them.
+      throw nodeAddressFromPairing();
     }
     next = validLocation(current.kind, parseOrProblem(configSchemaFor(current.kind), patch.config));
   }

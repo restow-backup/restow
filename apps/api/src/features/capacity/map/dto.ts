@@ -67,7 +67,14 @@ export interface CapacityMapNodeDto {
   id: string;
   column: CapacityMapColumn;
   /** What the node is: a kind of source, the server, a kind of target, or folded ones (`more`). */
-  kind: CapacityMapSourceKind | "server" | "local" | "s3" | "installation_default" | "more";
+  kind:
+    | CapacityMapSourceKind
+    | "server"
+    | "local"
+    | "s3"
+    | "node"
+    | "installation_default"
+    | "more";
   /** A source's or a target's own name; null for a group, which the web names by its kind. */
   name: string | null;
   /** The tenant a node belongs to; null for a group over tenants and the installation's own. */

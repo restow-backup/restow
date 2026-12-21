@@ -59,7 +59,7 @@ export const tenantSchema = component(
         z.object({
           id: uuidSchema,
           name: z.string().nullable(),
-          kind: z.enum(["local", "s3", "installation_default"]),
+          kind: z.enum(["local", "s3", "node", "installation_default"]),
           role: z.enum(["primary", "copy", "previous"]),
           status: z.enum(["unverified", "ok", "error"]),
         }),

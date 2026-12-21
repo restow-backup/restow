@@ -115,7 +115,11 @@ import { mountPath as sourcesMountPath } from "./features/sources/meta.js";
 import { sourcesRoutes } from "./features/sources/routes.js";
 import { mountPath as statsMountPath } from "./features/stats/meta.js";
 import { statsRoutes } from "./features/stats/routes.js";
-import { mountPath as storageMountPath } from "./features/storage/meta.js";
+import {
+  mountPath as storageMountPath,
+  nodePairingMountPath as storageNodePairingMountPath,
+} from "./features/storage/meta.js";
+import { storageNodePairingRoutes } from "./features/storage/node-pairing-routes.js";
 import { storageRoutes } from "./features/storage/routes.js";
 import { mountPath as suspicionMountPath } from "./features/suspicion/meta.js";
 import { suspicionRoutes } from "./features/suspicion/routes.js";
@@ -238,6 +242,8 @@ export function buildApp() {
   app.route(`${API_V1}/setup`, setup);
   // A worker node on another host joins with its one-time token (features/cluster), no session.
   app.route(`${API_V1}${clusterJoinMountPath}`, clusterJoinRoutes);
+  // A storage node redeems its pairing code (features/storage/node-pairing.ts), no session.
+  app.route(`${API_V1}${storageNodePairingMountPath}`, storageNodePairingRoutes);
   // Identity of the signed-in user: role, tenants, enabled features.
   app.route(`${API_V1}/me`, me);
 

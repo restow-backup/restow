@@ -40,6 +40,7 @@ import {
   type NewSnapshotRecord,
   type PackRecord,
   type ProtectedObjectRef,
+  openStorageTarget,
   parseImmutabilitySettings,
   type ResolvedStorageTarget,
   redactSensitiveText,
@@ -991,6 +992,16 @@ async function plainStorageBackendFor(
       throw new Error(`storage target ${target.id} has no basePath`);
     }
     return new LocalStorageBackend(config.basePath);
+  }
+  if (target.kind === "node") {
+    // A storage node (docs/STORAGE-NODE.md): address and certificate from its pairing, this
+    // instance's client certificate from the secret store; core validates and opens both.
+    return (
+      await openStorageTarget(
+        { id: target.id, kind: target.kind, config: target.config, secretRef: target.secretRef },
+        secretReader,
+      )
+    ).backend;
   }
   const config = target.config as {
     bucket?: unknown;

@@ -118,7 +118,7 @@ async function detectFor(
   row: StorageTarget,
 ): Promise<ObjectLockCapability> {
   const location = locationOf(row);
-  if (location?.kind !== "s3") {
+  if (location?.kind !== "s3" && location?.kind !== "node") {
     throw problem(
       422,
       "Invalid storage target",
@@ -170,7 +170,11 @@ export async function setImmutability(
     input.mode === null ? { mode: null, days: 0 } : { mode: input.mode, days: input.days };
   if (next.mode !== null) {
     const allowed: readonly ImmutabilityMode[] =
-      row.kind === "s3" ? ["compliance", "governance"] : ["delayed_deletion"];
+      row.kind === "s3"
+        ? ["compliance", "governance"]
+        : row.kind === "node"
+          ? ["compliance"]
+          : ["delayed_deletion"];
     if (!allowed.includes(next.mode)) {
       throw problem(
         422,
@@ -178,7 +182,9 @@ export async function setImmutability(
         "mode-not-available",
         row.kind === "s3"
           ? "An S3 repository is protected with Object Lock (COMPLIANCE or GOVERNANCE)."
-          : "A directory cannot be made immutable; only the deletion delay is available.",
+          : row.kind === "node"
+            ? "A storage node locks what it holds itself; only COMPLIANCE is available."
+            : "A directory cannot be made immutable; only the deletion delay is available.",
       );
     }
   }

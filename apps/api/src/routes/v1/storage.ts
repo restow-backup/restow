@@ -42,9 +42,10 @@ export const storageTargetSchema = component(
     id: uuidSchema,
     name: z.string().nullable(),
     kind: z
-      .enum(["local", "s3", "installation_default"])
+      .enum(["local", "s3", "node", "installation_default"])
       .describe(
         "`local` is any mounted filesystem (volume, NFS); `s3` any S3-compatible service; " +
+          "`node` a storage node paired with this instance (docs/STORAGE-NODE.md); " +
           "`installation_default` is a placeholder with no addressing of its own, standing for the " +
           "environment default a storage migration retired (docs/STORAGE.md).",
       ),

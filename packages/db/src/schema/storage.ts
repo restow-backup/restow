@@ -36,6 +36,8 @@ export const storageTargetKindEnum = pgEnum("storage_target_kind", [
   "local",
   "s3",
   "installation_default",
+  // A storage node (docs/STORAGE-NODE.md), added in 0.7.0 like `installation_default` above.
+  "node",
 ]);
 
 /**

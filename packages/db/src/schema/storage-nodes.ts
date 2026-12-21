@@ -1,0 +1,70 @@
+import {
+  bigint,
+  index,
+  inet,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth.js";
+import { secrets } from "./secrets.js";
+import { tenants } from "./tenants.js";
+
+/**
+ * Pairing a storage node with a tenant (docs/STORAGE-NODE.md, section 5). An admin starts it and
+ * gets a code (the instance's address and a one-time token, valid for an hour). At the node,
+ * `restow-store pair` redeems the code in two calls on the public route (apps/api
+ * storage/node-pairing-routes.ts):
+ *
+ *   1. the node fetches this instance's public key (`clientPublicKey`); the private key was
+ *      sealed into the tenant's secret store when the pairing started and never leaves it;
+ *   2. the node signs a client certificate for that key with its own key, keeps its fingerprint as
+ *      the one client it accepts, and sends it with its address and its own certificate. Restow
+ *      connects to the node with both before it says yes (`pairedAt`).
+ *
+ * A paired node becomes a storage target when the admin saves it (`usedAt`, `targetId`); the
+ * client secret moves to the target. The token is stored as a keyed hash only. A tenant table
+ * (sql/rls.sql); the redemption looks the token up on the installation role, like
+ * `pve_enrollment_tokens`, and writes on the tenant role.
+ */
+export const storageNodePairings = pgTable(
+  "storage_node_pairings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    /** This instance's public key for the node (SPKI, PEM). */
+    clientPublicKey: text("client_public_key").notNull(),
+    /** Sealed `node_client` secret: the private key, and the certificate once paired. */
+    clientSecretId: uuid("client_secret_id").references(() => secrets.id, {
+      onDelete: "set null",
+    }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** What the node said about itself when it paired. */
+    nodeUrl: text("node_url"),
+    nodeCertificate: text("node_certificate"),
+    nodeFingerprint: text("node_fingerprint"),
+    nodeVersion: text("node_version"),
+    nodeMinLockSeconds: integer("node_min_lock_seconds"),
+    nodeTotalBytes: bigint("node_total_bytes", { mode: "number" }),
+    nodeFreeBytes: bigint("node_free_bytes", { mode: "number" }),
+    pairedAt: timestamp("paired_at", { withTimezone: true }),
+    pairedFrom: inet("paired_from"),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    targetId: uuid("target_id"),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("storage_node_pairings_hash_uq").on(t.tokenHash),
+    index("storage_node_pairings_tenant_idx").on(t.tenantId, t.createdAt),
+  ],
+);
+
+export type StorageNodePairing = typeof storageNodePairings.$inferSelect;

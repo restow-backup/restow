@@ -1,17 +1,20 @@
 import { validateStorageLocation } from "@restow/core";
-import { type Database, storageTargets } from "@restow/db";
+import { type Database, settings, storageTargets } from "@restow/db";
 import { and, eq } from "drizzle-orm";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
-import { db } from "../../db.js";
+import { config } from "../../config.js";
+import { db, providerDb } from "../../db.js";
 import { assertRecentSignIn } from "../../lib/recent-sign-in.js";
 import { clientIp } from "../../lib/request.js";
 import { withTenantTx } from "../../lib/tenant-context.js";
 import { requireTenant, type TenantEnv } from "../../middleware/session.js";
+import { ProblemError } from "../../problem.js";
 import { parseJsonBody, parseOrProblem } from "../../schemas.js";
 import { assertNotInRestoreMode } from "../restore-mode/service.js";
 import { backupDestination } from "./destination.js";
 import { locationOf } from "./dto.js";
 import { setImmutability, verifyImmutabilityNow } from "./immutability.js";
+import { getPairing, instanceOrigin, revokePairing, startPairing } from "./node-pairing.js";
 import { objectCopyStatus, repositoryCopyStatus } from "./repository-copies.js";
 import {
   repositoryRepairs,
@@ -24,8 +27,10 @@ import {
   configSchemaFor,
   createStorageTargetSchema,
   migrationIdParamSchema,
+  pairingIdParamSchema,
   probeStorageSchema,
   setImmutabilitySchema,
+  startNodePairingSchema,
   targetIdParamSchema,
   updateStorageTargetSchema,
 } from "./schemas.js";
@@ -62,8 +67,11 @@ import { primaryWriteOnce } from "./write-once.js";
  *   GET    /destination                      where backups land now (the effective primary), and
  *                                            whether that is a disk of the server itself
  *   GET    /targets                          targets, installation default, whether the tenant holds data
- *   POST   /targets                          create (local | s3), primary or copy
+ *   POST   /targets                          create (local | s3 | node from a pairing), primary or copy
  *   POST   /targets/probe                    test settings from the form (nothing saved)
+ *   POST   /node-pairings                    start pairing a storage node: a one-time code
+ *   GET    /node-pairings/:id                whether the node paired, and what it said about itself
+ *   DELETE /node-pairings/:id                withdraw a pairing that did not become a target
  *   POST   /installation-default/test        test the installation default (not recorded; it has no row)
  *   GET    /targets/:id                      detail
  *   PATCH  /targets/:id                      name, addressing, credentials
@@ -112,6 +120,19 @@ function actorOf(c: Context<TenantEnv>): Actor {
     isProviderAdmin,
     isProviderOwner: isProviderAdmin && c.get("providerAccess")?.role === "owner",
   };
+}
+
+/**
+ * The address a storage node reaches this instance at when it pairs: the configured public
+ * address (environment, then the installation settings), else what the browser sent.
+ */
+async function configuredInstanceUrl(): Promise<string | null> {
+  const fromEnvironment = instanceOrigin(config.publicUrl);
+  if (fromEnvironment) {
+    return fromEnvironment;
+  }
+  const [row] = await providerDb.select({ publicUrl: settings.publicUrl }).from(settings).limit(1);
+  return instanceOrigin(row?.publicUrl);
 }
 
 function targetId(c: Context<TenantEnv>): string {
@@ -201,6 +222,45 @@ export function buildStorageRoutes(deps: StorageRoutesDeps): Hono<TenantEnv> {
       await assertNotInRestoreMode("primary_replacement", c.get("tenantId"));
     }
     return c.json(await createTarget(deps.db, c.get("tenantId"), input, actorOf(c)), 201);
+  });
+
+  routes.post("/node-pairings", deps.requireAdmin, async (c) => {
+    const input = await parseJsonBody(c.req, startNodePairingSchema);
+    const instanceUrl = (await configuredInstanceUrl()) ?? instanceOrigin(input.instanceUrl);
+    if (!instanceUrl) {
+      throw new ProblemError(422, "Address of this instance unknown", {
+        type: "urn:restow:problem:storage-node-instance-url",
+        detail:
+          "Set the public address of this instance (RESTOW_PUBLIC_URL or the installation settings), or send instanceUrl.",
+        extensions: { code: "instance_url_unknown" },
+      });
+    }
+    const user = c.get("user");
+    return c.json(
+      await startPairing(deps.db, c.get("tenantId"), instanceUrl, {
+        id: user.id,
+        email: user.email,
+        ip: clientIp(c),
+      }),
+      201,
+    );
+  });
+
+  routes.get("/node-pairings/:id", deps.requireAdmin, async (c) => {
+    const id = parseOrProblem(pairingIdParamSchema, c.req.param()).id;
+    return c.json(await getPairing(deps.db, c.get("tenantId"), id));
+  });
+
+  routes.delete("/node-pairings/:id", deps.requireAdmin, async (c) => {
+    const id = parseOrProblem(pairingIdParamSchema, c.req.param()).id;
+    const user = c.get("user");
+    return c.json(
+      await revokePairing(deps.db, c.get("tenantId"), id, {
+        id: user.id,
+        email: user.email,
+        ip: clientIp(c),
+      }),
+    );
   });
 
   routes.post("/targets/probe", deps.requireAdmin, async (c) => {

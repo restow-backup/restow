@@ -60,6 +60,8 @@ export interface StorageTargetDto {
   location: string;
   local: LocalTargetDto | null;
   s3: S3TargetDto | null;
+  /** A storage node: its address and the fingerprint of the certificate kept at pairing. */
+  node: { url: string; fingerprint: string } | null;
   /** False when the stored addressing no longer passes validation (edited outside Restow). */
   configValid: boolean;
   status: StorageTarget["status"];
@@ -270,7 +272,11 @@ export function toTargetDto(
   const records = recordsOf(row);
   const location = locationOf(row);
   const fallbackLocation =
-    row.kind === "local" ? rawString(row.config, "basePath") : rawString(row.config, "bucket");
+    row.kind === "local"
+      ? rawString(row.config, "basePath")
+      : row.kind === "node"
+        ? rawString(row.config, "url")
+        : rawString(row.config, "bucket");
   return {
     id: row.id,
     name: row.name ?? (location ? describeStorageLocation(location) : fallbackLocation),
@@ -291,6 +297,8 @@ export function toTargetDto(
             insecureEndpoint: endpointNeedsHttps(location),
           }
         : null,
+    node:
+      location?.kind === "node" ? { url: location.url, fingerprint: location.fingerprint } : null,
     configValid: location !== null,
     status: row.status,
     errorMessage: row.errorMessage,

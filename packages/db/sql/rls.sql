@@ -215,7 +215,10 @@ DECLARE
     -- provider_member_tenants; the policy is the second line.
     'billing_samples',
     'billing_period_tenants',
-    'billing_corrections'
+    'billing_corrections',
+    -- Pairing a storage node (0.7.0, docs/STORAGE-NODE.md 5): the node redeems its code on the
+    -- installation role (a lookup by hash, like pve_enrollment_tokens); writes on the tenant role.
+    'storage_node_pairings'
   ];
 BEGIN
   FOREACH target_table IN ARRAY tenant_tables LOOP

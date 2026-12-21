@@ -29,6 +29,9 @@ export type SecretKind =
   // The access token for a private update source (installation level, one row).
   | "update_source_token"
   | "s3_credentials"
+  // A storage node (tenant level, docs/STORAGE-NODE.md): this instance's client certificate and key
+  // for one node (sealed JSON {certificate, privateKey}; only the key while the pairing is open).
+  | "node_client"
   | "webhook_signing_secret"
   // Proxmox VE (tenant level): a container's restic repository password, and an
   // existing PVE API token an admin handed to one enrollment (sealed JSON

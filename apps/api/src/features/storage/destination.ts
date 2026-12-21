@@ -162,7 +162,7 @@ export async function backupDestination(
 ): Promise<BackupDestinationDto> {
   const row = await withTenantTx(db, tenantId, (tx) => primaryRow(tx, tenantId));
   // A placeholder row standing for a retired installation default is never the primary.
-  if (row && (row.kind === "local" || row.kind === "s3")) {
+  if (row && (row.kind === "local" || row.kind === "s3" || row.kind === "node")) {
     const location = locationOf(row);
     return {
       targetId: row.id,

@@ -190,7 +190,7 @@ export interface MapTargetRow {
   id: string;
   tenantId: string;
   name: string;
-  kind: "local" | "s3" | "installation_default";
+  kind: "local" | "s3" | "node" | "installation_default";
   role: "primary" | "copy";
   status: "unverified" | "ok" | "error";
   bytesUsed: number;

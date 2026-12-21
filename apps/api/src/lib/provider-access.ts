@@ -129,6 +129,9 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   // A worker node joins with its one-time token (features/cluster/join-routes.ts).
   "GET /api/v1/cluster-join/version",
   "POST /api/v1/cluster-join",
+  // A storage node redeeming its pairing code (features/storage/node-pairing-routes.ts).
+  "GET /api/v1/storage-node-pairing",
+  "POST /api/v1/storage-node-pairing",
   "GET /api/v1/accounts/set-password/:token",
   "POST /api/v1/accounts/set-password",
   "GET /api/v1/openapi.json",
@@ -660,6 +663,10 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "PATCH /api/v1/storage/targets/:id": configure(),
   "DELETE /api/v1/storage/targets/:id": configure(),
   "POST /api/v1/storage/targets/probe": configure(),
+  // Pairing a storage node (docs/STORAGE-NODE.md 5): it becomes a target when saved.
+  "POST /api/v1/storage/node-pairings": configure(),
+  "GET /api/v1/storage/node-pairings/:id": configure(),
+  "DELETE /api/v1/storage/node-pairings/:id": configure(),
   "POST /api/v1/storage/targets/:id/test": operate(),
   "POST /api/v1/storage/targets/:id/completeness": operate(),
   // Whether a copy can become the primary, and "Catch up now" (a storage check and the copies).

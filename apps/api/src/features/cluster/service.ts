@@ -142,7 +142,8 @@ export function isVolumePath(path: string): boolean {
 }
 
 function classify(location: { kind: string; basePath?: string }): ClusterTargetRequirement["kind"] {
-  if (location.kind === "s3") {
+  // A storage node is reached over the network like a bucket: from any host.
+  if (location.kind === "s3" || location.kind === "node") {
     return "s3";
   }
   return location.basePath && isVolumePath(location.basePath) ? "volume" : "directory";
