@@ -20,6 +20,11 @@ private repository.
 
 ### Fixed
 
+- Jobs that waited for good: a job whose queue entry was removed before any worker took it (the
+  queue's retention ran out, or the queue was purged) said "waiting" forever. The worker's check for
+  left-behind jobs now ends such a job as failed with the explanation "The job was never started"
+  (`job.dropped`), announces it like any failed job and says where to look. The next scheduled run
+  backs up again. Migration `0118` adds a partial index for that check.
 - Audit log test: the check that a tenant administrator's export holds no prices looked for
   "7.77" anywhere and failed when a timestamp held those digits (`…47.779Z`); it now looks for
   the prices as numbers of their own.

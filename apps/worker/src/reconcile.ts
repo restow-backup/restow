@@ -19,6 +19,11 @@
  *              retry follows, else `failed`, explained as the last attempt. A job that
  *              ends here is announced like one the worker finished (`onJobFinished`:
  *              the job.failed webhook, the bell, the notification rules).
+ *   dropped    a row still `queued` whose pg-boss job is gone or failed before any worker
+ *              took it (pg-boss removes waiting jobs at the end of their retention, or the
+ *              queue was purged) can never run: it ends `failed` with `job.dropped` and is
+ *              announced like a settled one. Before this pass such a row said "waiting"
+ *              for good.
  *
  * In restore mode (a database dump was restored, restore-mode.ts) an orphan created before
  * restore mode began is not put back: it and its row are cancelled (`held`), since the restored
@@ -30,10 +35,11 @@
  * (nothing tells which of the two had it).
  * Runs on the installation pool, which owns pg-boss' schema and bypasses Row Level
  * Security for the rows of every tenant. One worker at a time runs the pass (a session advisory
- * lock); the others skip it. Both lookups of `jobs` read the partial index of the active rows
- * (`jobs_active_boss_idx`), not the table.
+ * lock); the others skip it. The lookups of `jobs` read the partial indexes of the active rows
+ * (`jobs_active_boss_idx`) and of the waiting rows (`jobs_queued_boss_idx`), not the table.
  */
 import type { Logger } from "@restow/core";
+import { buildCause, toFailureRecord } from "@restow/core";
 import { type Database, type FailureRecordJson, safeErrorMessage } from "@restow/db";
 import { sql } from "drizzle-orm";
 import { jobFailureRecord, retryStateOf } from "./failure.js";
@@ -53,6 +59,8 @@ export interface ReconcileSummary {
   settled: number;
   /** Orphans from before a restored database dump, cancelled instead of requeued. */
   held?: number;
+  /** Waiting rows whose pg-boss job is gone: they can never run and end failed. */
+  dropped?: number;
 }
 
 /** Restore mode's job hold (restore-mode.ts `RestoreModeJobHold`). */
@@ -132,6 +140,29 @@ export interface ReconcileOptions {
 
 const asDate = (value: Date | string | null): Date | null =>
   value === null ? null : new Date(value);
+
+/** The failure of a waiting row whose pg-boss job is gone. */
+export function droppedJobFailure(queue: string, now: Date): FailureRecordJson {
+  return toFailureRecord(buildCause("job.dropped", { queue }), {
+    now,
+    step: null,
+    retry: null,
+  }) as FailureRecordJson;
+}
+
+/** What `onJobFinished` gets for a row the pass ended. */
+function finishedJobOf(done: SettledRow): FinishedJob {
+  return {
+    id: done.id,
+    queue: done.queue as FinishedJob["queue"],
+    status: done.status as FinishedJob["status"],
+    protectedObjectId: done.protected_object_id,
+    startedAt: asDate(done.started_at),
+    completedAt: asDate(done.completed_at),
+    errorMessage: done.error_message,
+    failure: done.failure,
+  };
+}
 
 /**
  * One pass. `selfStartedAt` is when this worker started: until its first heartbeat
@@ -266,16 +297,7 @@ export async function reconcileJobs(
     const done = result.rows[0];
     if (done && !retries && options.onJobFinished) {
       try {
-        await options.onJobFinished(done.tenant_id, {
-          id: done.id,
-          queue: done.queue as FinishedJob["queue"],
-          status: done.status as FinishedJob["status"],
-          protectedObjectId: done.protected_object_id,
-          startedAt: asDate(done.started_at),
-          completedAt: asDate(done.completed_at),
-          errorMessage: done.error_message,
-          failure: done.failure,
-        });
+        await options.onJobFinished(done.tenant_id, finishedJobOf(done));
       } catch (error) {
         logger.warn("job-finished hook failed for a job the worker left behind", {
           errorMessage: safeErrorMessage(error),
@@ -283,10 +305,66 @@ export async function reconcileJobs(
       }
     }
   }
-  if (requeued + settled + held > 0) {
-    logger.warn("jobs a stopped worker left behind were reconciled", { requeued, settled, held });
+
+  // Dropped: the row waits, pg-boss no longer has a job that could run it.
+  const waiting = await providerDb.execute<{ job_id: string; queue: string }>(sql`
+    SELECT j.id::text AS job_id, j.queue::text AS queue
+      FROM jobs j
+      LEFT JOIN pgboss.job b
+        ON b.id::text = j.pg_boss_job_id AND b.name = j.queue::text
+     WHERE j.status = 'queued'
+       AND j.pg_boss_job_id IS NOT NULL
+       AND j.updated_at < ${new Date(now.getTime() - SETTLE_AFTER_MS).toISOString()}::timestamptz
+       AND (b.id IS NULL OR b.state = 'failed')`);
+  let dropped = 0;
+  for (const row of waiting.rows) {
+    const failure = droppedJobFailure(row.queue, now);
+    // Re-checked in the update: a worker may have taken the row since the lookup.
+    const result = await providerDb.execute<SettledRow>(sql`
+      UPDATE jobs j
+         SET status = 'failed'::job_status,
+             failure = ${JSON.stringify(failure)}::jsonb,
+             error_message = ${"The job waited in the queue, but no worker took it before the queue dropped it."},
+             completed_at = ${now.toISOString()}::timestamptz,
+             cursor = NULL,
+             updated_at = now()
+       WHERE j.id = ${row.job_id}::uuid AND j.status = 'queued'
+         AND NOT EXISTS (
+           SELECT 1 FROM pgboss.job b
+            WHERE b.id::text = j.pg_boss_job_id AND b.name = j.queue::text AND b.state <> 'failed')
+      RETURNING id::text AS id, tenant_id::text AS tenant_id, queue::text AS queue,
+                status::text AS status, protected_object_id::text AS protected_object_id,
+                started_at, completed_at, error_message, failure`);
+    const done = result.rows[0];
+    if (!done) {
+      continue;
+    }
+    dropped++;
+    if (options.onJobFinished) {
+      try {
+        await options.onJobFinished(done.tenant_id, finishedJobOf(done));
+      } catch (error) {
+        logger.warn("job-finished hook failed for a job the queue dropped", {
+          errorMessage: safeErrorMessage(error),
+        });
+      }
+    }
   }
-  return held > 0 ? { requeued, settled, held } : { requeued, settled };
+
+  if (requeued + settled + held + dropped > 0) {
+    logger.warn("jobs a stopped worker left behind were reconciled", {
+      requeued,
+      settled,
+      held,
+      dropped,
+    });
+  }
+  return {
+    requeued,
+    settled,
+    ...(held > 0 ? { held } : {}),
+    ...(dropped > 0 ? { dropped } : {}),
+  };
 }
 
 /** One pass, unless another worker runs it right now (then null). */

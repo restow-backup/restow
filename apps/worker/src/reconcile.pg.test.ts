@@ -201,6 +201,67 @@ describe.skipIf(!adminUrl)("reconciling jobs a stopped worker left behind", () =
     ]);
   });
 
+  /** A backup waiting in its queue: pg-boss `created`, its row `queued`, last touched `minutesAgo`. */
+  async function waiting(minutesAgo: number) {
+    const bossId = await boss.send("backup", { waiting: minutesAgo });
+    const [row] = await q<{ id: string }>(
+      `INSERT INTO jobs (tenant_id, queue, status, pg_boss_job_id, updated_at)
+       VALUES ($1, 'backup', 'queued', $2, now() - make_interval(mins => $3))
+       RETURNING id`,
+      [tenantId, bossId, minutesAgo],
+    );
+    return { bossId: bossId as string, jobId: row?.id ?? "" };
+  }
+
+  it("ends a waiting row whose pg-boss job is gone, and leaves the ones that can still run", async () => {
+    const gone = await waiting(30);
+    const failed = await waiting(30);
+    const stillWaiting = await waiting(30);
+    const retrying = await waiting(30);
+    const justQueued = await waiting(0);
+    // pg-boss dropped one at the end of its retention and failed another; one waits for a retry.
+    await q("DELETE FROM pgboss.job WHERE id = $1", [gone.bossId]);
+    await q("UPDATE pgboss.job SET state = 'failed' WHERE id = $1", [failed.bossId]);
+    await q("UPDATE pgboss.job SET state = 'retry' WHERE id = $1", [retrying.bossId]);
+    // A row whose job vanished a moment ago is left to the next pass.
+    await q("DELETE FROM pgboss.job WHERE id = $1", [justQueued.bossId]);
+    await q("UPDATE jobs SET cursor = '{\"page\": 2}'::jsonb WHERE id = $1", [gone.jobId]);
+    await liveWorker(60);
+    const finished: { tenantId: string; id: string; status: string }[] = [];
+    const summary = await reconcileJobs(db, {
+      now: new Date(),
+      selfStartedAt: new Date(),
+      logger: noopLogger as never,
+      onJobFinished: async (tenant, job) => {
+        finished.push({ tenantId: tenant, ...job });
+      },
+    });
+    expect(summary).toEqual({ requeued: 0, settled: 0, dropped: 2 });
+    for (const id of [gone.jobId, failed.jobId]) {
+      expect(await jobRow(id)).toMatchObject({
+        status: "failed",
+        failure: { code: "job.dropped", params: expect.objectContaining({ queue: "backup" }) },
+        cursor: null,
+      });
+    }
+    expect((await jobRow(stillWaiting.jobId))?.status).toBe("queued");
+    expect((await jobRow(retrying.jobId))?.status).toBe("queued");
+    expect((await jobRow(justQueued.jobId))?.status).toBe("queued");
+    // Announced like a job a worker ended (job.failed webhook, bell, notification rules).
+    expect(finished.map((job) => job.id).sort()).toEqual([gone.jobId, failed.jobId].sort());
+    expect(finished.every((job) => job.tenantId === tenantId && job.status === "failed")).toBe(
+      true,
+    );
+    // The next pass finds nothing more.
+    expect(
+      await reconcileJobs(db, {
+        now: new Date(),
+        selfStartedAt: new Date(),
+        logger: noopLogger as never,
+      }),
+    ).toEqual({ requeued: 0, settled: 0 });
+  });
+
   it("runs the pass in one worker at a time", async () => {
     const orphan = await running(30);
     await liveWorker(5);
@@ -221,7 +282,7 @@ describe.skipIf(!adminUrl)("reconciling jobs a stopped worker left behind", () =
     expect(await reconcileJobsOnce(db, options)).toEqual({ requeued: 0, settled: 0 });
   });
 
-  it("finds the active rows through their partial index, not by reading every job", async () => {
+  it("finds the active and the waiting rows through their partial indexes, not by reading every job", async () => {
     const plan = async (query: string) => {
       const client = await db.$client.connect();
       try {
@@ -245,6 +306,11 @@ describe.skipIf(!adminUrl)("reconciling jobs a stopped worker left behind", () =
         "SELECT id FROM jobs j WHERE j.status = 'active' AND j.pg_boss_job_id IS NOT NULL AND j.updated_at < now()",
       ),
     ).toContain("jobs_active_boss_idx");
+    expect(
+      await plan(
+        "SELECT id FROM jobs j WHERE j.status = 'queued' AND j.pg_boss_job_id IS NOT NULL AND j.updated_at < now()",
+      ),
+    ).toContain("jobs_queued_boss_idx");
   });
 
   it("cancels an orphan from before restore mode instead of putting it back (a restored dump)", async () => {
