@@ -11,6 +11,8 @@ Stand: Planung, nichts davon ist umgesetzt. Entscheidung des Maintainers (Novemb
 - **Erweiterte Notfall-Übungen** (Disaster-Recovery-Tests) gehören dazu.
 - Die Appliance wird **gehärtet** wie in Abschnitt 8 beschrieben (verifizierter Start, Kernel,
   Dienst, Firewall, Konsole, veraltete Abbilder) und das Docker-Image wie in Abschnitt 8.1.
+- **Edition**: das Docker-Image ("getrennter Speicher") in allen Editionen, das ISO
+  ("unveränderbar") ab Business (Dezember 2026).
 - **Mindestsperre 30 Tage, Wartefrist beim Zurücksetzen 7 Tage** als Standard, bei der Einrichtung
   an der Konsole änderbar (Dezember 2026).
 - ISO und Image lassen sich **über die Oberfläche herunterladen**, mit Hinweis und
@@ -430,8 +432,8 @@ Platten-Code werden geteilt.
 
 ## 17. Offene Fragen an den Maintainer
 
-1. **Edition**: Community oder kostenpflichtig? Vorschlag: Image in der Community-Edition, ISO
-   kostenpflichtig, oder beides wie die übrige Unveränderbarkeit.
+1. ~~**Edition**~~: entschieden (Dezember 2026), das Docker-Image in allen Editionen, das ISO ab
+   Business.
 2. **Band und Speicherknoten in derselben Version**: Beide sind für 0.7 vorgesehen. Reicht die
    Zeit für beides, oder hat eines Vorrang?
 3. ~~**Standard der Mindestsperre** und der Wartefrist beim Zurücksetzen~~: entschieden
