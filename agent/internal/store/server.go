@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -142,6 +143,8 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_key"})
 	case errors.Is(err, ErrShorten):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "cannot_shorten"})
+	case errors.Is(err, syscall.ENOSPC):
+		writeJSON(w, http.StatusInsufficientStorage, map[string]any{"error": "no_space"})
 	default:
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {

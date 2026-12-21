@@ -33,6 +33,7 @@ import type { S3CredentialsSecret, SecretReader, StorageTargets } from "../engin
 import type { StorageBackend } from "./backend.js";
 import { parseImmutabilitySettings, withImmutability } from "./immutability.js";
 import { LocalStorageBackend } from "./local.js";
+import { certificateFingerprint, type NodeCredentials, NodeStorageBackend } from "./node.js";
 import { S3StorageBackend } from "./s3.js";
 import { S3RetryStrategy } from "./s3-retry.js";
 import {
@@ -46,10 +47,10 @@ import {
 // Locations
 // ---------------------------------------------------------------------------
 
-export type StorageKind = "local" | "s3";
+export type StorageKind = "local" | "s3" | "node";
 export type StorageRole = "primary" | "copy";
 
-export const STORAGE_KINDS: readonly StorageKind[] = ["local", "s3"];
+export const STORAGE_KINDS: readonly StorageKind[] = ["local", "s3", "node"];
 
 /** A mounted filesystem: the Docker volume or an NFS share mounted into the containers. */
 export interface LocalStorageLocation {
@@ -71,8 +72,23 @@ export interface S3StorageLocation {
   readonly forcePathStyle: boolean;
 }
 
+/**
+ * A storage node (docs/STORAGE-NODE.md): the service `restow-store`, reached over HTTPS with a
+ * client certificate. Its addressing comes from pairing, never from a form: the address and the
+ * node's own certificate, which this instance trusts alone (pinned by its SHA-256).
+ */
+export interface NodeStorageLocation {
+  readonly kind: "node";
+  /** `https://host[:port]` of the node. */
+  readonly url: string;
+  /** The node's certificate (PEM), kept at pairing. */
+  readonly certificate: string;
+  /** Lowercase hex SHA-256 of the certificate: the node's identity. */
+  readonly fingerprint: string;
+}
+
 /** Where a target keeps its objects: the validated, normalized addressing of a target. */
-export type StorageLocation = LocalStorageLocation | S3StorageLocation;
+export type StorageLocation = LocalStorageLocation | S3StorageLocation | NodeStorageLocation;
 
 /** Region the AWS SDK signs with when none is configured (the S3 default). */
 export const DEFAULT_S3_REGION = "us-east-1";
@@ -84,7 +100,9 @@ export type StorageConfigField =
   | "prefix"
   | "endpoint"
   | "region"
-  | "forcePathStyle";
+  | "forcePathStyle"
+  | "url"
+  | "certificate";
 
 /**
  * Why a field was rejected. Short machine reasons: the API returns them as
@@ -108,6 +126,10 @@ export type StorageConfigReason =
   | "endpoint_path"
   | "endpoint_credentials"
   | "region"
+  /** A storage node's address: `https://host[:port]` only, no path, no credentials. */
+  | "node_url"
+  /** A storage node's certificate is not a readable PEM certificate. */
+  | "certificate"
   | "unknown_kind";
 
 export interface StorageConfigIssue {
@@ -448,13 +470,96 @@ export function validateStorageLocation(
       : { ok: false, issues };
   }
 
+  if (kind === "node") {
+    const url = validateNodeUrl(optionalString(record, "url", issues), issues);
+    const certificate = validateNodeCertificate(record.certificate, issues);
+    return url !== null && certificate !== null && issues.length === 0
+      ? { ok: true, location: { kind: "node", url, ...certificate } }
+      : { ok: false, issues };
+  }
+
   return { ok: false, issues: [{ field: "kind", reason: "unknown_kind" }] };
+}
+
+function validateNodeUrl(
+  raw: string | null | undefined,
+  issues: StorageConfigIssue[],
+): string | null {
+  if (raw === undefined) {
+    return null;
+  }
+  if (raw === null) {
+    issues.push({ field: "url", reason: "required" });
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    issues.push({ field: "url", reason: "node_url" });
+    return null;
+  }
+  // A node speaks TLS only; plain HTTP is never offered, not even on loopback.
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    (url.pathname !== "/" && url.pathname !== "") ||
+    url.search ||
+    url.hash
+  ) {
+    issues.push({ field: "url", reason: "node_url" });
+    return null;
+  }
+  return url.origin;
+}
+
+const MAX_CERTIFICATE_LENGTH = 16_384;
+
+function validateNodeCertificate(
+  raw: unknown,
+  issues: StorageConfigIssue[],
+): { certificate: string; fingerprint: string } | null {
+  if (raw === undefined || raw === null || raw === "") {
+    issues.push({ field: "certificate", reason: "required" });
+    return null;
+  }
+  if (typeof raw !== "string") {
+    issues.push({ field: "certificate", reason: "type" });
+    return null;
+  }
+  const certificate = raw.trim();
+  if (
+    certificate.length > MAX_CERTIFICATE_LENGTH ||
+    !certificate.startsWith("-----BEGIN CERTIFICATE-----")
+  ) {
+    issues.push({ field: "certificate", reason: "certificate" });
+    return null;
+  }
+  try {
+    return { certificate: `${certificate}\n`, fingerprint: certificateFingerprint(certificate) };
+  } catch {
+    issues.push({ field: "certificate", reason: "certificate" });
+    return null;
+  }
+}
+
+/** The first characters of a node's fingerprint, as shown next to its address. */
+export function shortFingerprint(fingerprint: string): string {
+  return fingerprint.slice(0, 16);
 }
 
 /** The `storage_targets.config` addressing keys for a location (no credentials, ever). */
 export function storageLocationConfig(location: StorageLocation): Record<string, unknown> {
   if (location.kind === "local") {
     return { basePath: location.basePath };
+  }
+  if (location.kind === "node") {
+    return {
+      url: location.url,
+      certificate: location.certificate,
+      fingerprint: location.fingerprint,
+    };
   }
   return {
     bucket: location.bucket,
@@ -469,6 +574,9 @@ export function storageLocationConfig(location: StorageLocation): Record<string,
 export function describeStorageLocation(location: StorageLocation): string {
   if (location.kind === "local") {
     return location.basePath;
+  }
+  if (location.kind === "node") {
+    return `node://${new URL(location.url).host} (${shortFingerprint(location.fingerprint)})`;
   }
   const path = location.prefix ? `${location.bucket}/${location.prefix}` : location.bucket;
   const host = location.endpoint ? new URL(location.endpoint).host : "AWS";
@@ -498,6 +606,10 @@ export function storageLocationMoves(current: StorageLocation, next: StorageLoca
       current.prefix !== next.prefix
     );
   }
+  if (current.kind === "node" && next.kind === "node") {
+    // The same node under a new address keeps its data; another node does not.
+    return current.fingerprint !== next.fingerprint;
+  }
   return true;
 }
 
@@ -515,6 +627,9 @@ export function storageLocationsOverlap(a: StorageLocation, b: StorageLocation):
       a.bucket === b.bucket &&
       prefixSegmentsOverlap(a.prefix, b.prefix)
     );
+  }
+  if (a.kind === "node" && b.kind === "node") {
+    return a.fingerprint === b.fingerprint;
   }
   return false;
 }
@@ -562,6 +677,37 @@ export function parseS3CredentialsSecret(raw: string): S3CredentialsSecret {
       ? { sessionToken: parsed.sessionToken }
       : {}),
   };
+}
+
+/** Parse the JSON plaintext of a `node_client` secret: this instance's certificate and key for a node. */
+export function parseNodeClientSecret(raw: string): NodeCredentials {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new StorageTargetError("credentials_invalid", "node client secret is not JSON");
+  }
+  if (
+    !isRecord(parsed) ||
+    typeof parsed.certificate !== "string" ||
+    typeof parsed.privateKey !== "string" ||
+    parsed.certificate.length === 0 ||
+    parsed.privateKey.length === 0
+  ) {
+    throw new StorageTargetError(
+      "credentials_invalid",
+      "node client secret lacks certificate/privateKey",
+    );
+  }
+  return { certificate: parsed.certificate, privateKey: parsed.privateKey };
+}
+
+/** The plaintext stored for a `node_client` secret. */
+export function serializeNodeClientSecret(credentials: NodeCredentials): string {
+  return JSON.stringify({
+    certificate: credentials.certificate,
+    privateKey: credentials.privateKey,
+  });
 }
 
 /** The plaintext stored for an `s3_credentials` secret. */
@@ -628,6 +774,8 @@ export interface OpenedStorageTarget {
 export interface OpenStorageOptions {
   /** Plaintext S3 credentials; omitted = the SDK's default provider chain. */
   readonly credentials?: S3CredentialsSecret;
+  /** This instance's client certificate for a storage node (required for `node`). */
+  readonly nodeCredentials?: NodeCredentials;
   readonly purpose?: StorageClientPurpose;
   /** Inject a client (tests); otherwise one is built from the location. */
   readonly s3Client?: S3Client;
@@ -657,6 +805,22 @@ export function openStorageLocation(
         });
       },
       detectObjectLock: async (now = () => new Date()) => filesystemObjectLock(now()),
+    };
+  }
+
+  if (location.kind === "node") {
+    if (!options.nodeCredentials) {
+      throw new StorageTargetError(
+        "credentials_missing",
+        "a storage node is opened with this instance's client certificate",
+      );
+    }
+    const backend = new NodeStorageBackend(location, options.nodeCredentials);
+    return {
+      location,
+      backend,
+      probe: (probeOptions) => probeStorageBackend(backend, probeOptions),
+      detectObjectLock: (now = () => new Date()) => detectNodeObjectLock(backend, now()),
     };
   }
 
@@ -718,7 +882,8 @@ export async function openStorageTarget(
     );
   }
   let credentials: S3CredentialsSecret | undefined;
-  if (validation.location.kind === "s3" && record.secretRef) {
+  let nodeCredentials: NodeCredentials | undefined;
+  if (validation.location.kind !== "local" && record.secretRef) {
     const raw = await secrets.get(record.secretRef);
     if (raw === null) {
       throw new StorageTargetError(
@@ -726,9 +891,17 @@ export async function openStorageTarget(
         `storage target ${record.id} references a secret that does not exist`,
       );
     }
-    credentials = parseS3CredentialsSecret(raw);
+    if (validation.location.kind === "s3") {
+      credentials = parseS3CredentialsSecret(raw);
+    } else {
+      nodeCredentials = parseNodeClientSecret(raw);
+    }
   }
-  const opened = openStorageLocation(validation.location, { ...options, credentials });
+  const opened = openStorageLocation(validation.location, {
+    ...options,
+    credentials,
+    nodeCredentials,
+  });
   const settings = parseImmutabilitySettings(record.immutability);
   return settings
     ? { ...opened, backend: withImmutability(opened.backend, settings, { targetId: record.id }) }
@@ -1068,6 +1241,7 @@ const NETWORK_CODES: Record<string, StorageErrorCode> = {
   UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "tls",
   ERR_TLS_CERT_ALTNAME_INVALID: "tls",
   EPROTO: "tls",
+  ERR_NODE_CERTIFICATE: "tls",
 };
 
 const S3_NAMES: Record<string, StorageErrorCode> = {
@@ -1092,6 +1266,10 @@ const S3_NAMES: Record<string, StorageErrorCode> = {
   StorageFull: "no_space",
   XMinioStorageFull: "no_space",
   InsufficientStorage: "no_space",
+  // A storage node's answers (agent/internal/store/server.go).
+  not_paired: "access_denied",
+  read_only: "access_denied",
+  no_space: "no_space",
 };
 
 interface ErrorShape {
@@ -1537,6 +1715,29 @@ function capability(
     detail: extra.detail ?? null,
     checkedAt: at.toISOString(),
   };
+}
+
+/**
+ * A storage node enforces its own minimum lock on backup data (docs/STORAGE-NODE.md, section 4):
+ * like a bucket in COMPLIANCE mode, with the node's minimum as the default retention.
+ */
+export async function detectNodeObjectLock(
+  backend: Pick<NodeStorageBackend, "state">,
+  at: Date = new Date(),
+): Promise<ObjectLockCapability> {
+  try {
+    const state = await backend.state();
+    return capability("enabled", at, {
+      mode: "COMPLIANCE",
+      defaultRetentionDays: Math.ceil(state.minLockSeconds / 86_400),
+    });
+  } catch (error) {
+    const code = classifyStorageError(error);
+    return capability("unknown", at, {
+      reason: code === "access_denied" ? "access_denied" : "error",
+      detail: describeStorageError(error),
+    });
+  }
 }
 
 /** A filesystem has no hardware WORM: the honest answer for every local target. */

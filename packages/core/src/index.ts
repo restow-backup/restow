@@ -78,6 +78,7 @@ export * from "./storage/installation-default.js";
 export * from "./storage/local.js";
 export * from "./storage/progress-marker.js";
 export * from "./storage/restore-mode-guard.js";
+export * from "./storage/node.js";
 export * from "./storage/s3.js";
 export * from "./storage/s3-retry.js";
 export * from "./storage/transfer.js";

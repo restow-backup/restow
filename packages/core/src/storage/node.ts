@@ -81,6 +81,14 @@ export function certificateFingerprint(certificate: string | Buffer): string {
   return createHash("sha256").update(der).digest("hex");
 }
 
+/** The node answered with another certificate than the one kept at pairing. */
+function certificateMismatch(): Error {
+  return Object.assign(
+    new Error("the storage node's certificate is not the one paired with this instance"),
+    { code: "ERR_NODE_CERTIFICATE" },
+  );
+}
+
 function encodeKey(key: string): string {
   return key.split("/").map(encodeURIComponent).join("/");
 }
@@ -117,9 +125,7 @@ export class NodeStorageBackend implements StorageBackend {
       rejectUnauthorized: true,
       checkServerIdentity: (_host: string, certificate: PeerCertificate) => {
         const actual = certificate?.raw ? certificateFingerprint(certificate.raw) : "";
-        return actual === pinned
-          ? undefined
-          : new Error("the storage node's certificate is not the one paired with this instance");
+        return actual === pinned ? undefined : certificateMismatch();
       },
     });
   }

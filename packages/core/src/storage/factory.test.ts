@@ -10,6 +10,7 @@ import {
   classifyStorageError,
   DEFAULT_S3_REGION,
   describeStorageLocation,
+  detectNodeObjectLock,
   detectS3ObjectLock,
   endpointNeedsHttps,
   endpointTransport,
@@ -19,21 +20,26 @@ import {
   installationProbePrefix,
   openStorageLocation,
   openStorageTarget,
+  parseNodeClientSecret,
   parseS3CredentialsSecret,
   probeStorageBackend,
   resolveStorageTargets,
   type S3CommandSender,
   StorageTargetError,
   s3ClientConfig,
+  serializeNodeClientSecret,
   serializeS3CredentialsSecret,
   storageLocationConfig,
+  storageLocationMoves,
   storageLocationsOverlap,
   storageProbePrefix,
   validateStorageLocation,
 } from "./factory.js";
 import { LocalStorageBackend } from "./local.js";
+import { NodeStorageBackend } from "./node.js";
 import { S3StorageBackend } from "./s3.js";
 import { S3_RETRY_DELAYS_MS, S3RetryStrategy } from "./s3-retry.js";
+import { NODE_CERTIFICATE_A, NODE_CERTIFICATE_B } from "./testing/node-certificates.js";
 
 const TENANT = "5b6c7d8e-1a2b-4c3d-9e8f-0a1b2c3d4e5f";
 const AT = new Date("2026-09-01T10:00:00.000Z");
@@ -320,6 +326,116 @@ describe("locations", () => {
   });
 });
 
+describe("storage node locations", () => {
+  const node = (url: string, certificate: string) => {
+    const validation = validateStorageLocation("node", { url, certificate });
+    if (!validation.ok) {
+      throw new Error(JSON.stringify(validation.issues));
+    }
+    return validation.location;
+  };
+
+  it("accepts an https address and a certificate, and names the node by its fingerprint", () => {
+    const location = node("https://10.0.0.5:8443/", NODE_CERTIFICATE_A);
+    expect(location).toMatchObject({ kind: "node", url: "https://10.0.0.5:8443" });
+    expect(location.kind === "node" && location.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(describeStorageLocation(location)).toMatch(
+      /^node:\/\/10\.0\.0\.5:8443 \([0-9a-f]{16}\)$/,
+    );
+    expect(validateStorageLocation("node", storageLocationConfig(location))).toEqual({
+      ok: true,
+      location,
+    });
+  });
+
+  it.each([
+    ["http://10.0.0.5:8443", "node_url"],
+    ["http://localhost:8443", "node_url"],
+    ["https://user:pw@node.lan:8443", "node_url"],
+    ["https://node.lan:8443/path", "node_url"],
+    ["not a url", "node_url"],
+  ])("refuses the address %s", (url, reason) => {
+    expect(validateStorageLocation("node", { url, certificate: NODE_CERTIFICATE_A })).toEqual({
+      ok: false,
+      issues: [{ field: "url", reason }],
+    });
+  });
+
+  it("refuses a missing or unreadable certificate", () => {
+    expect(validateStorageLocation("node", { url: "https://node.lan" })).toMatchObject({
+      ok: false,
+      issues: [{ field: "certificate", reason: "required" }],
+    });
+    expect(
+      validateStorageLocation("node", {
+        url: "https://node.lan",
+        certificate: "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+      }),
+    ).toMatchObject({ ok: false, issues: [{ field: "certificate", reason: "certificate" }] });
+  });
+
+  it("treats a node under a new address as the same storage, another node as different", () => {
+    const a = node("https://10.0.0.5:8443", NODE_CERTIFICATE_A);
+    const moved = node("https://node.vpn:9443", NODE_CERTIFICATE_A);
+    const b = node("https://10.0.0.5:8443", NODE_CERTIFICATE_B);
+    expect(storageLocationMoves(a, moved)).toBe(false);
+    expect(storageLocationsOverlap(a, moved)).toBe(true);
+    expect(storageLocationMoves(a, b)).toBe(true);
+    expect(storageLocationsOverlap(a, b)).toBe(false);
+  });
+
+  it("reports the node's minimum lock as a compliance lock, and unknown when it is not reached", async () => {
+    const at = new Date("2026-12-21T10:00:00Z");
+    const reached = await detectNodeObjectLock(
+      {
+        state: async () => ({
+          protocol: 1,
+          version: "x",
+          minLockSeconds: 30 * 86_400,
+          root: "present",
+          time: "",
+        }),
+      },
+      at,
+    );
+    expect(reached).toMatchObject({
+      status: "enabled",
+      mode: "COMPLIANCE",
+      defaultRetentionDays: 30,
+    });
+    const unreachable = await detectNodeObjectLock(
+      {
+        state: async () =>
+          Promise.reject(Object.assign(new Error("refused"), { code: "ECONNREFUSED" })),
+      },
+      at,
+    );
+    expect(unreachable).toMatchObject({ status: "unknown", reason: "error" });
+  });
+
+  it("classifies the node's own refusals", () => {
+    expect(classifyStorageError(Object.assign(new Error("x"), { code: "not_paired" }))).toBe(
+      "access_denied",
+    );
+    expect(
+      classifyStorageError(Object.assign(new Error("x"), { code: "ERR_NODE_CERTIFICATE" })),
+    ).toBe("tls");
+    expect(classifyStorageError(Object.assign(new Error("x"), { code: "no_space" }))).toBe(
+      "no_space",
+    );
+  });
+});
+
+describe("node client secret", () => {
+  it("round-trips and refuses incomplete documents", () => {
+    const credentials = { certificate: "CERT", privateKey: "KEY" };
+    expect(parseNodeClientSecret(serializeNodeClientSecret(credentials))).toEqual(credentials);
+    for (const raw of ["not json", "{}", '{"certificate":"a"}']) {
+      expect(() => parseNodeClientSecret(raw)).toThrow(StorageTargetError);
+    }
+  });
+});
+
 describe("S3 credentials secret", () => {
   it("round-trips", () => {
     const credentials = { accessKeyId: "AKIAEXAMPLE", secretAccessKey: "example-secret" };
@@ -389,6 +505,25 @@ describe("opening targets", () => {
       secrets,
     );
     expect(bucket.backend).toBeInstanceOf(S3StorageBackend);
+  });
+
+  it("opens a storage node with the client certificate from the secret store", async () => {
+    const secrets = new MemorySecretReader({
+      "node-client": serializeNodeClientSecret({
+        certificate: NODE_CERTIFICATE_B,
+        privateKey: "unused until a request is made",
+      }),
+    });
+    const config = { url: "https://10.0.0.5:8443", certificate: NODE_CERTIFICATE_A };
+    await expect(
+      openStorageTarget({ id: "t3", kind: "node", config, secretRef: null }, secrets),
+    ).rejects.toMatchObject({ code: "credentials_missing" });
+    const opened = await openStorageTarget(
+      { id: "t3", kind: "node", config, secretRef: "node-client" },
+      secrets,
+    );
+    expect(opened.backend).toBeInstanceOf(NodeStorageBackend);
+    (opened.backend as NodeStorageBackend).close();
   });
 
   it("refuses invalid configuration and missing secrets", async () => {
