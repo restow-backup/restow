@@ -207,7 +207,7 @@ RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod \
 # (docs/BAREMETAL.md 12.2, RESTOW_PLANNER_BIN) is a link to the agent binary of
 # the image's own architecture in /usr/local/lib/restow; it runs under prlimit
 # from util-linux, which the Debian base brings.
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS agent-dist
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS agent-dist
 ARG RESTOW_VERSION=
 ARG TARGETARCH
 COPY --from=agent-build /out /agent
