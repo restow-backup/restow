@@ -15,6 +15,7 @@ Maintainers (Dezember 2026):
 - **Neue Mandanten starten mit eingeschalteter KI**, abschaltbar je Mandant.
 - **Ein Mandant darf einen eigenen Schlüssel mitbringen** (eigener Vertrag des Kunden mit einem
   Anbieter), Abschnitt 7.4.
+- **Namen und Adressen gehen unverändert** an den Anbieter, ohne Platzhalter (Abschnitt 8).
 
 ## 0. Kurzfassung
 
@@ -102,7 +103,7 @@ ChatEvent = text.delta | tool.call | message.end (usage, stop reason) | error
 
 ### 2.3 Netz
 
-- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 2.
+- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 1.
 - Der Endpunkt wird nur von `provider_admin` gesetzt. Trotzdem lehnt Restow Adressen ab, die auf
   den Host selbst, Link-Local- oder Metadaten-Adressen zeigen, damit das Feld kein Weg in interne
   Dienste wird.
@@ -258,6 +259,10 @@ gehen, bleibt immer sichtbar.
 
 - **Aus bei Auslieferung.** Einschalten nur durch `provider_admin`, mit einem Hinweis, welche Daten
   an den Anbieter gehen (Metadaten, Namen, Adressen, Fehlermeldungen) und welche nie (Inhalte).
+- **Namen und Adressen** von Personen, Postfächern und Websites gehen unverändert an den Anbieter
+  (Entscheidung Dezember 2026), damit Antworten sie nennen und Links auf das richtige Objekt zeigen
+  können. Wer das für einen Kunden nicht will, nimmt den Mandanten aus (7.3) oder lässt ihn seinen
+  eigenen Schlüssel verwenden (7.4).
 - **Je Mandant abschaltbar** (Abschnitt 7.3): Ein Kunde des MSP kann verlangen, dass seine Daten
   nicht an einen KI-Anbieter gehen. Neue Mandanten starten mit eingeschalteter Freigabe
   (Entscheidung Dezember 2026). Bestehende Mandanten bekommen sie beim ersten Einschalten des
@@ -308,11 +313,8 @@ gehen, bleibt immer sichtbar.
 
 ## 12. Offene Fragen an den Maintainer
 
-1. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
-   der Antwort zurückübersetzt werden? Das schützt mehr, macht Antworten aber schlechter und den
-   Bau deutlich aufwendiger.
-2. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
-3. **Masken (K5)** gleich mitbauen oder erst Links?
-4. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
-5. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
+1. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
+2. **Masken (K5)** gleich mitbauen oder erst Links?
+3. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
+4. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
    Sprache der Frage?
