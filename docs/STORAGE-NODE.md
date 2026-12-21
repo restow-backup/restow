@@ -451,3 +451,15 @@ Platten-Code werden geteilt.
 8. **Schwellen und Takte** der Metriken und Übungen wie vorgeschlagen?
 9. **Statusseite**: beim ISO ab Werk eingeschaltet (Vorschlag) oder erst nach Einschalten an
    der Konsole?
+10. **Knoten an einem anderen Standort, nur über VPN erreichbar**: Für die Unveränderbarkeit
+    spielt der Weg keine Rolle. Die Sperren setzt der Knoten selbst durch, und Restow braucht nur
+    einen Port zum Knoten (TLS mit gegenseitig gespeicherten Zertifikaten). Wer das VPN
+    übernimmt, kann trotzdem nichts löschen. Offen ist, wie die Verbindung zustande kommt:
+    - **VPN am Router** (Site-to-Site): Die ISO braucht nichts Zusätzliches. Das geht heute schon.
+    - **Eingebauter Client** (z. B. WireGuard) mit fester Konfiguration, die an der Konsole
+      eingegeben wird: Er wird Teil der gehärteten ISO (Abschnitt 8) und wird mit ihr signiert
+      und aktualisiert.
+
+    Beim Image ist das kein Thema: Der Host bringt seine eigene Verbindung mit. Zu beachten ist
+    auch, dass beim Anbinden der Knoten Restow einmal erreichen muss (Abschnitt 5). Danach
+    verbindet sich nur noch Restow zum Knoten.
