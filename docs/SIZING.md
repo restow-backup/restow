@@ -367,9 +367,10 @@ split before the first backups, because moving a tenant later means backing it u
 
 When one host no longer has the CPU, memory or network for the backups, more workers can run on
 other hosts: **worker nodes**. They work on the same database and the same storage as the main
-host; nothing is split per node. Real failover replication, a second server that takes over when
-the main host fails (active/passive with PostgreSQL replication), is **in development**. A worker
-node adds capacity only: while the main host is down, the nodes wait for it.
+host; nothing is split per node. A worker node adds capacity only: while the main host is down,
+the nodes wait for it. Restow has no failover yet, no second server that takes over when the main
+host fails; it is a design draft, not a feature in development. Until then the way back after
+losing the main host is the restore of the database backup onto a new host (docs/DATABASE.md).
 
 ### What stays on the main host (single instance)
 

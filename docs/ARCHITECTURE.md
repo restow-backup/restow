@@ -1121,7 +1121,9 @@ alle Schritte erledigt oder nicht nötig, verschwindet „Start" aus dem Menü.
   Datenbank, api mit Migrationen, Caddy, Updater, Mounter, Journal-SMTP-Empfang, Importe aus dem
   Server-Ordner, Speicher in Docker-Volumes. PostgreSQL wird standardmäßig nicht veröffentlicht;
   `install.sh --allow-worker <IP>` schaltet TLS und eine auf den Worker-Host beschränkte
-  `pg_hba.conf` ein. Echte Failover-Replikation (aktiv/passiv) ist in Entwicklung.
+  `pg_hba.conf` ein. Failover (ein zweiter Server, der bei Ausfall des Haupt-Hosts übernimmt)
+  gibt es nicht; es ist ein Entwurf, keine Funktion in Entwicklung. Nach Verlust des Haupt-Hosts
+  führt der Weg über die Wiederherstellung der Datenbanksicherung auf einem neuen Host.
 - Admin-Wiederherstellung (`apps/api/src/cli`): Ein verlorener Owner wird über
   die Kommandozeile des Servers wiederhergestellt, nie über den Wizard:
   `docker compose exec api restow admin recover --email <owner>` (Liste:

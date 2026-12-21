@@ -14,6 +14,9 @@ private repository.
 
 - README: the status names the production use of Microsoft 365 backup (single-item restores
   from mailboxes and OneDrive) and what has not been exercised in production yet.
+- docs/SIZING.md and docs/ARCHITECTURE.md no longer call failover to a second server "in
+  development": there is none yet, only a design draft; after losing the main host the way back
+  is the restore of the database backup onto a new host.
 
 ### Fixed
 
