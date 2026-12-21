@@ -208,18 +208,6 @@ func sameContent(path string, digest []byte) (bool, error) {
 	return bytes.Equal(existing.Sum(nil), digest), nil
 }
 
-func syncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	if err := d.Sync(); err != nil && !errors.Is(err, os.ErrInvalid) {
-		return err
-	}
-	return nil
-}
-
 // Open opens key for reading, with its size and modification time.
 func (s *Store) Open(key string) (*os.File, fs.FileInfo, error) {
 	if err := ValidateKey(key); err != nil {

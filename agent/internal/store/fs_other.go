@@ -19,3 +19,7 @@ type Space struct {
 func (s *Store) FreeSpace() (Space, error) { return Space{}, errors.New("not supported") }
 
 func isNotDir(error) bool { return false }
+
+// syncDir does nothing here: Windows does not sync a folder (the node runs on Linux; this keeps
+// the package and its tests building everywhere the agent module is checked).
+func syncDir(string) error { return nil }
