@@ -1,6 +1,7 @@
 # KI-Assistent (Entwurf)
 
-Stand: Planung, nichts davon ist umgesetzt (Dezember 2026). Ziel-Release offen. Wünsche des
+Stand: Planung, nichts davon ist umgesetzt (Dezember 2026). Ziel-Releases: K1 bis K3 in 0.8,
+K4 und K5 in 0.9, K6 danach. Wünsche des
 Maintainers (Dezember 2026):
 
 - Ein **Chat** in der Oberfläche, der Verlauf wird **lokal auf dem Server** gespeichert, die
@@ -314,12 +315,12 @@ gehen, bleibt immer sichtbar.
 
 | | Inhalt |
 |---|---|
-| K1 | Einstellungen: Anbieter, Endpunkt, Schlüssel im Geheimnisspeicher, Prüfung, Modellliste, Testnachricht; drei Adapter; eigener Schlüssel je Mandant |
-| K2 | Chat mit Verlauf und SSE, noch ohne Werkzeuge; Aufbewahrung, Löschen, Verbrauch |
-| K3 | Lesende Werkzeuge mit `READ ONLY`, Rechten, Kürzung, Lese-Audit; Freigabe je Mandant |
-| K4 | Aktionen: Links |
-| K5 | Aktionen: vorausgefüllte Masken |
-| K6 | Chat für Mandanten-Rollen im eigenen Mandanten, im Branding des MSP |
+| K1 (0.8) | Einstellungen: Anbieter, Endpunkt, Schlüssel im Geheimnisspeicher, Prüfung, Modellliste, Testnachricht; drei Adapter; eigener Schlüssel je Mandant |
+| K2 (0.8) | Chat mit Verlauf und SSE, noch ohne Werkzeuge; Aufbewahrung, Löschen, Verbrauch |
+| K3 (0.8) | Lesende Werkzeuge mit `READ ONLY`, Rechten, Kürzung, Lese-Audit; Freigabe je Mandant; `search_backups` über die globale Suche (docs/GLOBAL-SEARCH.md) |
+| K4 (0.9) | Aktionen: Links |
+| K5 (0.9) | Aktionen: vorausgefüllte Masken |
+| K6 (danach) | Chat für Mandanten-Rollen im eigenen Mandanten, im Branding des MSP |
 
 ## 12. Offene Fragen an den Maintainer
 
