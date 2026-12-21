@@ -1,8 +1,12 @@
 # Failover auf einen zweiten Server (Entwurf)
 
 Stand: Planung, nichts davon ist umgesetzt (Dezember 2026). Ziel-Release offen, frühestens nach
-dem Speicherknoten. Dieses Dokument hält fest, wie ein zweiter Server eine Installation übernehmen
-würde, wenn der Haupt-Host ausfällt, und was vorher zu klären ist.
+dem Speicherknoten. Entscheidung des Maintainers (Dezember 2026):
+
+- Failover gibt es **in allen Stufen (F1 bis F4) ab der Business-Edition**.
+
+Dieses Dokument hält fest, wie ein zweiter Server eine Installation übernehmen würde, wenn der
+Haupt-Host ausfällt, und was vorher zu klären ist.
 
 ## 0. Kurzfassung
 
@@ -104,7 +108,7 @@ Wie ein Worker-Knoten, mit eigenem Token-Typ:
   die Platte des Haupt-Hosts nicht füllt, begrenzt `max_slot_wal_keep_size` das (Vorschlag:
   ein Zehntel der freien Platte, höchstens 50 GB). Ist die Grenze erreicht, verliert der Standby
   den Anschluss und muss neu aufgesetzt werden; vorher warnt ein Alarm (Abschnitt 7).
-- **Synchron** als Wahl (Frage 3): kein Datenverlust, aber jeder Commit wartet auf den Standby,
+- **Synchron** als Wahl (Frage 2): kein Datenverlust, aber jeder Commit wartet auf den Standby,
   und fällt der Standby aus, steht der Haupt-Host. Ein Rückfall auf asynchron bei Ausfall des
   Standbys hebt die Zusage wieder auf; deshalb ohne Rückfall oder gar nicht.
 - Migrationen erreichen den Standby über das WAL von selbst. Seine Images müssen trotzdem zum
@@ -212,7 +216,7 @@ Installation › Cluster zeigt den Standby mit:
 - Speicherziele: erreichbar vom Standby ja oder nein.
 - Release-Stand gegen den Haupt-Host.
 
-Alarme (Vorschlag, Schwellen in Frage 6):
+Alarme (Vorschlag, Schwellen in Frage 5):
 
 - `standby.lagging`: Rückstand über 5 Minuten.
 - `standby.unreachable`: kein Kontakt seit 10 Minuten.
@@ -258,17 +262,15 @@ Alarme (Vorschlag, Schwellen in Frage 6):
 
 ## 11. Offene Fragen an den Maintainer
 
-1. **Edition**: Nur Service Provider, ab Business, oder für alle? Vorschlag: ab Business, weil es
-   die Installation absichert und nicht mehr Mandanten bringt.
-2. **Ziel-Release**: nach dem Speicherknoten, also 0.8, oder vorgezogen? F1 allein ist klein und
+1. **Ziel-Release**: nach dem Speicherknoten, also 0.8, oder vorgezogen? F1 allein ist klein und
    schon nützlich.
-3. **Synchron** als Wahl anbieten oder nur asynchron? Vorschlag: nur asynchron, weil der
+2. **Synchron** als Wahl anbieten oder nur asynchron? Vorschlag: nur asynchron, weil der
    Wiederherstellungsmodus den Rückstand sicher abfängt und ein synchroner Standby den Haupt-Host
    bei jedem Ausfall des Standbys anhält.
-4. **Automatisches Umschalten** (F4) überhaupt planen? Es braucht eine dritte Stimme, und ein
+3. **Automatisches Umschalten** (F4) überhaupt planen? Es braucht eine dritte Stimme, und ein
    Fehler dort kostet mehr als ein paar Minuten Handarbeit.
-5. **Adresse**: Reichen Beispiel-Skripte, oder soll Restow einzelne Anbieter selbst umschalten?
-6. **Schwellen** der Alarme wie in Abschnitt 7?
-7. **Wiederherstellen während des Ausfalls**: Soll der Standby schon vor der Übernahme Dateien zum
+4. **Adresse**: Reichen Beispiel-Skripte, oder soll Restow einzelne Anbieter selbst umschalten?
+5. **Schwellen** der Alarme wie in Abschnitt 7?
+6. **Wiederherstellen während des Ausfalls**: Soll der Standby schon vor der Übernahme Dateien zum
    Herunterladen anbieten (nur lesend, aus der Replik und dem Speicher)? Das wäre der häufigste
    Wunsch im Ernstfall, braucht aber eine eigene, lesende Oberfläche.
