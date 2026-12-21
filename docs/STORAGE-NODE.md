@@ -1,6 +1,8 @@
 # Speicherknoten für unveränderbare Sicherungen (Entwurf, Roadmap 0.7.0)
 
-Stand: Planung, nichts davon ist umgesetzt. Entscheidung des Maintainers (November 2026):
+Stand: in Arbeit für 0.7. Umgesetzt ist der Dienst `restow-store` aus Abschnitt 4 (`agent/internal/store`,
+`agent/cmd/restow-store`): Regeln, Ablage mit Sperr-Journal, HTTPS mit gepinnten
+Client-Zertifikaten (Rollen Server und Notfall-Lesezugang). Alles andere ist Planung. Entscheidung des Maintainers (November 2026):
 
 - Der Speicherknoten kommt auf die Roadmap für **0.7.0**.
 - Der Knoten bekommt eine **minimalistische Weboberfläche, nur lesend**.
