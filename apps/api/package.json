@@ -44,10 +44,10 @@
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",
-    "@types/react": "^19.0.2",
+    "@types/react": "^19.3.4",
     "@types/sanitize-html": "^2.16.2",
     "@types/smtp-server": "^3.5.13",
-    "tsx": "^4.19.0",
+    "tsx": "^4.23.16",
     "unpdf": "^2.2.1"
   }
 }
