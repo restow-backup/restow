@@ -270,7 +270,9 @@
       "objects": "Geschützte Objekte",
       "tenants": "Mandant wechseln",
       "preferences": "Darstellung und Sprache",
-      "account": "Konto"
+      "account": "Konto",
+      "objectsAllTenants": "Geschützte Objekte in allen Mandanten",
+      "machines": "Rechner in allen Mandanten"
     },
     "objectKinds": {
       "mailbox": "Postfach",
@@ -279,6 +281,9 @@
       "group": "Microsoft-365-Gruppe",
       "imap": "IMAP-Konto"
     },
+    "hitIn": "{kind} · {tenant}",
+    "hitInRevoked": "{kind} · {tenant} · widerrufen",
+    "machine": "Rechner",
     "switchTo": "Zu {name} wechseln",
     "theme": "Darstellung: {theme}",
     "language": "Sprache: {language}",

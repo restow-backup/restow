@@ -10,6 +10,14 @@ private repository.
 
 ## [Unreleased]
 
+### Added
+
+- Command palette (Ctrl+K, on macOS Cmd+K): a provider admin now finds protected objects and
+  machines in every tenant the provider team role covers, not only in the active tenant. Each hit
+  names its tenant; choosing it switches to that tenant and opens the object on its protection
+  page or the machine's page. A member limited to some tenants finds only in those. Only names,
+  addresses and host names are searched (`GET /api/v1/search/palette`, docs/ARCHITECTURE.md).
+
 ### Changed
 
 - README: the status names the production use of Microsoft 365 backup (single-item restores

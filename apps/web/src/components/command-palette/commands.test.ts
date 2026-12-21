@@ -9,6 +9,7 @@ import { canAccess } from "@/lib/session";
 import {
   buildPaletteGroups,
   commandValue,
+  crossTenantGroups,
   objectGroup,
   type PaletteCommand,
   type PaletteGroup,
@@ -476,6 +477,66 @@ describe("objectGroup", () => {
     });
     // The typed text stays a keyword, so the client filter keeps server hits.
     expect(group?.commands[0]?.keywords).toContain("anna");
+  });
+});
+
+describe("crossTenantGroups", () => {
+  it("offers nothing without hits", () => {
+    expect(crossTenantGroups(undefined, "anna", t)).toEqual([]);
+    expect(crossTenantGroups({ objects: [], machines: [] }, "anna", t)).toEqual([]);
+  });
+
+  it("names each hit's tenant and opens it there, switching the tenant first", () => {
+    const groups = crossTenantGroups(
+      {
+        objects: [
+          {
+            tenantId: "t-beta",
+            tenantName: "Beta GmbH",
+            id: "o1",
+            kind: "mailbox",
+            displayName: "Anna Muster",
+            email: "anna@beta.example",
+            externalId: "x1",
+            sourceName: "Beta M365",
+          },
+        ],
+        machines: [
+          {
+            tenantId: "t-alpha",
+            tenantName: "Alpha AG",
+            id: "e1",
+            hostname: "web01",
+            displayName: null,
+            revoked: true,
+          },
+        ],
+      },
+      "an",
+      t,
+    );
+    expect(groups.map((group) => group.id)).toEqual(["objects-all", "machines-all"]);
+    const [object] = groups[0]?.commands ?? [];
+    expect(object?.label).toBe("Anna Muster");
+    expect(object?.hint).toBe("search.hitIn(search.objectKinds.mailbox,Beta GmbH)");
+    expect(object?.action).toEqual({
+      kind: "tenantNavigate",
+      tenant: { id: "t-beta", name: "Beta GmbH" },
+      to: "/tenants/t-beta/protection",
+      search: { q: "anna@beta.example" },
+    });
+    // The typed text and the tenant stay keywords, so the client filter keeps server hits.
+    expect(object?.keywords).toEqual(expect.arrayContaining(["an", "Beta GmbH"]));
+    const [machine] = groups[1]?.commands ?? [];
+    expect(machine?.label).toBe("web01");
+    expect(machine?.hint).toBe("search.hitInRevoked(search.machine,Alpha AG)");
+    expect(machine?.action).toEqual({
+      kind: "tenantNavigate",
+      tenant: { id: "t-alpha", name: "Alpha AG" },
+      to: "/inventory/e1",
+    });
+    // Two hits with the same id in different tenants stay apart.
+    expect(object?.id).toBe("object:t-beta:o1");
   });
 });
 

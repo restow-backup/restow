@@ -270,7 +270,9 @@
       "objects": "Protected objects",
       "tenants": "Switch tenant",
       "preferences": "Appearance and language",
-      "account": "Account"
+      "account": "Account",
+      "objectsAllTenants": "Protected objects in all tenants",
+      "machines": "Machines in all tenants"
     },
     "objectKinds": {
       "mailbox": "Mailbox",
@@ -279,6 +281,9 @@
       "group": "Microsoft 365 group",
       "imap": "IMAP account"
     },
+    "hitIn": "{kind} · {tenant}",
+    "hitInRevoked": "{kind} · {tenant} · revoked",
+    "machine": "Machine",
     "switchTo": "Switch to {name}",
     "theme": "Appearance: {theme}",
     "language": "Language: {language}",

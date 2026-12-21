@@ -542,6 +542,9 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   // The live map: every visible tenant, or the one in focus.
   "GET /api/v1/capacity/map": view(LIST),
   "GET /api/v1/capacity/map/:tenantId": view(byParam("tenantId")),
+  // The command palette's search across tenants (features/search): names and addresses of
+  // objects and machines, narrowed by the handler to the tenants the member's team role covers.
+  "GET /api/v1/search/palette": view(LIST),
   // What runs right now, for the "All tenants" start page: narrowed by the handler to the
   // tenants the member's team role covers, like the tenant list.
   "GET /api/v1/tenant-running": view(LIST),

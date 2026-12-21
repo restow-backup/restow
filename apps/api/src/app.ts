@@ -105,6 +105,8 @@ import { mountPath as runningMountPath } from "./features/running/meta.js";
 import { runningRoutes } from "./features/running/routes.js";
 import { mountPath as schedulesMountPath } from "./features/schedules/meta.js";
 import { schedulesRoutes } from "./features/schedules/routes.js";
+import { mountPath as searchMountPath } from "./features/search/meta.js";
+import { searchRoutes } from "./features/search/routes.js";
 import { mountPath as settingsMountPath } from "./features/settings/meta.js";
 import { settingsRoutes } from "./features/settings/routes.js";
 import { mountPath as snapshotsMountPath } from "./features/snapshots/meta.js";
@@ -318,6 +320,7 @@ export function buildApp() {
   app.route(`${API_V1}${usageMountPath}`, usageRoutes);
   app.route(`${API_V1}${tenantJobsMountPath}`, tenantJobsRoutes);
   app.route(`${API_V1}${capacityMountPath}`, capacityRoutes);
+  app.route(`${API_V1}${searchMountPath}`, searchRoutes);
   app.route(`${API_V1}${runningMountPath}`, runningRoutes);
   app.route(`${API_V1}${settingsMountPath}`, settingsRoutes);
   app.route(`${API_V1}${endpointsMountPath}`, endpointsRoutes);

@@ -16,8 +16,10 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import type { PaletteSearchResult } from "@/components/command-palette/api";
 import { PALETTES, type Palette, type Theme } from "@/components/theme-provider";
 import { directoryPath } from "@/features/directory/search";
+import { endpointDetailTo } from "@/features/endpoints/paths";
 import { visibleSectionMeta } from "@/features/tenant-page/meta";
 import { TENANTS_PATH } from "@/features/tenants/paths";
 import { ACCOUNT_PATH } from "@/lib/entry";
@@ -46,6 +48,13 @@ import { tenantPagePath } from "@/lib/tenant-paths";
 export type PaletteAction =
   | { kind: "navigate"; to: string; search?: Record<string, unknown> }
   | { kind: "tenant"; tenant: Pick<SessionTenant, "id" | "name"> }
+  /** Make `tenant` the active tenant (when it is not), then open `to` in it. */
+  | {
+      kind: "tenantNavigate";
+      tenant: Pick<SessionTenant, "id" | "name">;
+      to: string;
+      search?: Record<string, unknown>;
+    }
   | { kind: "theme"; theme: Theme }
   | { kind: "scheme"; palette: Palette }
   | { kind: "language"; language: SupportedLanguage }
@@ -342,6 +351,75 @@ export function objectGroup(
       };
     }),
   };
+}
+
+/**
+ * Objects and machines of every tenant a provider admin may enter (api features/search). A hit
+ * names its tenant; choosing it makes that tenant the active one and opens the object on its
+ * protection page, or the machine's page. Null groups are left out.
+ */
+export function crossTenantGroups(
+  result: PaletteSearchResult | undefined,
+  search: string,
+  t: Translate,
+): PaletteGroup[] {
+  if (!result) {
+    return [];
+  }
+  const groups: PaletteGroup[] = [];
+  if (result.objects.length > 0) {
+    groups.push({
+      id: "objects-all",
+      heading: t("search.groups.objectsAllTenants"),
+      commands: result.objects.map((object) => {
+        const name = protectedObjectName(object);
+        return {
+          id: `object:${object.tenantId}:${object.id}`,
+          label: name,
+          keywords: [
+            search,
+            object.email ?? "",
+            object.externalId,
+            object.sourceName,
+            object.tenantName,
+          ],
+          icon: OBJECT_ICONS[object.kind],
+          action: {
+            kind: "tenantNavigate",
+            tenant: { id: object.tenantId, name: object.tenantName },
+            to: tenantPagePath(object.tenantId, "protection"),
+            search: { q: object.email ?? name },
+          },
+          hint: t("search.hitIn", {
+            kind: t(`search.objectKinds.${object.kind}`),
+            tenant: object.tenantName,
+          }),
+        };
+      }),
+    });
+  }
+  if (result.machines.length > 0) {
+    groups.push({
+      id: "machines-all",
+      heading: t("search.groups.machines"),
+      commands: result.machines.map((machine) => ({
+        id: `machine:${machine.tenantId}:${machine.id}`,
+        label: machine.displayName ?? machine.hostname,
+        keywords: [search, machine.hostname, machine.tenantName],
+        icon: Monitor,
+        action: {
+          kind: "tenantNavigate",
+          tenant: { id: machine.tenantId, name: machine.tenantName },
+          to: endpointDetailTo(machine.id) as string,
+        },
+        hint: t(machine.revoked ? "search.hitInRevoked" : "search.hitIn", {
+          kind: t("search.machine"),
+          tenant: machine.tenantName,
+        }),
+      })),
+    });
+  }
+  return groups;
 }
 
 export function buildPaletteGroups(input: PaletteInput): PaletteGroup[] {

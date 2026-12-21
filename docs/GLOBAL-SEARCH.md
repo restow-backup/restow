@@ -44,6 +44,10 @@ Entscheidungen des Maintainers (Dezember 2026):
 | Proxmox VE, VMs | nein; der Explorer liest die Platten live aus dem Chunk-Speicher (`packages/core/src/pve/guestfs`, ext, XFS, NTFS, FAT) | nein |
 | Datenbanken | Datenbank- und Sicherungsnamen | nein, und nicht vorgesehen |
 
+Die **Befehlspalette** (Strg+K) gibt es seit 0.2: Seiten, Mandantenwechsel, Darstellung, Sprache,
+Konto und, ab zwei Zeichen, die geschützten Objekte des aktiven Mandanten
+(`apps/web/src/components/command-palette`). S1 baut sie aus, statt eine neue zu bauen.
+
 `manifest_versions` hat heute nur Indizes je geschütztem Objekt (Pfad, übergeordneter Pfad,
 Element-Id), keinen Index über Namen quer über Objekte oder Mandanten.
 
@@ -209,7 +213,7 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 | | Inhalt |
 |---|---|
-| S1 (0.7) | Palette mit Strg+K: Navigation, Mandanten, Objekte, Aufträge |
+| S1 (0.7) | Vorhandene Palette: für das Provider-Team Objekte und Rechner aller betreuten Mandanten, Treffer wechseln den Mandanten (umgesetzt, `features/search`); Aufträge und Läufe folgen mit S2 |
 | S2 (0.7) | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung |
 | S3 (0.8) | Katalog für Rechner und Proxmox-Container, Aufbau für bestehende Sicherungen; danach Proxmox-VMs |
 | S4 (0.9) | Inhalte von Mails, je Mandant einschaltbar |

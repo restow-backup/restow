@@ -5,9 +5,11 @@ import { Check } from "lucide-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
+import { fetchPaletteSearch } from "@/components/command-palette/api";
 import {
   buildPaletteGroups,
   commandValue,
+  crossTenantGroups,
   OBJECTS_NAV_COMMAND_ID,
   objectGroup,
   type PaletteAction,
@@ -41,7 +43,9 @@ import { useNavItems } from "@/lib/use-nav-items";
  * Command palette (Cmd/Ctrl+K): jump to any page the active role may open
  * (locked menu entries are left out), switch the tenant, change appearance or language, open account
  * security or sign out; with two or more characters typed it also finds the
- * active tenant's protected objects. The provider owns the open state and the shortcut,
+ * protected objects: a tenant's own roles in the active tenant, a provider admin in every tenant
+ * the provider team role covers, with machines too (docs/GLOBAL-SEARCH.md S1). The provider owns
+ * the open state and the shortcut,
  * so the top bar's search button and the keyboard open the same palette.
  */
 
@@ -98,6 +102,7 @@ function CommandPalette() {
     activeTenant,
     isProviderAdmin,
     providerAllTenants,
+    setActiveTenant,
   } = useSession();
   const { theme, setTheme, palette, setPalette } = useTheme();
   const switchTenant = useSwitchTenant();
@@ -167,15 +172,29 @@ function CommandPalette() {
         sort: "name",
         order: "asc",
       }),
-    enabled: open && canSearchObjects && activeTenant !== null && debouncedSearch.length >= 2,
+    enabled:
+      open &&
+      !isProviderAdmin &&
+      canSearchObjects &&
+      activeTenant !== null &&
+      debouncedSearch.length >= 2,
     staleTime: 30_000,
   });
-  const foundObjects = objectGroup(
-    debouncedSearch.length >= 2 ? objects.data?.items : undefined,
-    debouncedSearch,
-    t,
-  );
-  const groups = foundObjects ? [foundObjects, ...baseGroups] : baseGroups;
+  // A provider admin searches every tenant the team role covers, objects and machines.
+  const acrossTenants = useQuery({
+    queryKey: ["command-palette", "across-tenants", debouncedSearch],
+    queryFn: () => fetchPaletteSearch(debouncedSearch),
+    enabled: open && isProviderAdmin && debouncedSearch.length >= 2,
+    staleTime: 30_000,
+  });
+  const searching = debouncedSearch.length >= 2;
+  const foundObjects = isProviderAdmin
+    ? null
+    : objectGroup(searching ? objects.data?.items : undefined, debouncedSearch, t);
+  const foundAcross = isProviderAdmin
+    ? crossTenantGroups(searching ? acrossTenants.data : undefined, debouncedSearch, t)
+    : [];
+  const groups = [...foundAcross, ...(foundObjects ? [foundObjects] : []), ...baseGroups];
 
   const run = (action: PaletteAction) => {
     keepFocusOnPage.current = action.kind === "navigate";
@@ -189,6 +208,15 @@ function CommandPalette() {
         break;
       case "tenant":
         switchTenant(action.tenant);
+        break;
+      case "tenantNavigate":
+        if (action.tenant.id !== activeTenant?.id) {
+          setActiveTenant(action.tenant.id);
+        }
+        void navigate({
+          to: action.to as LinkProps["to"],
+          ...(action.search ? { search: action.search as never } : {}),
+        });
         break;
       case "theme":
         setTheme(action.theme);

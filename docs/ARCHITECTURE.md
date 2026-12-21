@@ -1103,6 +1103,14 @@ alle Schritte erledigt oder nicht nötig, verschwindet „Start" aus dem Menü.
   neuen Host). Bleibt eine Aktivierung `needs_attention`, zeigt der letzte Schritt den Grund aus
   dem öffentlichen Setup-Zustand und die Befehle zum Abschließen. `POST /api/v1/setup` antwortet während einer
   Wiederherstellung 409 `restore-in-progress`.
+- Suche der Befehlspalette über Mandanten (`apps/api/src/features/search`, `GET
+  /api/v1/search/palette`, docs/GLOBAL-SEARCH.md Stufe S1): nur Provider-Admins, eingeschränkt auf
+  die Mandanten ihrer Rolle im Provider-Team (`view(LIST)`, `providerMayEnterTenant`). Gesucht
+  werden Anzeigename, Adresse, UPN und externe Id geschützter Objekte sowie Host- und Anzeigename von
+  Rechnern, mit einer Abfrage je Art auf dem Installations-Pool, beschränkt auf die Ids der Mandanten
+  (wie die Kapazitätskarte), höchstens acht Treffer je Art, Namen mit dem Suchwort am Anfang zuerst.
+  Ein Treffer wechselt im Browser zu seinem Mandanten und öffnet dort die Seite. Mandanten-Rollen
+  suchen weiter im aktiven Mandanten über `/directory/objects`.
 - Worker-Knoten (`apps/api/src/features/cluster`, Installation › Cluster, docs/SIZING.md
   „Several hosts: worker nodes“): Der Inhaber stellt ein Einmal-Beitrittstoken aus (`rsj_…`,
   nur ein Hash gespeichert, einmal gültig, 15 Minuten bis 24 Stunden, optional an die Adresse
