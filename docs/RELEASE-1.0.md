@@ -18,8 +18,9 @@ Belegt heißt: auf echten Systemen im Betrieb, nicht nur gegen Simulatoren in CI
 | A1 | Microsoft 365: einzelne Elemente aus Postfächern und OneDrive wiederhergestellt | erfüllt | Täglicher Einsatz seit Oktober 2026, intern und bei Kunden, alle Wiederherstellungen fehlerfrei |
 | A2 | Microsoft 365: ein ganzes Postfach wiederhergestellt und gegen das Original verglichen | offen | |
 | A3 | SharePoint, Gruppen und Teams: je eine Wiederherstellung in der Praxis, sonst Vorschau | offen | |
-| A4 | Agent Linux und Windows: Dateiwiederherstellung auf echten Maschinen | Angabe offen | |
-| A5 | Proxmox VE: Sicherung, Wiederherstellung und Boot-Test auf einem echten Knoten | Angabe offen | |
+| A4 | Agent Linux: Sicherung und Dateiwiederherstellung auf echten Maschinen | teilweise | Sicherungen seit Wochen im Betrieb; die gefundenen Fehler sind in späteren Versionen behoben, seit 0.5 und 0.6 stabil. Eine Wiederherstellung ist noch zu bestätigen |
+| A4b | Agent Windows: Sicherung und Dateiwiederherstellung auf echten Maschinen, sonst Vorschau | offen | Windows ist seit 0.5.0 als Vorschau gekennzeichnet |
+| A5 | Proxmox VE: Sicherung, Wiederherstellung und Boot-Test auf einem echten Knoten | teilweise | Seit Wochen im Betrieb; die gefundenen Fehler sind in späteren Versionen behoben, seit 0.5 und 0.6 stabil. Wiederherstellung und Boot-Test sind noch zu bestätigen |
 | A6 | Bare Metal: eine Wiederherstellung auf echter Hardware, sonst Vorschau | offen | Bisher nur in CI unter QEMU/KVM (Known Issue seit 0.5.0) |
 | A7 | IMAP und Dateifreigaben: Wiederherstellung gegen echte Server | Angabe offen | Release-Smoke nur gegen Testserver und Samba |
 
