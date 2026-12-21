@@ -13,6 +13,8 @@ Maintainers (Dezember 2026):
 - **Zunächst nur das Provider-Team** chattet. Mandanten-Rollen bekommen den Chat in einer späteren
   Stufe (K6).
 - **Neue Mandanten starten mit eingeschalteter KI**, abschaltbar je Mandant.
+- **Ein Mandant darf einen eigenen Schlüssel mitbringen** (eigener Vertrag des Kunden mit einem
+  Anbieter), Abschnitt 7.4.
 
 ## 0. Kurzfassung
 
@@ -100,7 +102,7 @@ ChatEvent = text.delta | tool.call | message.end (usage, stop reason) | error
 
 ### 2.3 Netz
 
-- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 3.
+- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 2.
 - Der Endpunkt wird nur von `provider_admin` gesetzt. Trotzdem lehnt Restow Adressen ab, die auf
   den Host selbst, Link-Local- oder Metadaten-Adressen zeigen, damit das Feld kein Weg in interne
   Dienste wird.
@@ -233,7 +235,18 @@ Mandanten-Rollen gelten erst ab K6. Die Werkzeuge prüfen den Bereich
 - Der Verbrauch wird **je Bereich** gezählt: je Mandant und für den Provider-Bereich. Damit kann
   der MSP die KI-Nutzung seinen Kunden weiterberechnen; die Zahlen erscheinen neben der übrigen
   Nutzung des Mandanten.
-- Eigener Schlüssel je Mandant (der Kunde bringt seinen Vertrag mit): Frage 1.
+- **Eigener Schlüssel je Mandant** (Entscheidung Dezember 2026): Ein Kunde kann seinen eigenen
+  Vertrag mitbringen. Unter Mandant › KI-Assistent stehen dann eigener Anbieter, Endpunkt,
+  Schlüssel und Modell, mit derselben Prüfung wie in 2.1. Eingetragen wird er vom Provider-Team
+  (ab K6 auch vom `tenant_admin`), versiegelt mit dem Schlüssel des Mandanten.
+  - Unterhaltungen **im Bereich dieses Mandanten** laufen ausschließlich über seinen Schlüssel. Ist
+    er ungültig oder abgelaufen, sagt der Chat das; es gibt **keinen stillen Rückfall** auf den
+    Schlüssel der Installation, weil der Kunde gerade das ausschließen will.
+  - Im **Provider-Bereich** würden seine Daten über den Schlüssel des MSP laufen. Deshalb ist ein
+    Mandant mit eigenem Schlüssel dort **ausgenommen** und wird als ausgenommen gezählt, außer der
+    Mandant erlaubt es ausdrücklich ("auch über den Schlüssel des Dienstleisters").
+  - Der Verbrauch wird wie sonst gezählt und als "eigener Schlüssel" gekennzeichnet, damit er nicht
+    in eine Weiterberechnung des MSP fällt.
 
 ### 7.5 Erscheinungsbild
 
@@ -269,7 +282,9 @@ gehen, bleibt immer sichtbar.
   will, muss scheitern. Ein Wächter in der CI schlägt fehl, wenn ein Werkzeug ohne Lese-Kennzeichen
   registriert wird.
 - **Rechte und Bereiche**: Benutzer A liest keine Unterhaltung von B; eine Unterhaltung im Bereich
-  von Mandant A liefert nichts von Mandant B, auch für `provider_admin`; ein Teammitglied mit
+  von Mandant A liefert nichts von Mandant B, auch für `provider_admin`; ein Mandant mit eigenem
+  Schlüssel läuft nur über diesen, ohne Rückfall, und fehlt im Provider-Bereich ohne seine
+  Erlaubnis; ein Teammitglied mit
   ausgewählten Mandanten sieht im Provider-Bereich nur diese; ein abgeschalteter Mandant fehlt in
   jedem Bereich und wird als ausgenommen gezählt; der Verbrauch landet beim richtigen Bereich.
 - **Aktionen**: unbekannte Route, fremde URL, Maske ohne Recht, ungültige Vorschlagswerte werden
@@ -284,7 +299,7 @@ gehen, bleibt immer sichtbar.
 
 | | Inhalt |
 |---|---|
-| K1 | Einstellungen: Anbieter, Endpunkt, Schlüssel im Geheimnisspeicher, Prüfung, Modellliste, Testnachricht; drei Adapter |
+| K1 | Einstellungen: Anbieter, Endpunkt, Schlüssel im Geheimnisspeicher, Prüfung, Modellliste, Testnachricht; drei Adapter; eigener Schlüssel je Mandant |
 | K2 | Chat mit Verlauf und SSE, noch ohne Werkzeuge; Aufbewahrung, Löschen, Verbrauch |
 | K3 | Lesende Werkzeuge mit `READ ONLY`, Rechten, Kürzung, Lese-Audit; Freigabe je Mandant |
 | K4 | Aktionen: Links |
@@ -293,13 +308,11 @@ gehen, bleibt immer sichtbar.
 
 ## 12. Offene Fragen an den Maintainer
 
-1. **Eigener Schlüssel je Mandant** zulassen (der Kunde bringt seinen eigenen Vertrag mit), oder
-   nur der Schlüssel der Installation (Vorschlag für den Anfang)?
-2. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
+1. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
    der Antwort zurückübersetzt werden? Das schützt mehr, macht Antworten aber schlechter und den
    Bau deutlich aufwendiger.
-3. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
-4. **Masken (K5)** gleich mitbauen oder erst Links?
-5. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
-6. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
+2. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
+3. **Masken (K5)** gleich mitbauen oder erst Links?
+4. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
+5. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
    Sprache der Frage?
