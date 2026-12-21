@@ -488,6 +488,10 @@
       "restore_mode_hold": {
         "title": "The job was held after the database was restored",
         "why": "The job was created before the database dump was restored, while restore mode is on. {appName} does not continue such jobs: the restored database may not know what the job did after the dump. Backups of earlier runs are not affected."
+      },
+      "dropped": {
+        "title": "The job was never started",
+        "why": "The job waited in the queue, but no worker took it before the queue dropped it at the end of its retention time. It can no longer run, so it was closed as failed. The next scheduled run backs up again; backups of earlier runs are not affected."
       }
     },
     "unknown": {
@@ -923,7 +927,8 @@
     "free_sql_staging": "Free space on the drive of the staging folder, or choose a staging folder on a larger drive in the backup job.",
     "check_sql_database": "Bring the database online, or leave it out in the backup job.",
     "choose_sql_restore_name": "Choose another name for the restored database.",
-    "free_sql_restore_space": "Free space on the drives of the data and log folders of the instance, or choose a smaller backup."
+    "free_sql_restore_space": "Free space on the drives of the data and log folders of the instance, or choose a smaller backup.",
+    "check_workers_take_queue": "Check under Server & operation that a worker is running and takes jobs of this kind. Start the job again if it is still needed."
   },
   "go": {
     "settings_microsoft": "Open Microsoft 365 settings",
