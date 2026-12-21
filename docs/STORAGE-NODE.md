@@ -11,6 +11,8 @@ Stand: Planung, nichts davon ist umgesetzt. Entscheidung des Maintainers (Novemb
 - **Erweiterte Notfall-Übungen** (Disaster-Recovery-Tests) gehören dazu.
 - Die Appliance wird **gehärtet** wie in Abschnitt 8 beschrieben (verifizierter Start, Kernel,
   Dienst, Firewall, Konsole, veraltete Abbilder) und das Docker-Image wie in Abschnitt 8.1.
+- **Mindestsperre 30 Tage, Wartefrist beim Zurücksetzen 7 Tage** als Standard, bei der Einrichtung
+  an der Konsole änderbar (Dezember 2026).
 - ISO und Image lassen sich **über die Oberfläche herunterladen**, mit Hinweis und
   Fingerabdruck-Abgleich an der Konsole des Knotens (Abschnitt 9.1).
 
@@ -432,8 +434,8 @@ Platten-Code werden geteilt.
    kostenpflichtig, oder beides wie die übrige Unveränderbarkeit.
 2. **Band und Speicherknoten in derselben Version**: Beide sind für 0.7 vorgesehen. Reicht die
    Zeit für beides, oder hat eines Vorrang?
-3. **Standard der Mindestsperre** (Vorschlag 30 Tage) und der Wartefrist beim Zurücksetzen
-   (Vorschlag 7 Tage).
+3. ~~**Standard der Mindestsperre** und der Wartefrist beim Zurücksetzen~~: entschieden
+   (Dezember 2026), 30 Tage Mindestsperre und 7 Tage Wartefrist, an der Konsole änderbar.
 4. ~~**Secure Boot** für das ISO~~: entschieden (November 2026), mit verifiziertem Start
    (Abschnitt 8).
 5. **Parität** (RAID6) für große Knoten: in 0.7.0 weglassen (Vorschlag) oder gleich mitbauen?
