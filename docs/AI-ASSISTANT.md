@@ -16,6 +16,7 @@ Maintainers (Dezember 2026):
 - **Ein Mandant darf einen eigenen Schlüssel mitbringen** (eigener Vertrag des Kunden mit einem
   Anbieter), Abschnitt 7.4.
 - **Namen und Adressen gehen unverändert** an den Anbieter, ohne Platzhalter (Abschnitt 8).
+- **Endpunkte im eigenen Netz dürfen `http` nutzen**, mit Warnung (Abschnitt 2.3).
 
 ## 0. Kurzfassung
 
@@ -103,10 +104,17 @@ ChatEvent = text.delta | tool.call | message.end (usage, stop reason) | error
 
 ### 2.3 Netz
 
-- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 1.
-- Der Endpunkt wird nur von `provider_admin` gesetzt. Trotzdem lehnt Restow Adressen ab, die auf
-  den Host selbst, Link-Local- oder Metadaten-Adressen zeigen, damit das Feld kein Weg in interne
-  Dienste wird.
+- **`https`** für jeden Endpunkt im Internet.
+- **`http` nur im eigenen Netz** (Entscheidung Dezember 2026), für selbst betriebene Modelle: nur
+  wenn der Name auf eine private Adresse auflöst (IPv4 10/8, 172.16/12, 192.168/16, IPv6 fc00::/7),
+  geprüft bei jeder Verbindung, nicht nur beim Speichern. Die Maske warnt deutlich, dass Fragen,
+  Antworten, gelesene Daten und der Schlüssel dann unverschlüsselt durch das Netz gehen, und
+  verlangt eine Bestätigung. Installation › KI-Assistent zeigt den Endpunkt danach dauerhaft als
+  "unverschlüsselt"; der Audit-Eintrag nennt es.
+- Der Endpunkt wird nur von `provider_admin` gesetzt (ein eigener Schlüssel je Mandant auch vom
+  Provider-Team). Trotzdem lehnt Restow Adressen ab, die auf den Host selbst (Loopback),
+  Link-Local- oder Metadaten-Adressen zeigen, damit das Feld kein Weg in interne Dienste von
+  Restow wird.
 - Zeitgrenzen: Aufbau 10 Sekunden, Antwort ohne neues Ereignis 120 Sekunden.
 
 ## 3. Chat und Verlauf
@@ -297,6 +305,8 @@ gehen, bleibt immer sichtbar.
 - **Umlenkungsversuch**: ein Werkzeugergebnis mit Anweisungen an die KI führt zu keiner Änderung
   und keinem Link außerhalb der Liste.
 - **Schlüssel**: erscheint in keiner Antwort der API, keinem Protokoll, keinem Audit-Eintrag.
+- **Netz**: `http` auf eine öffentliche Adresse wird abgelehnt, auch wenn der Name erst nach dem
+  Speichern umzieht; Loopback, Link-Local und Metadaten-Adressen werden abgelehnt.
 - **SSE**: Fortsetzen mit `Last-Event-ID`, Zug läuft nach Verbindungsabbruch zu Ende, Abbruch.
 - Aussagen ins Register (docs/CLAIMS.md), sobald gebaut, vor allem "die KI ändert nichts".
 
@@ -313,8 +323,7 @@ gehen, bleibt immer sichtbar.
 
 ## 12. Offene Fragen an den Maintainer
 
-1. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
-2. **Masken (K5)** gleich mitbauen oder erst Links?
-3. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
-4. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
+1. **Masken (K5)** gleich mitbauen oder erst Links?
+2. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
+3. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
    Sprache der Frage?
