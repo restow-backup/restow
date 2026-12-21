@@ -1,6 +1,7 @@
 # Globale Suche (Entwurf)
 
-Stand: Planung, nichts davon ist umgesetzt (Dezember 2026). Ziel-Release offen. Wunsch des
+Stand: Planung, nichts davon ist umgesetzt (Dezember 2026). Ziel-Releases: S1 und S2 in 0.7,
+S3 in 0.8, S4 in 0.9, S5 danach (nach der Messung). Wunsch des
 Maintainers (Dezember 2026): eine Suche mit **Strg+K** über **alle Mandanten** hinweg, nach
 **Dateinamen und Inhalten** aller Sicherungen. Anlass: Wer nicht weiß, wo eine Datei lag, kann
 sie auch schlecht wiederherstellen; eine Suche ist dann wertvoller als ein Verzeichnisbaum.
@@ -98,7 +99,7 @@ Nicht-Ziele:
 - **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
   (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
   nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
-  Chunk-Speicher (Frage 2). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Chunk-Speicher (Frage 1). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
   Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
@@ -208,14 +209,13 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 | | Inhalt |
 |---|---|
-| S1 | Palette mit Strg+K: Navigation, Mandanten, Objekte, Aufträge |
-| S2 | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung |
-| S3 | Katalog für Rechner und Proxmox-Container, Aufbau für bestehende Sicherungen; danach Proxmox-VMs |
-| S4 | Inhalte von Mails, je Mandant einschaltbar |
-| S5 | Messung (5.4), danach Inhalte von Dokumenten |
+| S1 (0.7) | Palette mit Strg+K: Navigation, Mandanten, Objekte, Aufträge |
+| S2 (0.7) | Namen und Pfade in Microsoft 365, IMAP und Freigaben, mit Sprung in die Wiederherstellung |
+| S3 (0.8) | Katalog für Rechner und Proxmox-Container, Aufbau für bestehende Sicherungen; danach Proxmox-VMs |
+| S4 (0.9) | Inhalte von Mails, je Mandant einschaltbar |
+| S5 (danach) | Messung (5.4), danach Inhalte von Dokumenten |
 
 ## 10. Offene Fragen an den Maintainer
 
-1. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
-2. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+1. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
    ersten Sicherung des Tages), oder nur auf Wunsch je VM?
