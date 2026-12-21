@@ -12,6 +12,7 @@ Maintainers (Dezember 2026):
 - Der Assistent kommt **in allen Stufen (K1 bis K5) ab der Business-Edition**.
 - **Zunächst nur das Provider-Team** chattet. Mandanten-Rollen bekommen den Chat in einer späteren
   Stufe (K6).
+- **Neue Mandanten starten mit eingeschalteter KI**, abschaltbar je Mandant.
 
 ## 0. Kurzfassung
 
@@ -99,7 +100,7 @@ ChatEvent = text.delta | tool.call | message.end (usage, stop reason) | error
 
 ### 2.3 Netz
 
-- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 4.
+- Nur `https`. Ein Endpunkt im eigenen Netz über `http` ist Frage 3.
 - Der Endpunkt wird nur von `provider_admin` gesetzt. Trotzdem lehnt Restow Adressen ab, die auf
   den Host selbst, Link-Local- oder Metadaten-Adressen zeigen, damit das Feld kein Weg in interne
   Dienste wird.
@@ -232,7 +233,7 @@ Mandanten-Rollen gelten erst ab K6. Die Werkzeuge prüfen den Bereich
 - Der Verbrauch wird **je Bereich** gezählt: je Mandant und für den Provider-Bereich. Damit kann
   der MSP die KI-Nutzung seinen Kunden weiterberechnen; die Zahlen erscheinen neben der übrigen
   Nutzung des Mandanten.
-- Eigener Schlüssel je Mandant (der Kunde bringt seinen Vertrag mit): Frage 2.
+- Eigener Schlüssel je Mandant (der Kunde bringt seinen Vertrag mit): Frage 1.
 
 ### 7.5 Erscheinungsbild
 
@@ -245,7 +246,10 @@ gehen, bleibt immer sichtbar.
 - **Aus bei Auslieferung.** Einschalten nur durch `provider_admin`, mit einem Hinweis, welche Daten
   an den Anbieter gehen (Metadaten, Namen, Adressen, Fehlermeldungen) und welche nie (Inhalte).
 - **Je Mandant abschaltbar** (Abschnitt 7.3): Ein Kunde des MSP kann verlangen, dass seine Daten
-  nicht an einen KI-Anbieter gehen. Vorgabe für neue Mandanten ist Frage 1.
+  nicht an einen KI-Anbieter gehen. Neue Mandanten starten mit eingeschalteter Freigabe
+  (Entscheidung Dezember 2026). Bestehende Mandanten bekommen sie beim ersten Einschalten des
+  Assistenten ebenfalls; die Maske zum Einschalten nennt ihre Zahl und verlinkt die Liste, damit
+  Kunden mit Vorbehalten vorher ausgenommen werden können.
 - Wer den Chat benutzen darf: zunächst nur das Provider-Team (Abschnitt 7.2).
 - Der Anbieter verarbeitet die Daten nach seinen Bedingungen. Restow nennt in der Maske, dass dafür
   ein Vertrag zur Auftragsverarbeitung mit dem Anbieter nötig sein kann.
@@ -289,14 +293,13 @@ gehen, bleibt immer sichtbar.
 
 ## 12. Offene Fragen an den Maintainer
 
-1. **Freigabe je Mandant**: neue Mandanten mit KI an (Vorschlag: an, abschaltbar) oder aus?
-2. **Eigener Schlüssel je Mandant** zulassen (der Kunde bringt seinen eigenen Vertrag mit), oder
+1. **Eigener Schlüssel je Mandant** zulassen (der Kunde bringt seinen eigenen Vertrag mit), oder
    nur der Schlüssel der Installation (Vorschlag für den Anfang)?
-3. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
+2. **Namen und Adressen**: so an den Anbieter schicken, oder durch Platzhalter ersetzen, die erst in
    der Antwort zurückübersetzt werden? Das schützt mehr, macht Antworten aber schlechter und den
    Bau deutlich aufwendiger.
-4. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
-5. **Masken (K5)** gleich mitbauen oder erst Links?
-6. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
-7. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
+3. **Endpunkte im eigenen Netz** über `http` zulassen (für selbst betriebene Modelle), mit Warnung?
+4. **Masken (K5)** gleich mitbauen oder erst Links?
+5. **Aufbewahrung** der Unterhaltungen: 90 Tage wie vorgeschlagen?
+6. **Sprache**: antwortet der Assistent in der Sprache der Oberfläche (Vorschlag) oder in der
    Sprache der Frage?
