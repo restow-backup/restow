@@ -49,7 +49,8 @@ Was schon vorhanden ist und trägt:
 - Der **Wiederherstellungsmodus** schaltet sich selbst ein, wenn ein Speicherziel Fortschrittsmarken
   trägt, die neuer sind als die Datenbank.
 - Die **Pause vor Auftragsstarts** aus dem Update-Ablauf (Phasen `announced` und `fleet`) hält
-  neue Aufträge an und lässt laufende auslaufen.
+  neue Aufträge an; laufende sichern beim Anhalten des Workers binnen 60 Sekunden einen
+  Zwischenstand und setzen danach fort (docs/UPDATING.md).
 - **TLS und `pg_hba.conf`** für Datenbankzugriffe von anderen Hosts (`install.sh --allow-worker`).
 - Die **Knotenprüfung** (`restow node check`) und die Prüfung des Release-Stands auf Knoten
   (`node-guard.ts`).
@@ -169,7 +170,8 @@ nach der Übernahme vom Wiederherstellungsmodus erfasst. Löschen prüft die Mar
 
 `restow failover switchover` auf dem Haupt-Host, auch aus Installation › Cluster:
 
-1. Pause vor Auftragsstarts wie beim Update, laufende Aufträge auslaufen lassen (mit Zeitgrenze).
+1. Pause vor Auftragsstarts wie beim Update; laufende Aufträge sichern ihren Zwischenstand und
+   setzen auf dem neuen Haupt-Host fort.
 2. Stack des Haupt-Hosts anhalten, warten, bis der Standby den letzten WAL-Stand hat.
 3. Übernahme wie 5.1, aber ohne Wiederherstellungsmodus, weil nichts fehlt.
 4. Der alte Haupt-Host wird auf Wunsch gleich zum neuen Standby (5.3).
