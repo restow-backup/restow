@@ -5,6 +5,11 @@ Maintainers (Dezember 2026): eine Suche mit **Strg+K** über **alle Mandanten** 
 **Dateinamen und Inhalten** aller Sicherungen. Anlass: Wer nicht weiß, wo eine Datei lag, kann
 sie auch schlecht wiederherstellen; eine Suche ist dann wertvoller als ein Verzeichnisbaum.
 
+Entscheidungen des Maintainers (Dezember 2026):
+
+- **Palette und Namenssuche (S1 bis S3) in allen Editionen**, die **Inhaltssuche (S4, S5) ab
+  Business**.
+
 ## 0. Kurzfassung
 
 - **Ein Suchfeld für alles**, geöffnet mit Strg+K (macOS: Cmd+K) auf jeder Seite: Mandanten,
@@ -87,7 +92,7 @@ Nicht-Ziele:
 - **Proxmox-VMs**: derselbe Katalog, gefüllt vom vorhandenen Leser der VM-Platten
   (`packages/core/src/pve/guestfs`) in einem Kindprozess wie beim Durchblättern. Er durchläuft
   nach jeder Sicherung die lesbaren Dateisysteme; das kostet bei großen VMs Lesezeit aus dem
-  Chunk-Speicher (Frage 7). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
+  Chunk-Speicher (Frage 6). Nicht lesbare Dateisysteme (btrfs, ZFS, BitLocker …) fehlen, und die
   Suche sagt das je VM.
 - **Erster Aufbau** für bestehende Sicherungen als Hintergrundaufgabe je Objekt, mit niedriger
   Priorität und sichtbarem Fortschritt; bis dahin sagt die Suche "Katalog für 12 Rechner im Aufbau".
@@ -122,7 +127,7 @@ Größe der Suchindizes.
   später aus dem Speicher.
 - **Kleiner Umfang**: PostgreSQL-Volltext (`tsvector`) wie im Archiv.
 - **Großer Umfang**: ein eigener Suchdienst im Stack, der nur den Index hält. Ob er nötig wird,
-  entscheidet eine Messung (Frage 4).
+  entscheidet eine Messung (Frage 3).
 
 ### 5.3 Abwägung
 
@@ -175,12 +180,11 @@ Fundstelle an den Anbieter, nie als Text der Datei.
 
 ## 10. Offene Fragen an den Maintainer
 
-1. **Edition**: Palette und Namenssuche für alle (Vorschlag), Inhaltssuche ab Business?
-2. **Mandanten-Rollen** gleich mit, oder wie beim KI-Assistenten zuerst nur das Provider-Team?
-3. **Inhaltssuche**: aus bei Auslieferung und je Mandant einschalten (Vorschlag), oder an?
-4. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
+1. **Mandanten-Rollen** gleich mit, oder wie beim KI-Assistenten zuerst nur das Provider-Team?
+2. **Inhaltssuche**: aus bei Auslieferung und je Mandant einschalten (Vorschlag), oder an?
+3. **Großer Umfang**: PostgreSQL-Volltext für alles versuchen und messen (Vorschlag), oder gleich
    einen eigenen Suchdienst einplanen?
-5. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
-6. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
-7. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
+4. **Größengrenzen** für das Auslesen von Dokumenten wie vorgeschlagen?
+5. **Reihenfolge** gegenüber KI-Assistent, Failover und Speicherknoten?
+6. **Proxmox-VMs** in den Katalog: nach jeder Sicherung (Vorschlag), seltener (z. B. nur nach der
    ersten Sicherung des Tages), oder nur auf Wunsch je VM?
