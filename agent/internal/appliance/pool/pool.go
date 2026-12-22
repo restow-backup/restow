@@ -17,7 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
+	"path"
 	"sort"
 	"strings"
 	"time"
@@ -154,8 +154,8 @@ func (p Pool) PlanCreate(disks []Disk) (Plan, error) {
 		},
 		Command{Name: "mkdir", Args: []string{"-p", p.Mount}, Why: "the mount point"},
 		Command{Name: "mount", Args: []string{"-o", "noatime", paths[0], p.Mount}, Why: "mount the pool"},
-		Command{Name: "btrfs", Args: []string{"subvolume", "create", filepath.Join(p.Mount, DataSubvolume)}, Why: "the data area of restow-store"},
-		Command{Name: "mkdir", Args: []string{"-p", filepath.Join(p.Mount, SnapshotDir)}, Why: "the folder of the snapshots"},
+		Command{Name: "btrfs", Args: []string{"subvolume", "create", path.Join(p.Mount, DataSubvolume)}, Why: "the data area of restow-store"},
+		Command{Name: "mkdir", Args: []string{"-p", path.Join(p.Mount, SnapshotDir)}, Why: "the folder of the snapshots"},
 	)
 	return plan, nil
 }
@@ -223,7 +223,7 @@ func SnapshotName(t time.Time) string {
 func (p Pool) PlanSnapshot(t time.Time) Plan {
 	return Plan{{
 		Name: "btrfs",
-		Args: []string{"subvolume", "snapshot", "-r", filepath.Join(p.Mount, DataSubvolume), filepath.Join(p.Mount, SnapshotDir, SnapshotName(t))},
+		Args: []string{"subvolume", "snapshot", "-r", path.Join(p.Mount, DataSubvolume), path.Join(p.Mount, SnapshotDir, SnapshotName(t))},
 		Why:  "read-only snapshot of the data",
 	}}
 }
@@ -270,7 +270,7 @@ func (p Pool) PlanRemoveSnapshots(names []string) Plan {
 	plan := Plan{}
 	for _, name := range names {
 		plan = append(plan, Command{
-			Name: "btrfs", Args: []string{"subvolume", "delete", filepath.Join(p.Mount, SnapshotDir, name)},
+			Name: "btrfs", Args: []string{"subvolume", "delete", path.Join(p.Mount, SnapshotDir, name)},
 			Why: "remove the snapshot " + name,
 		})
 	}
