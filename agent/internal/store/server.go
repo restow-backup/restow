@@ -1,16 +1,19 @@
 package store
 
 import (
+	"crypto"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -46,6 +49,8 @@ func Fingerprint(cert *x509.Certificate) string {
 type Clients struct {
 	mu      sync.RWMutex
 	byPrint map[string]Client
+	// refused counts handshakes with a certificate that is not paired.
+	refused atomic.Int64
 }
 
 // NewClients builds the accepted set.
@@ -93,6 +98,7 @@ func TLSConfig(certificate tls.Certificate, clients *Clients) *tls.Config {
 				return err
 			}
 			if _, ok := clients.lookup(Fingerprint(cert)); !ok {
+				clients.refused.Add(1)
 				return errors.New("client certificate not paired with this node")
 			}
 			now := time.Now()
@@ -110,6 +116,16 @@ type Server struct {
 	Clients *Clients
 	Version string
 	Log     *slog.Logger
+	// The status (GET /v1/status, metrics.go); a nil Clock or Signer leaves it unanswered.
+	Clock       *TrustedClock
+	Signer      crypto.Signer
+	Fingerprint string
+	// Delivery is how the node runs: "image", "iso" or "binary".
+	Delivery  string
+	StartedAt time.Time
+	Counters  *Counters
+	Monitor   *Monitor
+	Mail      func() *MailStatus
 	// MaxObjectBytes bounds one upload (restic packs and chunk packs stay far below it).
 	MaxObjectBytes int64
 }
@@ -172,6 +188,7 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/state", s.state)
+	mux.HandleFunc("GET /v1/status", s.status)
 	mux.HandleFunc("GET /v1/space", s.space)
 	mux.HandleFunc("GET /v1/list", s.list)
 	mux.HandleFunc("GET /v1/objects/{key...}", s.getObject)
@@ -181,11 +198,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/retention/{key...}", s.getRetention)
 	mux.HandleFunc("PUT /v1/retention/{key...}", s.writer(s.setRetention))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := s.roleOf(r); !ok {
+		role, ok := s.roleOf(r)
+		if !ok {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "not_paired"})
 			return
 		}
-		mux.ServeHTTP(w, r)
+		if s.Counters == nil {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		started := time.Now()
+		recorder := &countingWriter{ResponseWriter: w, status: http.StatusOK}
+		body := &countingReader{ReadCloser: r.Body}
+		r.Body = body
+		mux.ServeHTTP(recorder, r)
+		s.count(r, role, recorder, body.n, time.Since(started))
 	})
 }
 
@@ -199,6 +226,131 @@ func (s *Server) writer(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// countingWriter remembers the status and counts the bytes of an answer.
+type countingWriter struct {
+	http.ResponseWriter
+	status int
+	n      int64
+}
+
+func (w *countingWriter) WriteHeader(status int) {
+	w.status = status
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *countingWriter) Write(p []byte) (int, error) {
+	n, err := w.ResponseWriter.Write(p)
+	w.n += int64(n)
+	return n, err
+}
+
+type countingReader struct {
+	io.ReadCloser
+	n int64
+}
+
+func (r *countingReader) Read(p []byte) (int, error) {
+	n, err := r.ReadCloser.Read(p)
+	r.n += int64(n)
+	return n, err
+}
+
+func kindOf(r *http.Request) string {
+	path := r.URL.Path
+	switch {
+	case strings.HasPrefix(path, "/v1/objects/"):
+		switch r.Method {
+		case http.MethodPut:
+			return "write"
+		case http.MethodDelete:
+			return "delete"
+		default:
+			return "read"
+		}
+	case strings.HasPrefix(path, "/v1/retention/"):
+		return "retention"
+	case path == "/v1/list":
+		return "list"
+	default:
+		return "state"
+	}
+}
+
+func (s *Server) count(r *http.Request, role Role, w *countingWriter, in int64, took time.Duration) {
+	kind := kindOf(r)
+	s.Counters.record(kind, w.status, took)
+	s.Counters.bytesIn.Add(in)
+	s.Counters.bytesOut.Add(w.n)
+	now := time.Now().UnixNano()
+	if role == RoleServer {
+		s.Counters.lastServerContact.Store(now)
+	}
+	if kind == "write" && w.status < 300 {
+		s.Counters.lastWrite.Store(now)
+	}
+	if (kind == "write" || kind == "delete") && w.status == http.StatusConflict {
+		s.Counters.refusedLocked.Add(1)
+	}
+}
+
+// Snapshot is the node's status now (GET /v1/status and the status page).
+func (s *Server) Snapshot() Status {
+	status := Status{
+		Protocol:       ProtocolVersion,
+		Version:        s.Version,
+		Delivery:       s.Delivery,
+		Fingerprint:    s.Fingerprint,
+		StartedAt:      s.StartedAt.UTC(),
+		MinLockSeconds: int64(s.Store.MinLock() / time.Second),
+		Paired:         s.Clients.pairedCounts(),
+	}
+	if status.Delivery == "" {
+		status.Delivery = "binary"
+	}
+	if s.Clock != nil {
+		reading := s.Clock.Read()
+		status.Time = reading.Trusted
+		status.Clock = ClockStatus{
+			Trusted:        reading.Trusted,
+			System:         reading.System,
+			PendingSeconds: int64(reading.Pending / time.Second),
+			BehindSeconds:  int64(reading.Behind / time.Second),
+		}
+		if err := s.Clock.SaveError(); err != nil {
+			status.Clock.SaveError = err.Error()
+		}
+	} else {
+		status.Time = time.Now().UTC()
+	}
+	if space, err := s.Store.FreeSpace(); err == nil {
+		status.Space = &space
+	}
+	if s.Monitor != nil {
+		status.Occupancy, status.OccupancyError = s.Monitor.Latest()
+	}
+	if s.Counters != nil {
+		status.Interface = s.Counters.Read()
+	}
+	status.Interface.RefusedCertificates = s.Clients.refused.Load()
+	if s.Mail != nil {
+		status.Mail = s.Mail()
+	}
+	return status
+}
+
+func (s *Server) status(w http.ResponseWriter, _ *http.Request) {
+	if s.Signer == nil {
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": "not_found"})
+		return
+	}
+	signed, err := Sign(s.Snapshot(), s.Signer)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, signed)
+}
+
 func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
 	root, err := s.Store.RootState()
 	if err != nil {
@@ -210,7 +362,7 @@ func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
 		"version":        s.Version,
 		"minLockSeconds": int64(s.Store.MinLock() / time.Second),
 		"root":           root,
-		"time":           time.Now().UTC().Format(time.RFC3339),
+		"time":           s.now().UTC().Format(time.RFC3339),
 	})
 }
 
@@ -322,4 +474,12 @@ func (s *Server) setRetention(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// now is the node's trusted time when it has a clock.
+func (s *Server) now() time.Time {
+	if s.Clock != nil {
+		return s.Clock.Now()
+	}
+	return time.Now()
 }

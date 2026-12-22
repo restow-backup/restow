@@ -8,6 +8,7 @@
 //	restow-store pair --code CODE --address URL [--root DIR]
 //	restow-store emergency-access --address URL [--out FILE] [--root DIR]
 //	restow-store revoke-emergency-access [--root DIR]
+//	restow-store clock confirm [--root DIR]   take the system clock as the node's time
 //	restow-store fingerprint [--root DIR]     the node certificate's SHA-256, to compare at pairing
 //	restow-store version
 //
@@ -23,6 +24,7 @@ package main
 
 import (
 	"context"
+	"crypto"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -50,6 +52,7 @@ Usage:
   restow-store pair --code CODE --address URL [--root DIR]
   restow-store emergency-access --address URL [--out FILE] [--root DIR]
   restow-store revoke-emergency-access [--root DIR]
+  restow-store clock confirm [--root DIR]
   restow-store fingerprint [--root DIR]
   restow-store version
 
@@ -93,6 +96,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serve(args[1:], stderr)
 	case "pair":
 		return pairCommand(args[1:], stdout, stderr)
+	case "clock":
+		flags := flag.NewFlagSet("clock", flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		root := flags.String("root", defaultRoot(), "data and state folder")
+		if len(args) < 2 || args[1] != "confirm" || flags.Parse(args[2:]) != nil {
+			fmt.Fprintln(stderr, "usage: restow-store clock confirm [--root DIR]")
+			return 2
+		}
+		// A running service applies it within a minute; the next start finds it as well.
+		if err := store.RequestClockConfirmation(*root); err != nil {
+			fmt.Fprintln(stderr, "restow-store:", err)
+			return 1
+		}
+		fmt.Fprintln(stdout, "The system clock will be taken as the node's time within a minute.")
+		fmt.Fprintln(stdout, "Only confirm when the system clock is right: locks end by this clock.")
+		return 0
 	case "emergency-access":
 		return emergencyAccess(args[1:], stdout, stderr)
 	case "revoke-emergency-access":
@@ -128,6 +147,7 @@ func serve(args []string, stderr io.Writer) int {
 	root := flags.String("root", defaultRoot(), "data and state folder")
 	listen := flags.String("listen", ":8443", "address of the HTTPS interface")
 	minLockDays := flags.Int("min-lock-days", 30, "least lock of backup data, in days")
+	restartTrust := flags.Duration("restart-clock-trust", store.DefaultRestartTrust, "forward time a restart takes without confirmation")
 	var hostNames names
 	flags.Var(&hostNames, "name", "a name Restow reaches the node under (repeatable)")
 	pairCode := flags.String("pair-code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "pair once with this code from Restow after starting")
@@ -144,7 +164,16 @@ func serve(args []string, stderr io.Writer) int {
 		log.Error("cannot create the root", "error", err)
 		return 1
 	}
-	s, skipped, err := store.Open(*root, store.Options{MinLock: time.Duration(*minLockDays) * 24 * time.Hour})
+	clock, err := store.OpenClock(*root, *restartTrust, nil, nil)
+	if err != nil {
+		log.Error("cannot read the node's clock", "error", err)
+		return 1
+	}
+	if reading := clock.Read(); reading.Pending > 0 {
+		log.Warn("the system clock is ahead of the node's time; locks hold until it is confirmed (restow-store clock confirm)",
+			"ahead", reading.Pending.String())
+	}
+	s, skipped, err := store.Open(*root, store.Options{MinLock: time.Duration(*minLockDays) * 24 * time.Hour, Now: clock.Now})
 	if err != nil {
 		log.Error("cannot open the store", "error", err)
 		return 1
@@ -168,15 +197,28 @@ func serve(args []string, stderr io.Writer) int {
 	log.Info("restow-store starting", "version", buildinfo.Version, "listen", *listen,
 		"fingerprint", store.Fingerprint(cert.Leaf), "paired", len(paired), "minLockDays", *minLockDays)
 
+	signer, ok := cert.PrivateKey.(crypto.Signer)
+	if !ok {
+		log.Error("the node's key cannot sign")
+		return 1
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	monitor := &store.Monitor{Store: s}
+	go monitor.Run(ctx)
+	api := &store.Server{
+		Store: s, Clients: clients, Version: buildinfo.Version, Log: log,
+		Clock: clock, Signer: signer, Fingerprint: store.Fingerprint(cert.Leaf),
+		Delivery: os.Getenv("RESTOW_STORE_DELIVERY"), StartedAt: time.Now(),
+		Counters: store.NewCounters(), Monitor: monitor,
+	}
 	server := &http.Server{
 		Addr:              *listen,
-		Handler:           (&store.Server{Store: s, Clients: clients, Version: buildinfo.Version, Log: log}).Handler(),
+		Handler:           api.Handler(),
 		TLSConfig:         store.TLSConfig(cert, clients),
 		ReadHeaderTimeout: 30 * time.Second,
 		IdleTimeout:       5 * time.Minute,
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	reload := make(chan os.Signal, 1)
 	signal.Notify(reload, syscall.SIGHUP)
 	reloadClients := func() {
