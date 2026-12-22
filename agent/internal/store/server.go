@@ -304,9 +304,7 @@ func (s *Server) Snapshot() Status {
 		MinLockSeconds: int64(s.Store.MinLock() / time.Second),
 		Paired:         s.Clients.pairedCounts(),
 	}
-	if status.Delivery == "" {
-		status.Delivery = "binary"
-	}
+	status.Delivery = s.delivery()
 	if s.Clock != nil {
 		reading := s.Clock.Read()
 		status.Time = reading.Trusted
@@ -362,6 +360,7 @@ func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
 		"version":        s.Version,
 		"minLockSeconds": int64(s.Store.MinLock() / time.Second),
 		"root":           root,
+		"delivery":       s.delivery(),
 		"time":           s.now().UTC().Format(time.RFC3339),
 	})
 }
@@ -482,4 +481,12 @@ func (s *Server) now() time.Time {
 		return s.Clock.Now()
 	}
 	return time.Now()
+}
+
+// delivery is how the node runs: "image", "iso" or "binary" (the default).
+func (s *Server) delivery() string {
+	if s.Delivery == "" {
+		return "binary"
+	}
+	return s.Delivery
 }

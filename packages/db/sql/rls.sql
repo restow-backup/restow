@@ -218,7 +218,9 @@ DECLARE
     'billing_corrections',
     -- Pairing a storage node (0.7.0, docs/STORAGE-NODE.md 5): the node redeems its code on the
     -- installation role (a lookup by hash, like pve_enrollment_tokens); writes on the tenant role.
-    'storage_node_pairings'
+    'storage_node_pairings',
+    -- What a storage node said about itself (0.7.0 N3): written by the worker on the tenant role.
+    'storage_node_samples'
   ];
 BEGIN
   FOREACH target_table IN ARRAY tenant_tables LOOP

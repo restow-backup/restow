@@ -86,6 +86,7 @@ import { alertOverdueBackups } from "../overdue.js";
 import type { TenantTx } from "../progress.js";
 import { raiseEvents } from "../reporting.js";
 import { alertSourceAppSecrets } from "../source-app-expiry.js";
+import { sampleStorageNodes } from "../storage-nodes.js";
 import { recordStorageSamples } from "../storage-samples.js";
 import { alertBaremetalReports, planBootProbes } from "./boot-probe.js";
 import type { EndpointJobDeps } from "./common.js";
@@ -116,6 +117,10 @@ export interface MonitorSummary {
   sourceAppSecretAlerts: number;
   /** Tenants whose daily size samples were written in this pass (capacity page). */
   storageSamples: number;
+  /** Storage nodes asked for their signed status (../storage-nodes.ts). */
+  storageNodeSamples: number;
+  /** `storage.node_alert` raised. */
+  storageNodeAlerts: number;
   /** Recovery codes nobody redeemed in time (docs/BAREMETAL.md 9.9). */
   expiredRecoveryCodes: number;
   /** Recovery sessions failed: not released in 30 minutes, or silent past their expiry. */
@@ -872,6 +877,8 @@ export async function endpointMonitor(deps: EndpointJobDeps): Promise<MonitorSum
     archiveAlerts: 0,
     sourceAppSecretAlerts: 0,
     storageSamples: 0,
+    storageNodeSamples: 0,
+    storageNodeAlerts: 0,
     expiredRecoveryCodes: 0,
     failedRecoveries: 0,
     purgedRecoveryLogs: 0,
@@ -893,6 +900,9 @@ export async function endpointMonitor(deps: EndpointJobDeps): Promise<MonitorSum
   summary.archiveAlerts = await alertArchiveCapture(deps, now);
   summary.sourceAppSecretAlerts = await alertSourceAppSecrets(deps, now);
   summary.storageSamples = (await recordStorageSamples(deps, now)).tenants;
+  const nodes = await sampleStorageNodes(deps, now);
+  summary.storageNodeSamples = nodes.sampled;
+  summary.storageNodeAlerts = nodes.alerts;
   summary.sqlChecksPlanned = await planSqlVerifyChecks(deps, now);
   summary.sqlAlerts = (await alertSqlReports(deps, now)) + (await alertSqlOverdue(deps, now));
   const probes = await planBootProbes(deps, now);

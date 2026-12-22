@@ -515,7 +515,8 @@
       "delivery_failed": "Notification could not be delivered"
     },
     "storage": {
-      "copy_behind": "Repository copy behind"
+      "copy_behind": "Repository copy behind",
+      "node_alert": "Storage node reports a problem"
     }
   },
   "eventHints": {
@@ -608,7 +609,8 @@
       "delivery_failed": "A notification could not be delivered: the mail server refused an address, the mail transport is down, or a webhook keeps failing. Raised once per episode, never through the channel that failed, always in the bell and to the provider's mandatory recipients."
     },
     "storage": {
-      "copy_behind": "A restic repository's copy on a copy target is more than two days behind, or copying it keeps failing."
+      "copy_behind": "A restic repository's copy on a copy target is more than two days behind, or copying it keeps failing.",
+      "node_alert": "A storage node does not answer or its status does not verify, its space runs short, its clock jumped or differs, or it refused unknown certificates."
     }
   },
   "sections": {
@@ -885,7 +887,18 @@
       "delivery_failed_webhook": "Webhook keeps failing: {webhook}"
     },
     "storage": {
-      "copy_behind": "Copy behind: {object}"
+      "copy_behind": "Copy behind: {object}",
+      "node_alert": "Storage node {object}: problem reported",
+      "node_alert_unreachable": "Storage node {object} does not answer",
+      "node_alert_status_unsigned": "Storage node {object}: status not signed by the paired node",
+      "node_alert_space_high": "Storage node {object} is {percent} % full",
+      "node_alert_space_critical": "Storage node {object} is {percent} % full",
+      "node_alert_full_soon": "Storage node {object} is full in about {days} days",
+      "node_alert_clock_pending": "Storage node {object}: clock jump of {hours} hours waits for confirmation",
+      "node_alert_clock_offset": "Storage node {object}: time differs by {minutes} minutes",
+      "node_alert_clock_not_saved": "Storage node {object} cannot save its time",
+      "node_alert_certificates_refused": "Storage node {object} refused {count} unknown certificates",
+      "node_alert_scan_failed": "Storage node {object} could not count what it holds"
     }
   },
   "toasts": {

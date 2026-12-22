@@ -515,7 +515,8 @@
       "delivery_failed": "Benachrichtigung nicht zustellbar"
     },
     "storage": {
-      "copy_behind": "Repository-Kopie im Rückstand"
+      "copy_behind": "Repository-Kopie im Rückstand",
+      "node_alert": "Speicherknoten meldet ein Problem"
     }
   },
   "eventHints": {
@@ -608,7 +609,8 @@
       "delivery_failed": "Eine Benachrichtigung konnte nicht zugestellt werden: Der Mailserver hat eine Adresse abgewiesen, der Mailversand ist gestört oder ein Webhook schlägt wiederholt fehl. Wird einmal je Störung ausgelöst, nie über den gestörten Kanal, immer in der Glocke und an die Pflichtempfänger des Providers."
     },
     "storage": {
-      "copy_behind": "Die Kopie eines restic-Repositorys auf einem Kopieziel liegt mehr als zwei Tage zurück, oder das Kopieren schlägt wiederholt fehl."
+      "copy_behind": "Die Kopie eines restic-Repositorys auf einem Kopieziel liegt mehr als zwei Tage zurück, oder das Kopieren schlägt wiederholt fehl.",
+      "node_alert": "Ein Speicherknoten antwortet nicht oder sein Zustand lässt sich nicht prüfen, sein Speicherplatz wird knapp, seine Uhr ist gesprungen oder weicht ab, oder er hat unbekannte Zertifikate abgewiesen."
     }
   },
   "sections": {
@@ -885,7 +887,18 @@
       "delivery_failed_webhook": "Webhook scheitert weiter: {webhook}"
     },
     "storage": {
-      "copy_behind": "Kopie im Rückstand: {object}"
+      "copy_behind": "Kopie im Rückstand: {object}",
+      "node_alert": "Speicherknoten {object}: Problem gemeldet",
+      "node_alert_unreachable": "Speicherknoten {object} antwortet nicht",
+      "node_alert_status_unsigned": "Speicherknoten {object}: Zustand nicht vom angebundenen Knoten signiert",
+      "node_alert_space_high": "Speicherknoten {object} ist zu {percent} % belegt",
+      "node_alert_space_critical": "Speicherknoten {object} ist zu {percent} % belegt",
+      "node_alert_full_soon": "Speicherknoten {object} ist in etwa {days} Tagen voll",
+      "node_alert_clock_pending": "Speicherknoten {object}: Sprung der Uhr um {hours} Stunden wartet auf Bestätigung",
+      "node_alert_clock_offset": "Speicherknoten {object}: Zeit weicht um {minutes} Minuten ab",
+      "node_alert_clock_not_saved": "Speicherknoten {object} kann seine Zeit nicht speichern",
+      "node_alert_certificates_refused": "Speicherknoten {object} hat {count} unbekannte Zertifikate abgewiesen",
+      "node_alert_scan_failed": "Speicherknoten {object} konnte seinen Bestand nicht zählen"
     }
   },
   "toasts": {

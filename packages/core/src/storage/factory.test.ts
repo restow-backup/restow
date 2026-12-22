@@ -384,7 +384,7 @@ describe("storage node locations", () => {
     expect(storageLocationsOverlap(a, b)).toBe(false);
   });
 
-  it("reports the node's minimum lock as a compliance lock, and unknown when it is not reached", async () => {
+  it("reports the node's minimum lock, as compliance only for the appliance, and unknown when it is not reached", async () => {
     const at = new Date("2026-12-21T10:00:00Z");
     const reached = await detectNodeObjectLock(
       {
@@ -398,11 +398,26 @@ describe("storage node locations", () => {
       },
       at,
     );
+    // A node in a container or as a plain program: separate storage, its host can still delete.
     expect(reached).toMatchObject({
       status: "enabled",
-      mode: "COMPLIANCE",
+      mode: "GOVERNANCE",
       defaultRetentionDays: 30,
     });
+    const appliance = await detectNodeObjectLock(
+      {
+        state: async () => ({
+          protocol: 1,
+          version: "x",
+          minLockSeconds: 30 * 86_400,
+          root: "present",
+          delivery: "iso",
+          time: "",
+        }),
+      },
+      at,
+    );
+    expect(appliance).toMatchObject({ mode: "COMPLIANCE" });
     const unreachable = await detectNodeObjectLock(
       {
         state: async () =>

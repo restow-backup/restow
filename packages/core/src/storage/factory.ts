@@ -1718,8 +1718,10 @@ function capability(
 }
 
 /**
- * A storage node enforces its own minimum lock on backup data (docs/STORAGE-NODE.md, section 4):
- * like a bucket in COMPLIANCE mode, with the node's minimum as the default retention.
+ * A storage node enforces its own minimum lock on backup data (docs/STORAGE-NODE.md, section 4),
+ * with the node's minimum as the default retention. Only the hardened appliance (`iso`) holds
+ * against its own host, like a bucket in COMPLIANCE mode; a node in a container or as a plain
+ * program is separate storage whose host can still delete (section 8.1), shown like GOVERNANCE.
  */
 export async function detectNodeObjectLock(
   backend: Pick<NodeStorageBackend, "state">,
@@ -1728,7 +1730,7 @@ export async function detectNodeObjectLock(
   try {
     const state = await backend.state();
     return capability("enabled", at, {
-      mode: "COMPLIANCE",
+      mode: state.delivery === "iso" ? "COMPLIANCE" : "GOVERNANCE",
       defaultRetentionDays: Math.ceil(state.minLockSeconds / 86_400),
     });
   } catch (error) {

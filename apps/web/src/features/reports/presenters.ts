@@ -151,6 +151,8 @@ export const EVENT_GROUPS: Record<
     "backup.unusually_large_notice",
     // A repository's copy on a copy target is more than two days behind or failing (0.5.0).
     "storage.copy_behind",
+    // A storage node reports a finding (0.7.0, docs/STORAGE-NODE.md 11).
+    "storage.node_alert",
   ],
   // About the installation, not a tenant's data: only provider administrators may pick these,
   // except a failed delivery (0.5.0), which is about the tenant's own channels.

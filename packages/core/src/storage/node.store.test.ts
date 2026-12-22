@@ -168,4 +168,12 @@ describe.skipIf(!bin)("the storage node as a storage target", () => {
     await expect(wrongPin.state()).rejects.toThrow();
     await expect(stranger.state()).rejects.toThrow();
   });
+
+  it("returns its status signed with the certificate kept at pairing", async () => {
+    const status = await backend.status();
+    expect(status).toMatchObject({ protocol: 1, delivery: "binary", minLockSeconds: 30 * 86_400 });
+    expect(status.paired.server).toBe(1);
+    expect(status.clock.pendingSeconds).toBe(0);
+    expect(status.space?.totalBytes).toBeGreaterThan(0);
+  });
 });

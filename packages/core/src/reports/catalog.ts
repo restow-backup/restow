@@ -52,6 +52,7 @@ export const REPORT_EVENTS = [
   "backup.unusually_large",
   "backup.unusually_large_notice",
   "storage.copy_behind",
+  "storage.node_alert",
   "source.app_secret_expiring",
   "update.available",
   "installation.disk_low",
@@ -209,6 +210,11 @@ export const REPORT_EVENT_INFO: Readonly<Record<ReportEvent, ReportEventInfo>> =
   // repository-copies): once per repository, copy target and episode. Not critical: the primary
   // still holds every backup.
   "storage.copy_behind": { group: "storage", level: "warning" },
+  // A storage node reports something new (0.7.0, docs/STORAGE-NODE.md 11; apps/worker
+  // storage-nodes.ts): it does not answer, its status does not verify, its space runs short, its
+  // clock jumped or differs, certificates were refused. `details.code` names it; once per
+  // finding and episode. The level of the row is the finding's (an unreachable node is an error).
+  "storage.node_alert": { group: "storage", level: "warning" },
   // The client secret (or certificate) of a Microsoft 365 source's own app registration ends
   // within 30 days, within 7, or has ended (entra/expiry.ts; apps/worker source-app-expiry.ts):
   // once per stage and date, `details.stage` names it. A tenant event in `jobs`, so the tenant's

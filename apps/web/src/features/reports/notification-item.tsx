@@ -63,6 +63,10 @@ export function bellEventKey(item: Pick<BellNotification, "event" | "details">):
       ? `bellEvents.notification.delivery_failed_${scope}`
       : "bellEvents.notification.delivery_failed_recipient";
   }
+  // A storage node's alert names its finding (apps/worker storage-nodes.ts, core node-status.ts).
+  if (item.event === "storage.node_alert" && typeof item.details?.code === "string") {
+    return `bellEvents.storage.node_alert_${item.details.code}`;
+  }
   // An alert of the archive capture names what stopped (apps/worker archive-capture/alerts.ts).
   const reason = item.details?.reason;
   if (
@@ -112,6 +116,9 @@ export function useNotificationText() {
       rule: typeof item.details?.ruleName === "string" ? item.details.ruleName : "",
       version: typeof item.details?.version === "string" ? item.details.version : "",
       days: typeof item.details?.days === "number" ? item.details.days : "",
+      percent: typeof item.details?.percent === "number" ? item.details.percent : "",
+      hours: typeof item.details?.hours === "number" ? item.details.hours : "",
+      minutes: typeof item.details?.minutes === "number" ? item.details.minutes : "",
       count: typeof item.details?.count === "number" ? item.details.count : 0,
       date:
         typeof item.details?.expiresAt === "string"

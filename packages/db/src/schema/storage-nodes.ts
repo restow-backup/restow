@@ -1,8 +1,11 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   index,
   inet,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -11,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 import { secrets } from "./secrets.js";
+import { storageTargets } from "./storage.js";
 import { tenants } from "./tenants.js";
 
 /**
@@ -68,3 +72,40 @@ export const storageNodePairings = pgTable(
 );
 
 export type StorageNodePairing = typeof storageNodePairings.$inferSelect;
+
+/**
+ * What a storage node said about itself, every ten minutes while it is a target
+ * (apps/worker storage-nodes.ts, docs/STORAGE-NODE.md section 11): the signed status as verified,
+ * or why it could not be fetched. Kept 30 days, the history of the repository's node view and of
+ * the forecast "full in N days". `findings` are the codes of what the sample found
+ * (packages/core node-status.ts); a code not in the previous sample of the target is announced
+ * (`storage.node_alert`). The status is stored without the node's bytes per area, which name
+ * other tenants on a shared node. A tenant table (sql/rls.sql).
+ */
+export const storageNodeSamples = pgTable(
+  "storage_node_samples",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => storageTargets.id, { onDelete: "cascade" }),
+    sampledAt: timestamp("sampled_at", { withTimezone: true }).notNull(),
+    ok: boolean("ok").notNull(),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    status: jsonb("status").$type<Record<string, unknown>>(),
+    usedBytes: bigint("used_bytes", { mode: "number" }),
+    totalBytes: bigint("total_bytes", { mode: "number" }),
+    findings: text("findings").array().notNull().default(sql`'{}'::text[]`),
+  },
+  (t) => [index("storage_node_samples_target_idx").on(t.targetId, t.sampledAt)],
+);
+
+export type StorageNodeSample = typeof storageNodeSamples.$inferSelect;
+export type NewStorageNodeSample = typeof storageNodeSamples.$inferInsert;
+
+/** Days a node sample is kept. */
+export const STORAGE_NODE_SAMPLE_RETENTION_DAYS = 30;

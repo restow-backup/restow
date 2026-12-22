@@ -1,4 +1,4 @@
-import { createHash, X509Certificate } from "node:crypto";
+import { createHash, verify, X509Certificate } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import https from "node:https";
 import type { Readable } from "node:stream";
@@ -51,7 +51,71 @@ export interface NodeState {
   readonly version: string;
   readonly minLockSeconds: number;
   readonly root: "present" | "empty" | "missing";
+  /** How the node runs (an older node leaves it out): `iso`, `image` or `binary`. */
+  readonly delivery?: string;
   readonly time: string;
+}
+
+/** A status whose signature does not match the paired certificate. */
+export class NodeStatusSignatureError extends Error {
+  readonly code = "node_status_signature";
+  constructor(message: string) {
+    super(message);
+    this.name = "NodeStatusSignatureError";
+  }
+}
+
+/** The node's own report (agent/internal/store metrics.go `Status`), as signed by it. */
+export interface NodeStatus {
+  readonly protocol: number;
+  readonly version: string;
+  /** How the node runs: `image` (separate storage), `iso` (immutable appliance) or `binary`. */
+  readonly delivery: string;
+  readonly fingerprint: string;
+  readonly startedAt: string;
+  /** The node's trusted time. */
+  readonly time: string;
+  readonly minLockSeconds: number;
+  readonly clock: {
+    readonly trusted: string;
+    readonly system: string;
+    /** The system clock is ahead by this much: a jump waiting for confirmation. */
+    readonly pendingSeconds: number;
+    readonly behindSeconds: number;
+    readonly saveError?: string;
+  };
+  readonly space?: { readonly freeBytes: number; readonly totalBytes: number };
+  readonly occupancy?: {
+    readonly scannedAt: string;
+    readonly objects: number;
+    readonly bytes: number;
+    readonly lockedObjects: number;
+    readonly lockedBytes: number;
+    readonly lockedUntil?: string;
+    readonly byPrefix: Readonly<Record<string, number>>;
+  };
+  readonly occupancyError?: string;
+  readonly interface: {
+    readonly calls: Readonly<
+      Record<string, { readonly requests: number; readonly errors: number; readonly avgMs: number }>
+    >;
+    readonly refusedLocked: number;
+    readonly refusedCertificates: number;
+    readonly bytesIn: number;
+    readonly bytesOut: number;
+    readonly lastServerContact?: string;
+    readonly lastWrite?: string;
+  };
+  readonly paired: Readonly<Record<string, number>>;
+  readonly mail?: {
+    readonly configured: boolean;
+    readonly recipients: number;
+    readonly sent: number;
+    readonly failed: number;
+    readonly lastSentAt?: string;
+    readonly lastError?: string;
+    readonly open?: readonly string[];
+  };
 }
 
 /** The node's protocol version this client speaks. */
@@ -317,6 +381,31 @@ export class NodeStorageBackend implements StorageBackend {
   async state(): Promise<NodeState> {
     const response = await this.check(null, await this.request("GET", "/v1/state"));
     return JSON.parse((await readBody(response)).toString("utf8")) as NodeState;
+  }
+
+  /**
+   * The node's status and metrics (GET /v1/status, node-status.ts), signed with the node's key.
+   * The signature is checked against the certificate kept at pairing; a status that does not
+   * verify is refused with {@link NodeStatusSignatureError}.
+   */
+  async status(): Promise<NodeStatus> {
+    const response = await this.check(null, await this.request("GET", "/v1/status"));
+    const body = JSON.parse((await readBody(response)).toString("utf8")) as {
+      payload?: unknown;
+      signature?: unknown;
+    };
+    if (typeof body.payload !== "string" || typeof body.signature !== "string") {
+      throw new NodeStatusSignatureError("the node's status carries no signature");
+    }
+    const payload = Buffer.from(body.payload, "base64");
+    const signature = Buffer.from(body.signature, "base64");
+    const key = new X509Certificate(this.location.certificate).publicKey;
+    if (!verify("sha256", payload, { key, dsaEncoding: "der" }, signature)) {
+      throw new NodeStatusSignatureError(
+        "the node's status is not signed by the certificate paired with this instance",
+      );
+    }
+    return JSON.parse(payload.toString("utf8")) as NodeStatus;
   }
 
   /** Close the connections kept open. */
