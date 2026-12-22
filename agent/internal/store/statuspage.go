@@ -324,7 +324,11 @@ func renderStatusPage(s Status, now time.Time) string {
 	}
 	if o := s.Occupancy; o != nil {
 		row("Objects", e(fmt.Sprintf("%d, %s", o.Objects, bytesText(o.Bytes))), "")
-		row("Locked", e(fmt.Sprintf("%d objects, %s, the latest until %s", o.LockedObjects, bytesText(o.LockedBytes), timeText(o.LockedUntil))), "")
+		if o.LockedObjects > 0 {
+			row("Locked", e(fmt.Sprintf("%d objects, %s, the latest until %s", o.LockedObjects, bytesText(o.LockedBytes), timeText(o.LockedUntil))), "")
+		} else {
+			row("Locked", "nothing locked", "")
+		}
 		row("Counted", e(timeText(o.ScannedAt)), "")
 		for _, area := range sortedAreas(o) {
 			row("Area "+area, e(bytesText(o.ByPrefix[area])), "")
