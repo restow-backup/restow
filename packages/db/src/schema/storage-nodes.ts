@@ -100,6 +100,7 @@ export const storageNodeSamples = pgTable(
     usedBytes: bigint("used_bytes", { mode: "number" }),
     totalBytes: bigint("total_bytes", { mode: "number" }),
     findings: text("findings").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("storage_node_samples_target_idx").on(t.targetId, t.sampledAt)],
 );

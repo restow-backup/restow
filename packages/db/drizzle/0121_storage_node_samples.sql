@@ -9,7 +9,8 @@ CREATE TABLE "storage_node_samples" (
 	"status" jsonb,
 	"used_bytes" bigint,
 	"total_bytes" bigint,
-	"findings" text[] DEFAULT '{}'::text[] NOT NULL
+	"findings" text[] DEFAULT '{}'::text[] NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "storage_node_samples" ADD CONSTRAINT "storage_node_samples_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
