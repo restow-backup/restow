@@ -31,6 +31,9 @@ fail() {
   # logs and pictures).
   python3 "$HERE/vmkeys.py" "$work/mon.sock" "<shot:$work/screen.ppm>" 2>/dev/null &&
     convert "$work/screen.ppm" "$work/screen-failed.png" 2>/dev/null || true
+  # And the console's status (the service's state and its last log lines), when the menu is up.
+  python3 "$HERE/vmkeys.py" "$work/mon.sock" "1<ret><wait:5><shot:$work/status.ppm>" 2>/dev/null &&
+    convert "$work/status.ppm" "$work/screen-status.png" 2>/dev/null || true
   for log in "$work"/serial-*.log; do echo "== $log"; tail -40 "$log"; done
   stop
   exit 1

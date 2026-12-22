@@ -117,8 +117,32 @@ func (d *deps) Summary(ctx context.Context) []string {
 	if pending := store.SavedClockPending(d.root, time.Now()); pending > 0 {
 		lines = append(lines, "Clock: a jump of "+pending.Round(time.Minute).String()+" waits for confirmation")
 	}
+	lines = append(lines, d.serviceLines(ctx)...)
 	if requested := console.ResetRequested(d.state); !requested.IsZero() {
 		lines = append(lines, "A reset is requested since "+requested.Format(time.RFC3339))
+	}
+	return lines
+}
+
+// serviceLines say whether restow-store runs and, when it does not, its last log lines: the
+// owner at the console has no other way to see why.
+func (d *deps) serviceLines(ctx context.Context) []string {
+	out, _ := d.runner.Run(ctx, "systemctl", "show", "--property=ActiveState,SubState,Result", "restow-store.service")
+	state := map[string]string{}
+	for line := range strings.SplitSeq(string(out), "\n") {
+		if key, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+			state[key] = value
+		}
+	}
+	lines := []string{fmt.Sprintf("Service: %s (%s, %s)", state["ActiveState"], state["SubState"], state["Result"])}
+	if state["ActiveState"] != "active" {
+		if log, err := d.runner.Run(ctx, "journalctl", "--unit=restow-store.service", "--lines=5", "--output=cat", "--no-pager"); err == nil {
+			for line := range strings.SplitSeq(strings.TrimSpace(string(log)), "\n") {
+				if line != "" {
+					lines = append(lines, "  "+line)
+				}
+			}
+		}
 	}
 	return lines
 }
