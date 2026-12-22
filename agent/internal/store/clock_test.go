@@ -1,6 +1,9 @@
 package store
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -129,5 +132,25 @@ func TestLocksHoldWhileAJumpIsPending(t *testing.T) {
 	f.jump(60 * 24 * time.Hour)
 	if err := s.Delete("tenants/t1/packs/aa/p1"); err == nil {
 		t.Fatal("a clock set forward must not let a lock run out")
+	}
+}
+
+func TestTheConsoleReadsAPendingJumpFromTheSavedState(t *testing.T) {
+	root := t.TempDir()
+	trusted := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	raw, _ := json.Marshal(clockState{Trusted: trusted, Saved: trusted.Add(3 * time.Hour)})
+	if err := os.WriteFile(filepath.Join(root, clockFile), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := SavedClockPending(root, trusted.Add(3*time.Hour+30*time.Second)); got < 3*time.Hour-time.Second || got > 3*time.Hour+time.Second {
+		t.Fatalf("pending %v", got)
+	}
+	raw, _ = json.Marshal(clockState{Trusted: trusted, Saved: trusted.Add(time.Minute)})
+	_ = os.WriteFile(filepath.Join(root, clockFile), raw, 0o600)
+	if got := SavedClockPending(root, trusted.Add(2*time.Minute)); got != 0 {
+		t.Fatalf("pending %v", got)
+	}
+	if SavedClockPending(t.TempDir(), trusted) != 0 {
+		t.Fatal("pending without a state")
 	}
 }

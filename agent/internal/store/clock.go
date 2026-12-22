@@ -200,3 +200,22 @@ func (c *TrustedClock) save() error {
 func RequestClockConfirmation(root string) error {
 	return os.WriteFile(filepath.Join(root, clockConfirmFile), []byte(time.Now().UTC().Format(time.RFC3339)+"\n"), 0o600)
 }
+
+// SavedClockPending reads the saved trusted time (for the console, a process of its own): how far
+// the system clock is ahead of it, beyond the tolerance; 0 when nothing waits.
+func SavedClockPending(root string, now time.Time) time.Duration {
+	raw, err := os.ReadFile(filepath.Join(root, clockFile))
+	if err != nil {
+		return 0
+	}
+	var saved clockState
+	if json.Unmarshal(raw, &saved) != nil {
+		return 0
+	}
+	// The saved time is at most a minute old while the service runs.
+	ahead := now.Sub(saved.Trusted.Add(now.Sub(saved.Saved)))
+	if ahead > PendingTolerance {
+		return ahead
+	}
+	return 0
+}
