@@ -117,7 +117,7 @@ func TestPlans(t *testing.T) {
 	}
 	joined := strings.Join(all, "\n")
 	if !strings.Contains(joined, "mkfs.btrfs --force --label restow-data --data raid1 --metadata raid1 /dev/sdb /dev/sdc") ||
-		!strings.Contains(joined, "subvolume create /srv/restow-data/data") || strings.Contains(joined, "raid5") || strings.Contains(joined, "raid6") {
+		!strings.Contains(joined, "subvolume create /srv/restow/data") || strings.Contains(joined, "raid5") || strings.Contains(joined, "raid6") {
 		t.Fatalf("create:\n%s", joined)
 	}
 	four, _ := p.PlanCreate([]Disk{free("/dev/a"), free("/dev/b"), free("/dev/c"), free("/dev/d")})
@@ -129,7 +129,7 @@ func TestPlans(t *testing.T) {
 		t.Fatalf("the fourth disk makes RAID10: %s", add[len(add)-1])
 	}
 	replace, _ := p.PlanReplace(2, free("/dev/f"), 2)
-	if replace[1].String() != "btrfs replace start -B -f 2 /dev/f /srv/restow-data" ||
+	if replace[1].String() != "btrfs replace start -B -f 2 /dev/f /srv/restow" ||
 		!strings.Contains(replace[2].String(), "-dconvert=raid1,soft -mconvert=raid1,soft") {
 		t.Fatalf("replace: %v", replace)
 	}
@@ -217,7 +217,7 @@ func TestANewPoolBelongsToTheService(t *testing.T) {
 		t.Fatal(err)
 	}
 	last := plan[len(plan)-1]
-	if last.Name != "chown" || strings.Join(last.Args, " ") != "restow-store:restow-store /srv/restow-data/data" {
+	if last.Name != "chown" || strings.Join(last.Args, " ") != "restow-store:restow-store /srv/restow/data" {
 		t.Fatalf("%+v", last)
 	}
 }

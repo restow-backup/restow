@@ -7,7 +7,7 @@
 // that the tests check without touching a disk; Exec runs a plan. The state is read from the
 // tools' own output (parse.go), never guessed. RAID5/6 of btrfs is never used, ZFS is not shipped.
 //
-// The layout below the mount point (MountPoint, by default /srv/restow-data):
+// The layout below the mount point (MountPoint, by default /srv/restow):
 //
 //	data/              the subvolume restow-store keeps its root in (DataDir)
 //	.snapshots/<time>/ read-only snapshots of data/, made and removed only by the node
@@ -29,7 +29,7 @@ import (
 const Label = "restow-data"
 
 // MountPoint is where the appliance mounts the pool.
-const MountPoint = "/srv/restow-data"
+const MountPoint = "/srv/restow"
 
 // Pool is the data pool at its mount point (MountPoint on the appliance; a temporary folder in
 // the tests on loop devices).

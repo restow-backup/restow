@@ -3,11 +3,11 @@
 [Unit]
 Description=Restow storage node
 Documentation=https://github.com/restow-backup/restow/blob/main/docs/STORAGE-NODE-GUIDE.md
-After=network-online.target srv-restow\x2ddata.mount restow-node-firewall.service
+After=network-online.target srv-restow.mount restow-node-firewall.service
 Wants=network-online.target
 Requires=restow-node-firewall.service
-RequiresMountsFor=/srv/restow-data/data
-ConditionPathIsDirectory=/srv/restow-data/data
+RequiresMountsFor=/srv/restow/data
+ConditionPathIsDirectory=/srv/restow/data
 
 [Service]
 Type=simple
@@ -15,7 +15,7 @@ User=restow-store
 Group=restow-store
 Environment=RESTOW_STORE_DELIVERY=iso
 EnvironmentFile=-/var/lib/restow-node/status.env
-ExecStart=/usr/lib/restow-node/restow-store serve --root /srv/restow-data/data --listen :8443 --appliance --appliance-status /run/restow-node/pool.json
+ExecStart=/usr/lib/restow-node/restow-store serve --root /srv/restow/data --listen :8443 --appliance --appliance-status /run/restow-node/pool.json
 Restart=always
 RestartSec=5s
 AppArmorProfile=restow-store
@@ -25,7 +25,7 @@ NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
 ProtectSystem=strict
-ReadWritePaths=/srv/restow-data/data
+ReadWritePaths=/srv/restow/data
 ReadOnlyPaths=/run/restow-node
 ProtectHome=yes
 PrivateTmp=yes

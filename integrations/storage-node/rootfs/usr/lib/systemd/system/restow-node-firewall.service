@@ -5,12 +5,12 @@ Description=Restow storage node firewall
 DefaultDependencies=no
 Before=network-pre.target
 Wants=network-pre.target
-After=local-fs.target srv-restow\x2ddata.mount
+After=local-fs.target srv-restow.mount
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/lib/restow-node/restow-node-console firewall --root /srv/restow-data/data --state /var/lib/restow-node
+ExecStart=/usr/lib/restow-node/restow-node-console firewall --root /srv/restow/data --state /var/lib/restow-node
 
 [Install]
 WantedBy=sysinit.target

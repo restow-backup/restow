@@ -8,7 +8,7 @@ Before=getty.target
 
 [Service]
 Type=simple
-ExecStart=/usr/lib/restow-node/restow-node-console --root /srv/restow-data/data --state /var/lib/restow-node
+ExecStart=/usr/lib/restow-node/restow-node-console --root /srv/restow/data --state /var/lib/restow-node
 StandardInput=tty-force
 StandardOutput=tty
 StandardError=journal

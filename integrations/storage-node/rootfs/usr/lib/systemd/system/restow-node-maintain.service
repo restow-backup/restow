@@ -2,9 +2,9 @@
 # else; no network. It publishes the pool status for restow-store in /run/restow-node.
 [Unit]
 Description=Restow storage node: care of the disks
-After=srv-restow\x2ddata.mount
-RequiresMountsFor=/srv/restow-data
-ConditionPathIsMountPoint=/srv/restow-data
+After=srv-restow.mount
+RequiresMountsFor=/srv/restow
+ConditionPathIsMountPoint=/srv/restow
 
 [Service]
 Type=simple
@@ -17,7 +17,7 @@ UMask=0022
 NoNewPrivileges=yes
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_READ_SEARCH CAP_FOWNER
 ProtectSystem=strict
-ReadWritePaths=/srv/restow-data /var/lib/restow-node/maintain /run/restow-node
+ReadWritePaths=/srv/restow /var/lib/restow-node/maintain /run/restow-node
 ProtectHome=yes
 PrivateTmp=yes
 PrivateNetwork=yes

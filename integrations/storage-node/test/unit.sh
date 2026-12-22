@@ -37,7 +37,7 @@ done
 # 3. The service runs without root and writes only into the data area.
 store=$UNITS/restow-store.service
 for line in 'User=restow-store' 'NoNewPrivileges=yes' 'CapabilityBoundingSet=' 'ProtectSystem=strict' \
-  'ReadWritePaths=/srv/restow-data/data' 'AppArmorProfile=restow-store' 'PrivateDevices=yes'; do
+  'ReadWritePaths=/srv/restow/data' 'AppArmorProfile=restow-store' 'PrivateDevices=yes'; do
   grep -qx "$line" "$store" || fail "restow-store.service lacks $line"
 done
 [ "$(grep -c '^ReadWritePaths=' "$store")" = 1 ] || fail "restow-store.service has more than one ReadWritePaths"
