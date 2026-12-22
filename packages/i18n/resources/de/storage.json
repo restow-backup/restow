@@ -740,6 +740,22 @@
       "spaceValue": "{free} frei von {total}"
     },
     "save": "Speicherknoten speichern",
-    "editHint": "Adresse und Zertifikate eines Speicherknotens stammen aus dem Anbinden. Um sie zu ändern, binden Sie den Knoten neu an."
+    "editHint": "Adresse und Zertifikate eines Speicherknotens stammen aus dem Anbinden. Um sie zu ändern, binden Sie den Knoten neu an.",
+    "status": {
+      "notYet": "{appName} hat den Zustand des Knotens noch nicht abgefragt; das geschieht alle zehn Minuten.",
+      "unreachable": "Der Knoten hat nicht geantwortet ({when}): {error}",
+      "unsigned": "Der Knoten hat mit einem Zustand geantwortet, der nicht vom angebundenen Knoten signiert ist ({when}). Prüfen Sie, ob unter dieser Adresse noch der angebundene Knoten läuft.",
+      "deliveryIso": "Unveränderbare Appliance, Version {version}: hält auch gegen den eigenen Host.",
+      "deliveryImage": "Getrennter Speicher im Container, Version {version}: Die Sperren halten gegen {appName}, nicht gegen den Host des Containers.",
+      "deliveryBinary": "Getrennter Speicher als Programm, Version {version}: Die Sperren halten gegen {appName}, nicht gegen den Rechner, auf dem es läuft.",
+      "checked": "Zustand geprüft {when}",
+      "space": "{used} von {total} belegt ({percent} %)",
+      "locked": "{bytes} gesperrt, längstens bis {until}",
+      "clockPending": "Die Systemuhr des Knotens geht etwa {hours} Stunden vor seiner eigenen Zeit. Die Sperren halten, bis das am Knoten bestätigt ist (restow-store clock confirm).",
+      "clockOffset": "Die Zeit des Knotens weicht um mehr als zehn Minuten von der dieses Servers ab.",
+      "lastWrite": "Zuletzt Sicherungsdaten geschrieben {when}",
+      "certificatesRefused": "Der Knoten hat Verbindungen mit unbekannten Zertifikaten abgewiesen ({count} seit seinem Start).",
+      "fullSoon": "Beim jetzigen Zuwachs ist der Knoten in weniger als zwei Wochen voll."
+    }
   }
 }

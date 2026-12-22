@@ -740,6 +740,22 @@
       "spaceValue": "{free} free of {total}"
     },
     "save": "Save storage node",
-    "editHint": "The address and the certificates of a storage node come from pairing. To change them, pair the node again."
+    "editHint": "The address and the certificates of a storage node come from pairing. To change them, pair the node again.",
+    "status": {
+      "notYet": "{appName} has not asked the node for its status yet; it does so every ten minutes.",
+      "unreachable": "The node did not answer ({when}): {error}",
+      "unsigned": "The node answered with a status that is not signed by the paired node ({when}). Check whether the node at this address is still the paired one.",
+      "deliveryIso": "Immutable appliance, version {version}: it holds even against its own host.",
+      "deliveryImage": "Separate storage in a container, version {version}: locks hold against {appName}, not against the host of the container.",
+      "deliveryBinary": "Separate storage as a program, version {version}: locks hold against {appName}, not against the machine it runs on.",
+      "checked": "Status verified {when}",
+      "space": "{used} of {total} used ({percent} %)",
+      "locked": "{bytes} locked, the latest until {until}",
+      "clockPending": "The system clock of the node is about {hours} hours ahead of its own time. Locks hold until it is confirmed at the node (restow-store clock confirm).",
+      "clockOffset": "The node's time differs from this server's by more than ten minutes.",
+      "lastWrite": "Last backup data written {when}",
+      "certificatesRefused": "The node refused connections with unknown certificates ({count} since its start).",
+      "fullSoon": "At its current growth the node is full in less than two weeks."
+    }
   }
 }

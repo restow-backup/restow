@@ -96,6 +96,7 @@ import {
 } from "./endpoint-policy.js";
 import { deferredDeletionCounts } from "./immutability.js";
 import { claimPairing, linkPairingTarget, pairedLocation } from "./node-pairing.js";
+import { latestNodeStatus, latestNodeStatuses } from "./node-status-dto.js";
 import {
   type CopySnapshotLister,
   copyRowsOn,
@@ -1079,10 +1080,8 @@ export async function listTargets(
   actor: Pick<Actor, "isProviderAdmin" | "isProviderOwner">,
   deps: StorageDeps = {},
 ): Promise<StorageTargetListDto> {
-  const { rows, hasData, migrationsByTarget, deferred, switchBlockedBy } = await withTenantTx(
-    db,
-    tenantId,
-    async (tx) => {
+  const { rows, hasData, migrationsByTarget, deferred, switchBlockedBy, nodes } =
+    await withTenantTx(db, tenantId, async (tx) => {
       const migrations = await loadMigrations(tx, tenantId);
       const [eta, jobStatuses] = await Promise.all([
         migrationEtaSeconds(tx, tenantId, migrations),
@@ -1094,9 +1093,9 @@ export async function listTargets(
         migrationsByTarget: migrationsByTargetId(migrations, eta, jobStatuses),
         deferred: await deferredDeletionCounts(tx, tenantId),
         switchBlockedBy: await tenantResticRepositories(tx, tenantId),
+        nodes: await latestNodeStatuses(tx, tenantId),
       };
-    },
-  );
+    });
   const defaults = await readInstallationDefault(deps);
   const inUse = !rows.some((row) => row.role === "primary");
   // Directories on the server's system disk are flagged (system-disk.ts); a few stat calls each.
@@ -1104,6 +1103,7 @@ export async function listTargets(
     rows.map(async (row) => ({
       ...toTargetDto(row, actor, migrationsByTarget.get(row.id) ?? null, deferred.get(row.id) ?? 0),
       onSystemDisk: await locationOnSystemDisk(locationOf(row), deps.systemDisk),
+      nodeStatus: nodes.get(row.id) ?? null,
     })),
   );
   return {
@@ -1125,7 +1125,7 @@ export async function getTarget(
   id: string,
   actor: Pick<Actor, "isProviderAdmin" | "isProviderOwner">,
 ): Promise<StorageTargetDto> {
-  const { row, migration, deferred } = await withTenantTx(db, tenantId, async (tx) => {
+  const { row, migration, deferred, nodeStatus } = await withTenantTx(db, tenantId, async (tx) => {
     const row = await loadTarget(tx, tenantId, id);
     const migrations = await loadMigrations(tx, tenantId);
     const [eta, jobStatuses] = await Promise.all([
@@ -1136,9 +1136,10 @@ export async function getTarget(
       row,
       migration: migrationsByTargetId(migrations, eta, jobStatuses).get(id) ?? null,
       deferred: (await deferredDeletionCounts(tx, tenantId)).get(id) ?? 0,
+      nodeStatus: row.kind === "node" ? await latestNodeStatus(tx, id) : null,
     };
   });
-  return toTargetDto(row, actor, migration, deferred);
+  return { ...toTargetDto(row, actor, migration, deferred), nodeStatus };
 }
 
 // --- Changes --------------------------------------------------------------------

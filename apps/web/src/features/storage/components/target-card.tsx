@@ -39,6 +39,7 @@ import type { StorageTargetDto } from "../types";
 import { useIsTestingTarget, useTestTarget } from "../use-storage";
 import { ImmutabilitySection } from "./immutability-section";
 import { MigrationLine } from "./migration-line";
+import { NodeStatusSection } from "./node-status-section";
 import { ObjectLockLine } from "./object-lock-line";
 import { ProbeResult } from "./probe-result";
 import { RoleBadge, TargetKindIcon, TargetStatusBadge, ToneLine } from "./status";
@@ -127,6 +128,7 @@ export function TargetCard({
             <ToneLine tone={health.tone}>{t(health.key, health.values)}</ToneLine>
           )
         ) : null}
+        {target.kind === "node" ? <NodeStatusSection status={target.nodeStatus} /> : null}
         <ObjectLockLine kind={target.kind} capability={target.objectLock} />
         <WriteOnceLine finding={target.writeOnce} />
         {isCopy ? <TargetCopyLine targetId={target.id} /> : null}

@@ -126,6 +126,8 @@ export interface StorageTargetDto {
   s3: S3TargetDto | null;
   /** A storage node: its address and the fingerprint of its certificate; absent from an older server. */
   node?: { url: string; fingerprint: string } | null;
+  /** A storage node's latest verified status; null before the first, absent for other kinds. */
+  nodeStatus?: NodeStatusDto | null;
   configValid: boolean;
   status: TargetStatus;
   errorMessage: string | null;
@@ -462,6 +464,32 @@ export type CreateTargetInput =
       pairingId: string;
       migrationMode?: MigrationMode;
     };
+
+/** A storage node's latest sample (apps/api storage/node-status-dto.ts). */
+export interface NodeStatusDto {
+  sampledAt: string;
+  ok: boolean;
+  error: { code: string; message: string } | null;
+  delivery: string | null;
+  version: string | null;
+  time: string | null;
+  clockPendingSeconds: number;
+  clockBehindSeconds: number;
+  minLockSeconds: number | null;
+  space: { freeBytes: number; totalBytes: number } | null;
+  occupancy: {
+    objects: number;
+    bytes: number;
+    lockedBytes: number;
+    lockedUntil: string | null;
+    scannedAt: string;
+  } | null;
+  lastServerContact: string | null;
+  lastWrite: string | null;
+  refusedLocked: number;
+  refusedCertificates: number;
+  findings: string[];
+}
 
 /** Pairing a storage node (apps/api storage/node-pairing.ts). */
 export type NodePairingStatus = "pending" | "paired" | "used" | "expired" | "revoked";

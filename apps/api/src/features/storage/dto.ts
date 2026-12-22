@@ -12,6 +12,7 @@ import {
 } from "@restow/core";
 import type { StorageMigration, StorageTarget } from "@restow/db";
 import { type ImmutabilityDto, toImmutabilityDto } from "./immutability-dto.js";
+import type { NodeStatusDto } from "./node-status-dto.js";
 import { canManageKind } from "./rules.js";
 
 /**
@@ -62,6 +63,8 @@ export interface StorageTargetDto {
   s3: S3TargetDto | null;
   /** A storage node: its address and the fingerprint of the certificate kept at pairing. */
   node: { url: string; fingerprint: string } | null;
+  /** A storage node's latest signed status as Restow verified it (apps/worker storage-nodes.ts). */
+  nodeStatus?: NodeStatusDto | null;
   /** False when the stored addressing no longer passes validation (edited outside Restow). */
   configValid: boolean;
   status: StorageTarget["status"];
