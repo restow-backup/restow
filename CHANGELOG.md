@@ -28,13 +28,22 @@ private repository.
   `global_search`). Only names and paths are searched, never contents
   (`GET /api/v1/search/backups`, `GET /api/v1/search/tenant/backups`, docs/GLOBAL-SEARCH.md S2).
 
-- Storage node, first part (docs/STORAGE-NODE.md, milestone N1, not yet selectable as a
-  repository): the node's service `restow-store` (agent/cmd/restow-store) keeps backup data in a
-  directory and enforces its rules itself. An object under lock is neither overwritten nor deleted,
-  backup data is locked for at least the minimum lock (30 days unless set otherwise) even when the
-  server sends no date, and a lock date only grows. It answers only over HTTPS with pinned client
-  certificates: one for the Restow server, one read-only for emergencies. Restow's side of it is
-  `NodeStorageBackend` (packages/core src/storage/node.ts), tested against the real service in CI.
+- Storage node (docs/STORAGE-NODE.md, milestones N1 and N2; docs/STORAGE.md "Storage nodes"): a
+  third kind of repository next to a directory and a bucket. The node's service `restow-store`
+  keeps backup data on its own disks and enforces its rules itself. An object under lock is
+  neither overwritten nor deleted, backup data is locked for at least the minimum lock (30 days
+  unless set otherwise) even when the server sends no date, and a lock date only grows. So the
+  data holds even against someone with full access to the Restow server. The node is reached over
+  HTTPS only, with certificates both sides keep, so no public certificate or domain is needed.
+  - Pairing: Repositories > Add > Storage node shows a one-time code as a command for the node
+    (`restow-store pair`, or `RESTOW_STORE_PAIR_CODE` for a container). The node checks Restow's
+    key against the code and signs Restow's client certificate. Restow connects to the node
+    before it says yes, then the node is saved with a name and a role. Restow's private key
+    never leaves Restow.
+  - A node counts as storage with Object Lock in COMPLIANCE mode, also for the archive.
+  - Restore without the server: `restow-store emergency-access` makes a read-only access, kept
+    with the master key, and `restow-restore --storage node:<file>` reads backups directly from
+    the node.
 
 ### Changed
 
@@ -57,7 +66,8 @@ private repository.
 
 ### Upgrade Notes
 
-- Two migrations: `0118` adds a small partial index on `jobs`; `0119` creates the `pg_trgm`
+- Three migrations: `0118` adds a small partial index on `jobs`; `0120` adds the storage kind
+  `node` and the table of storage node pairings; `0119` creates the `pg_trgm`
   extension where it can (it does already for file shares since `0035`) and a trigram index on the
   names in `manifest_versions` for the search across backups. Building that index reads the table
   once: on an installation with many millions of backed-up items the update takes some minutes

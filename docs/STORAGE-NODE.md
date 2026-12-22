@@ -1,8 +1,14 @@
 # Speicherknoten für unveränderbare Sicherungen (Entwurf, Roadmap 0.7.0)
 
-Stand: in Arbeit für 0.7. Umgesetzt ist der Dienst `restow-store` aus Abschnitt 4 (`agent/internal/store`,
-`agent/cmd/restow-store`): Regeln, Ablage mit Sperr-Journal, HTTPS mit gepinnten
-Client-Zertifikaten (Rollen Server und Notfall-Lesezugang). Alles andere ist Planung.
+Stand: in Arbeit für 0.7. Umgesetzt sind N1 und N2 (Abschnitt 16):
+
+- der Dienst `restow-store` aus Abschnitt 4 (`agent/internal/store`, `agent/cmd/restow-store`) mit
+  Regeln, Ablage mit Sperr-Journal und HTTPS mit gepinnten Client-Zertifikaten;
+- der Knoten als Speicherziel `node` in Restow;
+- das Anbinden mit Code (Abschnitt 5, `apps/api/src/features/storage/node-pairing.ts`);
+- der Notfall-Lesezugang, mit dem `restow-restore` vom Knoten liest (Abschnitt 10).
+
+Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Ab N3 ist alles Planung.
 
 Entscheidung des Maintainers (November 2026):
 
@@ -147,6 +153,15 @@ hinten setzen und nach Ablauf löschen. Mehr gibt es in der Schnittstelle nicht.
    Danach verbindet sich nur noch Restow zum Knoten.
 4. Der Knoten zeigt einmalig einen **Notfall-Lesezugang** (Abschnitt 10), der mit dem
    Master-Key verwahrt wird.
+
+Umgesetzt (0.7, N2) mit einer Abweichung: Restow erzeugt sein Schlüsselpaar beim Start der
+Kopplung und versiegelt den privaten Schlüssel im Secret-Store des Mandanten. Der Knoten holt nur
+den öffentlichen Schlüssel ab und prüft ihn gegen den SHA-256 im Code. Dann stellt er das
+Client-Zertifikat dafür selbst aus und schickt es zurück. Der private Schlüssel verlässt Restow
+so nie, und ein Angreifer zwischen Knoten und Restow kann bei unverschlüsseltem HTTP keinen
+eigenen Schlüssel unterschieben. Restow verbindet sich vor seiner Zusage mit dem Knoten. Scheitert
+das, bleibt der Code gültig. Der Notfall-Lesezugang wird mit `restow-store emergency-access`
+erzeugt statt beim Anbinden. Ein QR-Code folgt mit der Konsole der ISO (N4).
 
 Ein Knoten gehört zu genau einer Restow-Instanz. Eine neue Instanz (nach Verlust des Servers)
 wird an der Konsole angebunden; die Daten und ihre Sperren bleiben.

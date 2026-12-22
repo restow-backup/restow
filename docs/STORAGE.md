@@ -73,6 +73,42 @@ enforces Object Lock (WORM), which matters for the GoBD archive layer
 repository ("Immutable backups" below); local and NFS targets are shown as having no
 hardware WORM, and offer only a deletion delay enforced by Restow itself.
 
+## Storage nodes
+
+A **storage node** (since 0.7.0, docs/STORAGE-NODE.md) is a third kind of target next to a
+directory and a bucket: a machine running `restow-store` that keeps backup data on its own disks
+and enforces its locks itself. Nothing Restow sends can overwrite or delete a locked object, and
+backup data gets the node's minimum lock (30 days unless set otherwise) even when no date is sent.
+So a node holds even against someone with full access to the Restow server. It counts as storage
+with Object Lock in COMPLIANCE mode. It is reached over HTTPS only (TLS 1.3, both sides keep the
+other's certificate), so an IP address or a name that resolves only locally is enough, and no
+public certificate is needed. A VPN can sit underneath.
+
+Pairing (Repositories > Add > Storage node):
+
+1. Start `restow-store serve` on the node (`--root` for its data folder, `--listen` for the
+   port, 8443 by default).
+2. In Restow, open the dialog and enter the address Restow reaches the node at. Restow shows the
+   command with a one-time code (valid for an hour). Run it on the node:
+   `restow-store pair --code '<code>' --address https://<node>:8443`. Where the service runs in a
+   container, set `RESTOW_STORE_PAIR_CODE` and `RESTOW_STORE_ADDRESS` instead; `serve` pairs once
+   after it started.
+3. The node fetches Restow's public key and checks it against the hash in the code. It signs a
+   client certificate for that key and sends its address and certificates. Restow connects to the
+   node with them before it says yes. When that fails, the node shows why, and the code stays
+   usable. Restow's private key never leaves Restow.
+4. The dialog then shows the node's fingerprint (compare it with `restow-store fingerprint`),
+   version, minimum lock and space. Save it with a name and a role, like any other target.
+
+The node has to reach Restow once, for pairing. After that only Restow connects to the node. The
+address and certificate of a saved node cannot be edited; pair it again instead.
+
+**Restore without the server**: `restow-store emergency-access --address https://<node>:8443
+--out access.json` makes a read-only access to the node. Keep it offline with the master key.
+`restow-restore restore --storage node:access.json --key <KEK> ...` then reads backups directly
+from the node. The node refuses every write from that access.
+`restow-store revoke-emergency-access` withdraws all of them.
+
 ## Encrypted transport (HTTPS)
 
 An S3 target sends its access keys (as signatures) and every pack to the storage
