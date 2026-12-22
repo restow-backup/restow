@@ -16,8 +16,16 @@ Aus N3 umgesetzt:
 - die Statusseite (Abschnitt 12);
 - das Docker-Image (Abschnitt 8.1).
 
-Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Ab N4 (ISO) ist alles
-Planung.
+Aus N4 umgesetzt (ohne ISO-Build):
+- Platten und Verbund (Abschnitt 7: btrfs RAID1/RAID10, Scrub, SMART, Snapshots, Plattentausch,
+  `agent/internal/appliance/pool`); die Pflege läuft als `restow-store maintain` mit Root in einer
+  eigenen Einheit und legt ihren Zustand in `/run/restow-node/pool.json` ab, den der Dienst liest;
+- die Konsole ohne Shell (`agent/internal/appliance/console`, `agent/cmd/restow-node-console`);
+- die Härtungsdateien (Abschnitt 8: systemd-Einheiten, Masken, sysctl, AppArmor, Firewall) in
+  `integrations/storage-node`, geprüft in der CI.
+
+Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind der ISO-Build
+(UKI, dm-verity, A/B, Installer) und der Download über die Oberfläche.
 
 Entscheidung des Maintainers (November 2026):
 
@@ -248,7 +256,8 @@ die Daten; ein verändertes System startet nicht.
   eingeschaltet, dem der Statusseite; ausgehend nur Update-Quelle, NTP, der eingetragene
   Mailserver und DNS.
 - System schreibgeschützt in zwei Abbildern (A/B); der Datenbereich ist getrennt.
-- **Konsole.** Das Kennwort wird bei der Einrichtung gesetzt, gehasht gespeichert (yescrypt)
+- **Konsole.** Das Kennwort wird bei der Einrichtung gesetzt, gehasht gespeichert (PBKDF2-SHA256
+  mit 600 000 Runden aus der Go-Standardbibliothek, statt yescrypt, damit kein C-Code dazukommt)
   und öffnet nur das Menü. Nach Fehlversuchen wächst die Wartezeit (1 s, 2 s, 4 s … bis
   15 Minuten); jeder Fehlversuch geht in den signierten Zustand und als Hinweis an Restow.
 - **Zurücksetzen** (alles löschen) nur an der Konsole, mit Wartefrist (Vorschlag 7 Tage), in

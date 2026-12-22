@@ -987,6 +987,35 @@ jobs:
           integrations/recovery/config/hooks/live/*.hook.chroot
           integrations/recovery/auto/config
 
+  storage-node-hardening:
+    name: Storage node appliance (hardening files)
+    # The systemd units, masks, kernel settings and AppArmor profiles of the appliance
+    # (integrations/storage-node, docs/STORAGE-NODE.md 8): systemd verifies the units and scores
+    # the sandbox of the service, AppArmor parses the profiles, nft checks the firewall rules
+    # (the Go test of restow-node-console, run as root so nft -c may open netlink).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: AppArmor parser and nft
+        run: sudo apt-get -o Acquire::http::Timeout=60 -o Acquire::Retries=3 install -y --no-install-recommends apparmor nftables
+
+      - name: Checks (test/unit.sh)
+        run: sh integrations/storage-node/test/unit.sh
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: agent/go.mod
+          cache: false
+
+      - name: nft takes the firewall rules (as root, nothing is loaded)
+        working-directory: agent
+        run: |
+          sudo env "PATH=$PATH" RESTOW_REQUIRE_NFT=1 go test -count=1 -run 'TestTheFirewall' ./cmd/restow-node-console -v
+
   recovery-paths:
     name: Recovery ISO (does this change touch it?)
     # The ISO is built and tested again when its recipe, the agent or the end-to-end driver
@@ -1339,6 +1368,7 @@ jobs:
       - shellcheck
       - actionlint
       - recovery-scripts
+      - storage-node-hardening
       - recovery-paths
       - recovery-iso
       - recovery-iso-rebuild

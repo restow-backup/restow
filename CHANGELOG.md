@@ -68,6 +68,16 @@ private repository.
     Each event is mailed once and reminded daily; `restow-store mail test` sends a test mail.
   - Its own read-only status page: HTTPS, its own read password, a lockout after failed tries,
     optionally limited to networks, with `/status.json` and `/metrics`.
+  - The parts of the appliance before its ISO build (N4, docs/STORAGE-NODE.md 7 and 8):
+    - the data pool on btrfs (RAID1, RAID10 from four disks), with a monthly scrub, SMART tests,
+      hourly snapshots and the replacement of a disk; its findings reach Restow and the node's
+      mail. The care runs as `restow-store maintain` with root in a unit of its own; the
+      service reads its status and keeps running without root;
+    - `restow-node-console`, the console on the first terminal: a menu with no shell, its own
+      password with a growing wait after wrong tries, every change to disks shown as its plan
+      and confirmed, and a reset that waits seven days and can be cancelled;
+    - the hardening files in `integrations/storage-node` (systemd sandbox of the service, masked
+      logins and rescue shells, kernel settings, AppArmor profiles, firewall), checked in the CI.
 
 ### Changed
 

@@ -35,10 +35,16 @@ const MountPoint = "/srv/restow-data"
 // the tests on loop devices).
 type Pool struct {
 	Mount string
+	// Owner is the user that gets the data subvolume after it is made (restow-store runs as
+	// it, without root); empty leaves it to root.
+	Owner string
 }
 
+// StoreUser is the user restow-store runs as on the appliance.
+const StoreUser = "restow-store"
+
 // Default is the appliance's pool.
-var Default = Pool{Mount: MountPoint}
+var Default = Pool{Mount: MountPoint, Owner: StoreUser}
 
 // DataSubvolume and SnapshotDir are the layout below the mount point.
 const (
@@ -157,6 +163,9 @@ func (p Pool) PlanCreate(disks []Disk) (Plan, error) {
 		Command{Name: "btrfs", Args: []string{"subvolume", "create", path.Join(p.Mount, DataSubvolume)}, Why: "the data area of restow-store"},
 		Command{Name: "mkdir", Args: []string{"-p", path.Join(p.Mount, SnapshotDir)}, Why: "the folder of the snapshots"},
 	)
+	if p.Owner != "" {
+		plan = append(plan, Command{Name: "chown", Args: []string{p.Owner + ":" + p.Owner, path.Join(p.Mount, DataSubvolume)}, Why: "the data area belongs to " + p.Owner})
+	}
 	return plan, nil
 }
 

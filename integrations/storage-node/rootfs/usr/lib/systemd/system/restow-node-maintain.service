@@ -1,0 +1,39 @@
+# The care of the disks (scrub, SMART, snapshots): needs root and the block devices, nothing
+# else; no network. It publishes the pool status for restow-store in /run/restow-node.
+[Unit]
+Description=Restow storage node: care of the disks
+After=srv-restow\x2ddata.mount
+RequiresMountsFor=/srv/restow-data
+ConditionPathIsMountPoint=/srv/restow-data
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/restow-node/restow-store maintain --state /var/lib/restow-node/maintain --status-file /run/restow-node/pool.json
+Restart=always
+RestartSec=30s
+AppArmorProfile=restow-node-maintain
+UMask=0022
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_READ_SEARCH CAP_FOWNER
+ProtectSystem=strict
+ReadWritePaths=/srv/restow-data /var/lib/restow-node/maintain /run/restow-node
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

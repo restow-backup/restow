@@ -3,6 +3,7 @@ package pool
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -60,8 +61,11 @@ type Maintainer struct {
 	Pool     Pool
 	Runner   cmdrun.Runner
 	StateDir string
-	Schedule Schedule
-	Now      func() time.Time
+	// StatusFile, when set, receives the status after every round (JSON, readable by all): the
+	// care runs as root in a unit of its own, restow-store reads the file (ReadStatus).
+	StatusFile string
+	Schedule   Schedule
+	Now        func() time.Time
 
 	mu        sync.Mutex
 	status    Status
@@ -116,6 +120,7 @@ func (m *Maintainer) fail(step string, err error) {
 func (m *Maintainer) Tick(ctx context.Context) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	defer m.publish()
 	state := m.load()
 	now := m.now()
 	s := m.Schedule
@@ -201,6 +206,44 @@ func (m *Maintainer) prune(ctx context.Context, now time.Time) {
 		m.fail("remove snapshots", err)
 	}
 	m.status.Snapshots = len(names) - len(remove)
+}
+
+func (m *Maintainer) publish() {
+	if m.StatusFile == "" {
+		return
+	}
+	raw, err := json.Marshal(m.status)
+	if err != nil {
+		return
+	}
+	tmp := m.StatusFile + ".tmp"
+	if os.WriteFile(tmp, raw, 0o644) == nil {
+		_ = os.Rename(tmp, m.StatusFile)
+	}
+}
+
+// StatusStale is how old a published status may be before ReadStatus no longer believes it:
+// the care writes it every minute, so a much older file means the care has stopped.
+const StatusStale = 10 * time.Minute
+
+// ReadStatus reads the status the care published. A missing, unreadable or stale file gives a
+// status whose pool is missing, with the reason as a failure, so the node reports it.
+func ReadStatus(file string, now time.Time) Status {
+	info, err := os.Stat(file)
+	if err == nil && now.Sub(info.ModTime()) > StatusStale {
+		err = fmt.Errorf("the care of the disks has not reported since %s", info.ModTime().UTC().Format(time.RFC3339))
+	}
+	var status Status
+	if err == nil {
+		var raw []byte
+		if raw, err = os.ReadFile(file); err == nil {
+			err = json.Unmarshal(raw, &status)
+		}
+	}
+	if err != nil {
+		return Status{Pool: Health{State: StateMissing}, Failures: []string{err.Error()}}
+	}
+	return status
 }
 
 // Status is the latest status.

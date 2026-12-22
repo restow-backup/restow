@@ -1,0 +1,47 @@
+# The care of the disks: btrfs and smartctl on the pool's disks, its own state, the status file.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile restow-node-maintain flags=(enforce,attach_disconnected) {
+  include <abstractions/base>
+
+  capability sys_admin,
+  capability sys_rawio,
+  capability dac_read_search,
+  capability fowner,
+
+  /usr/lib/restow-node/restow-store mr,
+  /usr/bin/btrfs Cx -> tools,
+  /usr/bin/lsblk Cx -> tools,
+  /usr/sbin/smartctl Cx -> tools,
+  /var/lib/restow-node/maintain/** rw,
+  /run/restow-node/** rw,
+  /srv/restow-data/ r,
+  /srv/restow-data/** rwk,
+  @{PROC}/** r,
+  /sys/** r,
+
+  deny network inet,
+  deny network inet6,
+
+  profile tools flags=(enforce) {
+    include <abstractions/base>
+    capability sys_admin,
+    capability sys_rawio,
+    capability dac_read_search,
+    capability fowner,
+    /usr/bin/btrfs mr,
+    /usr/bin/lsblk mr,
+    /usr/sbin/smartctl mr,
+    /usr/share/smartmontools/** r,
+    /var/lib/smartmontools/** r,
+    /dev/** rw,
+    /srv/restow-data/ r,
+    /srv/restow-data/** rwk,
+    /run/udev/** r,
+    @{PROC}/** r,
+    /sys/** r,
+    deny network inet,
+    deny network inet6,
+  }
+}

@@ -1,0 +1,17 @@
+# The network setting made at the console lives in the state; the system itself is read-only,
+# so it is copied to /run before systemd-networkd starts. Without one, DHCP applies
+# (/usr/lib/systemd/network/99-restow-dhcp.network).
+[Unit]
+Description=Restow storage node network setting
+DefaultDependencies=no
+Before=systemd-networkd.service
+After=local-fs.target
+ConditionPathExists=/var/lib/restow-node/network/20-restow.network
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/install -D -m 0644 /var/lib/restow-node/network/20-restow.network /run/systemd/network/20-restow.network
+
+[Install]
+WantedBy=sysinit.target

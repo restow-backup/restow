@@ -2,6 +2,7 @@ package pool
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -190,5 +191,33 @@ func TestTheFindingsOfTheDisks(t *testing.T) {
 	}
 	if len((Status{Pool: Health{State: StateOK}}).Findings(now, 45*24*time.Hour)) != 0 {
 		t.Fatal("a healthy pool has no findings")
+	}
+}
+
+func TestTheCarePublishesItsStatus(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "pool.json")
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	if got := ReadStatus(file, now); got.Pool.State != StateMissing || len(got.Failures) != 1 {
+		t.Fatalf("without a file: %+v", got)
+	}
+	m := &Maintainer{Pool: Pool{Mount: dir}, StatusFile: file, status: Status{Snapshots: 3, Pool: Health{State: StateOK}}}
+	m.publish()
+	if got := ReadStatus(file, time.Now()); got.Pool.State != StateOK || got.Snapshots != 3 {
+		t.Fatalf("published: %+v", got)
+	}
+	if got := ReadStatus(file, time.Now().Add(StatusStale+time.Minute)); got.Pool.State != StateMissing {
+		t.Fatalf("stale: %+v", got)
+	}
+}
+
+func TestANewPoolBelongsToTheService(t *testing.T) {
+	plan, err := Default.PlanCreate([]Disk{{Path: "/dev/sdb"}, {Path: "/dev/sdc"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := plan[len(plan)-1]
+	if last.Name != "chown" || strings.Join(last.Args, " ") != "restow-store:restow-store /srv/restow-data/data" {
+		t.Fatalf("%+v", last)
 	}
 }

@@ -1,0 +1,6 @@
+# Until a network is set at the console: DHCP on the wired interfaces.
+[Match]
+Name=en* eth*
+
+[Network]
+DHCP=yes

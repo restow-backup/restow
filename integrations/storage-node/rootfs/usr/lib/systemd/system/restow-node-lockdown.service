@@ -1,0 +1,13 @@
+# Once disks, network and clock are up, no kernel module can be loaded any more.
+[Unit]
+Description=Restow storage node: no more kernel modules
+After=restow-store.service restow-node-maintain.service network-online.target time-sync.target systemd-modules-load.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/sysctl -w kernel.modules_disabled=1
+
+[Install]
+WantedBy=multi-user.target

@@ -4,17 +4,24 @@
 // is started again.
 //
 //	restow-node-console [--root DIR] [--state DIR]
+//	restow-node-console firewall [--print] [--root DIR] [--state DIR]
+//
+// The second form writes the firewall from the settings (at start, by its own unit, and after
+// every change at the console).
 package main
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"net/netip"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +33,11 @@ import (
 )
 
 func main() {
+	firewall := len(os.Args) > 1 && os.Args[1] == "firewall"
+	if firewall {
+		os.Args = append(os.Args[:1], os.Args[2:]...)
+	}
+	printOnly := flag.Bool("print", false, "firewall: print the rules instead of loading them")
 	root := flag.String("root", filepath.Join(pool.MountPoint, pool.DataSubvolume), "the data root of restow-store")
 	state := flag.String("state", "/var/lib/restow-node", "the appliance's own state (console password, network)")
 	flag.Parse()
@@ -33,10 +45,23 @@ func main() {
 		fmt.Fprintln(os.Stderr, "restow-node-console:", err)
 		os.Exit(1)
 	}
-	c := &console.Console{
-		In: os.Stdin, Out: os.Stdout, StateDir: *state,
-		Deps: &deps{root: *root, state: *state, runner: cmdrun.ExecRunner{Timeout: 10 * time.Minute, OwnProcessGroup: true}},
+	d := &deps{root: *root, state: *state, runner: cmdrun.ExecRunner{Timeout: 10 * time.Minute, OwnProcessGroup: true}}
+	if firewall {
+		rules, err := d.firewallRules()
+		if err == nil {
+			if *printOnly {
+				fmt.Print(rules)
+				return
+			}
+			err = loadFirewall(rules)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "restow-node-console firewall:", err)
+			os.Exit(1)
+		}
+		return
 	}
+	c := &console.Console{In: os.Stdin, Out: os.Stdout, StateDir: *state, Deps: d}
 	if err := c.Run(context.Background()); err != nil {
 		fmt.Fprintln(os.Stderr, "restow-node-console:", err)
 		os.Exit(1)
@@ -50,7 +75,8 @@ type deps struct {
 
 func (d *deps) Summary(ctx context.Context) []string {
 	lines := []string{"restow-store appliance " + buildinfo.Version}
-	if cert, err := store.LoadOrCreateIdentity(d.root, nil); err == nil {
+	// Read only: the service makes the identity at its first start, as its own user.
+	if cert, err := tls.LoadX509KeyPair(filepath.Join(d.root, "node.crt"), filepath.Join(d.root, "node.key")); err == nil && cert.Leaf != nil {
 		lines = append(lines, "Certificate fingerprint: "+store.Fingerprint(cert.Leaf))
 	}
 	health := pool.Default.Read(ctx, d.runner, time.Now())
@@ -88,7 +114,35 @@ func (d *deps) Disks(ctx context.Context) ([]pool.Disk, error) {
 }
 
 func (d *deps) RunPlan(ctx context.Context, plan pool.Plan) error {
-	return pool.Exec(ctx, d.runner, plan, 24*time.Hour)
+	if err := pool.Exec(ctx, d.runner, plan, 24*time.Hour); err != nil {
+		return err
+	}
+	// A new pool lets the service and the care start; for a running one this changes nothing.
+	_, err := d.runner.Run(ctx, "systemctl", "start", "restow-node-maintain.service", "restow-store.service")
+	return err
+}
+
+// handOver gives the files the console wrote into the service's folder (as root) to the
+// service's user; only the files at the top, never the backup data below.
+func (d *deps) handOver() error {
+	account, err := user.Lookup(pool.StoreUser)
+	if err != nil {
+		return err
+	}
+	uid, _ := strconv.Atoi(account.Uid)
+	gid, _ := strconv.Atoi(account.Gid)
+	entries, err := os.ReadDir(d.root)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.Type().IsRegular() {
+			if err := os.Lchown(filepath.Join(d.root, e.Name()), uid, gid); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (d *deps) Network(ctx context.Context) []string {
@@ -156,16 +210,24 @@ func (d *deps) Pair(ctx context.Context, rawCode, address string) (string, error
 	if err != nil {
 		return "", err
 	}
-	return result.NodeFingerprint, nil
+	return result.NodeFingerprint, d.handOver()
 }
 
-func (d *deps) ConfirmClock() error { return store.RequestClockConfirmation(d.root) }
+func (d *deps) ConfirmClock() error {
+	if err := store.RequestClockConfirmation(d.root); err != nil {
+		return err
+	}
+	return d.handOver()
+}
 
 func (d *deps) ClockPending() time.Duration { return store.SavedClockPending(d.root, time.Now()) }
 
 func (d *deps) EmergencyAccess(address string) ([]byte, error) {
 	raw, _, err := store.CreateReaderAccess(d.root, address, time.Now())
-	return raw, err
+	if err != nil {
+		return nil, err
+	}
+	return raw, d.handOver()
 }
 
 func (d *deps) SetMail(m console.MailSetting) error {
@@ -183,7 +245,13 @@ func (d *deps) SetMail(m console.MailSetting) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(d.root, "mail.json"), raw, 0o600)
+	if err := os.WriteFile(filepath.Join(d.root, "mail.json"), raw, 0o600); err != nil {
+		return err
+	}
+	if err := d.handOver(); err != nil {
+		return err
+	}
+	return d.applyFirewall()
 }
 
 func (d *deps) TestMail(ctx context.Context) error {
@@ -202,12 +270,21 @@ func (d *deps) TestMail(ctx context.Context) error {
 func (d *deps) SetStatusPage(listen, password string) error {
 	env := ""
 	if listen != "" {
+		if _, err := statusPort(listen); err != nil {
+			return err
+		}
 		if err := store.SetStatusPassword(d.root, password); err != nil {
+			return err
+		}
+		if err := d.handOver(); err != nil {
 			return err
 		}
 		env = "RESTOW_STORE_STATUS_LISTEN=" + listen + "\n"
 	}
 	if err := os.WriteFile(filepath.Join(d.state, "status.env"), []byte(env), 0o644); err != nil {
+		return err
+	}
+	if err := d.applyFirewall(); err != nil {
 		return err
 	}
 	_, err := d.runner.Run(context.Background(), "systemctl", "restart", "restow-store.service")

@@ -63,6 +63,7 @@ Usage:
   restow-store mail test [--root DIR]
   restow-store status-password [--root DIR]   (reads the password from standard input)
   restow-store fingerprint [--root DIR]
+  restow-store maintain [--state DIR] [--status-file FILE]   (the appliance's disk care, as root)
   restow-store version
 
 --address is where Restow reaches this node (https://host[:port]); the service must be running
@@ -103,6 +104,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "serve":
 		return serve(args[1:], stderr)
+	case "maintain":
+		return maintain(args[1:], stderr)
 	case "pair":
 		return pairCommand(args[1:], stdout, stderr)
 	case "clock":
@@ -198,6 +201,35 @@ func defaultRoot() string {
 	return "/var/lib/restow-store"
 }
 
+// applianceStatusFile is where restow-store maintain publishes the pool status on the appliance.
+const applianceStatusFile = "/run/restow-node/pool.json"
+
+// maintain runs the care of the appliance's disks (scrub, SMART, snapshots) until stopped; it
+// needs root and runs in a unit of its own, apart from the service (docs/STORAGE-NODE.md 8).
+func maintain(args []string, stderr io.Writer) int {
+	flags := flag.NewFlagSet("maintain", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	state := flags.String("state", "/var/lib/restow-node/maintain", "the care's own state")
+	statusFile := flags.String("status-file", applianceStatusFile, "where the status goes")
+	if flags.Parse(args) != nil {
+		return 2
+	}
+	for _, dir := range []string{*state, filepath.Dir(*statusFile)} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			fmt.Fprintln(stderr, "restow-store:", err)
+			return 1
+		}
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	maintainer := &pool.Maintainer{
+		Pool: pool.Default, Runner: cmdrun.ExecRunner{Timeout: 5 * time.Minute},
+		StateDir: *state, StatusFile: *statusFile, Schedule: pool.DefaultSchedule,
+	}
+	maintainer.Run(ctx)
+	return 0
+}
+
 func serve(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -207,7 +239,8 @@ func serve(args []string, stderr io.Writer) int {
 	restartTrust := flags.Duration("restart-clock-trust", store.DefaultRestartTrust, "forward time a restart takes without confirmation")
 	var hostNames names
 	flags.Var(&hostNames, "name", "a name Restow reaches the node under (repeatable)")
-	appliance := flags.Bool("appliance", os.Getenv("RESTOW_STORE_APPLIANCE") == "1", "run as the appliance: look after the data pool (scrub, SMART, snapshots)")
+	appliance := flags.Bool("appliance", os.Getenv("RESTOW_STORE_APPLIANCE") == "1", "run as the appliance: report the data pool that restow-store maintain looks after")
+	applianceStatus := flags.String("appliance-status", applianceStatusFile, "the status file of restow-store maintain")
 	statusListen := flags.String("status-listen", os.Getenv("RESTOW_STORE_STATUS_LISTEN"), "address of the read-only status page (off when empty), e.g. :8444")
 	statusAllow := flags.String("status-allow", os.Getenv("RESTOW_STORE_STATUS_ALLOW"), "networks the status page answers, comma separated (all when empty)")
 	pairCode := flags.String("pair-code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "pair once with this code from Restow after starting")
@@ -278,14 +311,11 @@ func serve(args []string, stderr io.Writer) int {
 		Counters: store.NewCounters(), Monitor: monitor,
 	}
 	if *appliance {
-		// The appliance's ISO starts the service with its root in the pool's data subvolume.
-		maintainer := &pool.Maintainer{
-			Pool: pool.Default, Runner: cmdrun.ExecRunner{Timeout: 5 * time.Minute},
-			StateDir: *root, Schedule: pool.DefaultSchedule,
-		}
-		go maintainer.Run(ctx)
+		// The appliance's ISO starts the service, without root, with its root in the pool's data
+		// subvolume; the disks are looked after by restow-store maintain in a unit of its own.
+		statusFile := *applianceStatus
 		api.Appliance = func() *pool.Status {
-			status := maintainer.Status()
+			status := pool.ReadStatus(statusFile, time.Now())
 			return &status
 		}
 		if api.Delivery == "" {

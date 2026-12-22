@@ -1,0 +1,26 @@
+# The console on the first terminal instead of a login: a menu, no shell. When it ends (locked
+# or closed) it starts again; there is no other way in at the console.
+[Unit]
+Description=Restow storage node console
+After=systemd-user-sessions.service plymouth-quit-wait.service
+Conflicts=getty@tty1.service
+Before=getty.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/restow-node/restow-node-console --root /srv/restow-data/data --state /var/lib/restow-node
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+Restart=always
+RestartSec=1s
+UtmpIdentifier=tty1
+IgnoreSIGPIPE=no
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

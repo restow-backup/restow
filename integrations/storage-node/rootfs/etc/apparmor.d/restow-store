@@ -1,0 +1,30 @@
+# restow-store on the appliance: its own program, the data area, the pool status; nothing else.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile restow-store flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix stream,
+
+  /usr/lib/restow-node/restow-store mr,
+  /etc/ssl/certs/** r,
+  /usr/share/ca-certificates/** r,
+  /run/restow-node/pool.json r,
+  /var/lib/restow-node/status.env r,
+  /srv/restow-data/data/ r,
+  /srv/restow-data/data/** rwkl,
+  @{PROC}/sys/net/core/somaxconn r,
+  @{PROC}/@{pid}/** r,
+
+  deny /srv/restow-data/.snapshots/** rwklx,
+  deny /var/lib/restow-node/console-* rw,
+  deny capability,
+  deny mount,
+  deny ptrace,
+}
