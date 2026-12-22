@@ -10,6 +10,7 @@
 //	restow-store revoke-emergency-access [--root DIR]
 //	restow-store clock confirm [--root DIR]   take the system clock as the node's time
 //	restow-store mail test [--root DIR]       send a test mail with the node's own mail setting
+//	restow-store status-password [--root DIR] set the read password of the status page (from stdin)
 //	restow-store fingerprint [--root DIR]     the node certificate's SHA-256, to compare at pairing
 //	restow-store version
 //
@@ -24,6 +25,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"crypto"
 	"crypto/sha256"
@@ -55,6 +57,7 @@ Usage:
   restow-store revoke-emergency-access [--root DIR]
   restow-store clock confirm [--root DIR]
   restow-store mail test [--root DIR]
+  restow-store status-password [--root DIR]   (reads the password from standard input)
   restow-store fingerprint [--root DIR]
   restow-store version
 
@@ -116,6 +119,25 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "emergency-access":
 		return emergencyAccess(args[1:], stdout, stderr)
+	case "status-password":
+		flags := flag.NewFlagSet("status-password", flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		root := flags.String("root", defaultRoot(), "data and state folder")
+		if flags.Parse(args[1:]) != nil {
+			return 2
+		}
+		fmt.Fprintln(stderr, "The read password of the status page (at least 12 characters), then Enter:")
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && line == "" {
+			fmt.Fprintln(stderr, "restow-store: no password given")
+			return 2
+		}
+		if err := store.SetStatusPassword(*root, strings.TrimRight(line, "\r\n")); err != nil {
+			fmt.Fprintln(stderr, "restow-store:", err)
+			return 1
+		}
+		fmt.Fprintln(stdout, "The read password of the status page is set; it takes effect within a minute.")
+		return 0
 	case "mail":
 		flags := flag.NewFlagSet("mail", flag.ContinueOnError)
 		flags.SetOutput(stderr)
@@ -181,6 +203,8 @@ func serve(args []string, stderr io.Writer) int {
 	restartTrust := flags.Duration("restart-clock-trust", store.DefaultRestartTrust, "forward time a restart takes without confirmation")
 	var hostNames names
 	flags.Var(&hostNames, "name", "a name Restow reaches the node under (repeatable)")
+	statusListen := flags.String("status-listen", os.Getenv("RESTOW_STORE_STATUS_LISTEN"), "address of the read-only status page (off when empty), e.g. :8444")
+	statusAllow := flags.String("status-allow", os.Getenv("RESTOW_STORE_STATUS_ALLOW"), "networks the status page answers, comma separated (all when empty)")
 	pairCode := flags.String("pair-code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "pair once with this code from Restow after starting")
 	address := flags.String("address", os.Getenv("RESTOW_STORE_ADDRESS"), "where Restow reaches this node (https://host[:port]), for --pair-code")
 	if flags.Parse(args) != nil {
@@ -281,8 +305,26 @@ func serve(args []string, stderr io.Writer) int {
 	}()
 	// `restow-store pair` next to this service writes clients.json; Restow connects within seconds.
 	go watchFile(ctx, clientsPath, time.Second, reloadClients)
-	errs := make(chan error, 1)
+	errs := make(chan error, 2)
 	go func() { errs <- server.ListenAndServeTLS("", "") }()
+	var statusServer *http.Server
+	if *statusListen != "" {
+		networks, err := store.ParseNetworks(*statusAllow)
+		if err != nil {
+			log.Error("the networks of the status page are not usable", "error", err)
+			return 2
+		}
+		if store.StatusPasswordMissing(*root) {
+			log.Warn("the status page has no read password yet and refuses everyone: restow-store status-password")
+		}
+		page := &store.StatusPage{Root: *root, Status: api.Snapshot, Allow: networks}
+		statusServer = &http.Server{
+			Addr: *statusListen, Handler: page.Handler(), TLSConfig: store.StatusTLSConfig(cert),
+			ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute,
+		}
+		go func() { errs <- statusServer.ListenAndServeTLS("", "") }()
+		log.Info("read-only status page", "listen", *statusListen, "networks", *statusAllow)
+	}
 	if *pairCode != "" {
 		go pairOnce(ctx, *root, *pairCode, *address, clients.Replace, log)
 	}
@@ -296,6 +338,9 @@ func serve(args []string, stderr io.Writer) int {
 		shutdown, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		_ = server.Shutdown(shutdown)
+		if statusServer != nil {
+			_ = statusServer.Shutdown(shutdown)
+		}
 	}
 	return 0
 }

@@ -13,6 +13,11 @@
 #
 # Read-only access for a restore without the Restow server (keep the file with the master key):
 #   docker compose exec restow-store restow-store emergency-access --address "$RESTOW_STORE_ADDRESS"
+#
+# Read-only status page (off unless RESTOW_STORE_STATUS_LISTEN is set, e.g. :8444, and the port
+# published): set its read password first, then open https://<node>:8444 and compare the
+# certificate fingerprint with the one Restow shows:
+#   docker compose exec restow-store restow-store status-password
 name: restow-store
 
 services:
@@ -33,8 +38,12 @@ services:
       RESTOW_STORE_SMTP_PASSWORD: ${RESTOW_STORE_SMTP_PASSWORD:-}
       RESTOW_STORE_SMTP_FROM: ${RESTOW_STORE_SMTP_FROM:-}
       RESTOW_STORE_SMTP_TO: ${RESTOW_STORE_SMTP_TO:-}
+      RESTOW_STORE_STATUS_LISTEN: ${RESTOW_STORE_STATUS_LISTEN:-}
+      RESTOW_STORE_STATUS_ALLOW: ${RESTOW_STORE_STATUS_ALLOW:-}
     ports:
       - "${RESTOW_STORE_PORT:-8443}:8443"
+      # The status page, when RESTOW_STORE_STATUS_LISTEN is :8444:
+      # - "8444:8444"
     volumes:
       - store-data:/data
     read_only: true
