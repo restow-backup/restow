@@ -1016,6 +1016,89 @@ jobs:
         run: |
           sudo env "PATH=$PATH" RESTOW_REQUIRE_NFT=1 go test -count=1 -run 'TestTheFirewall' ./cmd/restow-node-console -v
 
+  storage-node-image:
+    name: Storage node appliance (image build, boot in QEMU/KVM)
+    # integrations/storage-node/build.sh in the pinned debian:trixie container from the
+    # snapshot of snapshot.env, then test/boot.sh: first start and the pool made at the
+    # console, a restart through shim, systemd-boot and the UKI, a restart with a disk missing
+    # (docs/STORAGE-NODE.md 7 and 8). Skipped when neither the appliance nor the agent changed.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Does this change touch the appliance?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base=""
+          case "$EVENT" in
+            pull_request) base="$BASE_SHA" ;;
+            push) base="$BEFORE" ;;
+          esac
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] ||
+            ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          names="$(git diff --name-only "$base" HEAD)"
+          if grep -qE '^(integrations/storage-node/|agent/)' <<<"$names"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::nothing of the storage node appliance changed; its image build is skipped."
+          fi
+
+      - name: Set up Go
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: agent/go.mod
+          cache: false
+
+      - name: Build the image
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          version="0.0.0-ci.${GITHUB_SHA:0:12}"
+          sh integrations/storage-node/build.sh --version "$version" --out "$RUNNER_TEMP/node"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          ls -l "$RUNNER_TEMP/node"
+
+      - name: QEMU and OVMF
+        if: steps.diff.outputs.changed == 'true'
+        run: sh scripts/ci/apt-install.sh qemu-system-x86 ovmf
+
+      - name: KVM for the runner user
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot checks (test/boot.sh)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          sh integrations/storage-node/test/boot.sh "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.img" \
+            "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.efi" "$RUNNER_TEMP/node-boot"
+
+      - name: Serial consoles of the boot checks
+        if: failure() && steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storage-node-boot-logs
+          path: ${{ runner.temp }}/node-boot/*.log
+          retention-days: 14
+
   recovery-paths:
     name: Recovery ISO (does this change touch it?)
     # The ISO is built and tested again when its recipe, the agent or the end-to-end driver
@@ -1369,6 +1452,7 @@ jobs:
       - actionlint
       - recovery-scripts
       - storage-node-hardening
+      - storage-node-image
       - recovery-paths
       - recovery-iso
       - recovery-iso-rebuild

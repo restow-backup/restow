@@ -1,4 +1,6 @@
-# The care of the disks: btrfs and smartctl on the pool's disks, its own state, the status file.
+# The care of the disks: btrfs, lsblk and smartctl on the pool's disks, its own state, the status
+# file. The tools run in this same profile (ix): the unit has NoNewPrivileges, under which
+# AppArmor refuses a change to another profile.
 abi <abi/4.0>,
 include <tunables/global>
 
@@ -11,37 +13,20 @@ profile restow-node-maintain flags=(enforce,attach_disconnected) {
   capability fowner,
 
   /usr/lib/restow-node/restow-store mr,
-  /usr/bin/btrfs Cx -> tools,
-  /usr/bin/lsblk Cx -> tools,
-  /usr/sbin/smartctl Cx -> tools,
+  /usr/bin/btrfs mrix,
+  /usr/bin/lsblk mrix,
+  /usr/sbin/smartctl mrix,
+  /usr/share/smartmontools/** r,
+  /var/lib/smartmontools/** r,
   /var/lib/restow-node/maintain/** rw,
   /run/restow-node/** rw,
+  /run/udev/** r,
   /srv/restow/ r,
   /srv/restow/** rwk,
+  /dev/** rw,
   @{PROC}/** r,
   /sys/** r,
 
   deny network inet,
   deny network inet6,
-
-  profile tools flags=(enforce) {
-    include <abstractions/base>
-    capability sys_admin,
-    capability sys_rawio,
-    capability dac_read_search,
-    capability fowner,
-    /usr/bin/btrfs mr,
-    /usr/bin/lsblk mr,
-    /usr/sbin/smartctl mr,
-    /usr/share/smartmontools/** r,
-    /var/lib/smartmontools/** r,
-    /dev/** rw,
-    /srv/restow/ r,
-    /srv/restow/** rwk,
-    /run/udev/** r,
-    @{PROC}/** r,
-    /sys/** r,
-    deny network inet,
-    deny network inet6,
-  }
 }

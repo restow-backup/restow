@@ -22,10 +22,17 @@ Aus N4 umgesetzt (ohne ISO-Build):
   eigenen Einheit und legt ihren Zustand in `/run/restow-node/pool.json` ab, den der Dienst liest;
 - die Konsole ohne Shell (`agent/internal/appliance/console`, `agent/cmd/restow-node-console`);
 - die Härtungsdateien (Abschnitt 8: systemd-Einheiten, Masken, sysctl, AppArmor, Firewall) in
-  `integrations/storage-node`, geprüft in der CI.
+  `integrations/storage-node`, geprüft in der CI;
+- das Plattenabbild (`integrations/storage-node/build.sh`): Debian 13 aus dem festen Snapshot,
+  schreibgeschützte erofs-Wurzel unter dm-verity, eine UKI mit der Wurzel-Prüfsumme in der
+  Kommandozeile, Start über shim und systemd-boot, Slot A im Abbild, Slot B und die
+  Zustandspartition legt der erste Start an. Die CI baut es und startet es in QEMU: erster
+  Start und Verbund an der Konsole, Neustart über die volle Startkette, Neustart mit fehlender
+  Platte (`test/boot.sh`).
 
-Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind der ISO-Build
-(UKI, dm-verity, A/B, Installer) und der Download über die Oberfläche.
+Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind die Signatur
+der UKI für Secure Boot, der Weg auf die Maschine (Installer oder Abbild), Updates A/B und der
+Download über die Oberfläche.
 
 Entscheidung des Maintainers (November 2026):
 

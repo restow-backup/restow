@@ -19,7 +19,6 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -244,11 +243,7 @@ func updateClients(path string, change func([]Client) []Client, accepted func([]
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, append(raw, '\n'), 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := writeDurable(path, append(raw, '\n'), 0o600); err != nil {
 		return err
 	}
 	if accepted != nil {

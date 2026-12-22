@@ -77,7 +77,14 @@ private repository.
       password with a growing wait after wrong tries, every change to disks shown as its plan
       and confirmed, and a reset that waits seven days and can be cancelled;
     - the hardening files in `integrations/storage-node` (systemd sandbox of the service, masked
-      logins and rescue shells, kernel settings, AppArmor profiles, firewall), checked in the CI.
+      logins and rescue shells, kernel settings, AppArmor profiles, firewall), checked in the CI;
+    - its disk image (`integrations/storage-node/build.sh`): a read-only root under dm-verity in
+      one kernel image, started by shim and systemd-boot, with a second slot for updates. The
+      CI builds it and starts it in QEMU: the pool made at the console, a restart, a restart
+      with a disk missing. A pool with a missing disk is mounted degraded after waiting up to
+      90 seconds for it, so the node keeps running and reports the disk.
+  - The node writes its identity and its list of paired servers so that a power cut right
+    after cannot lose them.
 
 ### Changed
 

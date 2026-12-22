@@ -26,6 +26,10 @@ const MountOptions = "noatime,nodev,nosuid,noexec"
 // land on one disk only).
 const BootWait = 90 * time.Second
 
+// BootWaitNone is how long it waits when no disk of a pool is there at all: a new node has no
+// pool, and its start should not wait the full time for one.
+const BootWaitNone = 20 * time.Second
+
 // MountAtBoot mounts the pool at start. udev holds a btrfs device back until all of its disks
 // are there, so a mount by label never comes up with a disk missing; this waits for every
 // disk up to wait, then mounts with the ones present and "degraded", so a node with a broken
@@ -57,10 +61,10 @@ func (p Pool) MountAtBoot(ctx context.Context, r cmdrun.Runner, mountinfo func()
 			}
 			return BootMounted, nil
 		}
+		if len(present) == 0 && waited >= min(wait, BootWaitNone) {
+			return BootNoPool, nil
+		}
 		if waited >= wait {
-			if len(present) == 0 {
-				return BootNoPool, nil
-			}
 			_, err := r.Run(ctx, "mount", "-t", "btrfs", "-o", MountOptions+",degraded", present[0], p.Mount)
 			if err != nil {
 				return "", err

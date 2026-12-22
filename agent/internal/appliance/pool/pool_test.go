@@ -216,7 +216,10 @@ func TestANewPoolBelongsToTheService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	last := plan[len(plan)-1]
+	if final := plan[len(plan)-1]; final.String() != "btrfs filesystem sync /srv/restow" {
+		t.Fatalf("the plan does not end with a sync: %s", final)
+	}
+	last := plan[len(plan)-2]
 	if last.Name != "chown" || strings.Join(last.Args, " ") != "restow-store:restow-store /srv/restow/data" {
 		t.Fatalf("%+v", last)
 	}

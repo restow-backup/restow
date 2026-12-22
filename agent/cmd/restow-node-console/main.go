@@ -46,6 +46,13 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("data pool:", result)
+		if result == pool.BootMountedDegraded {
+			// On the machine's screen and serial console too, also with "quiet" (an error).
+			if kmsg, err := os.OpenFile("/dev/kmsg", os.O_WRONLY, 0); err == nil {
+				fmt.Fprintln(kmsg, "<3>restow-node: the data pool is mounted degraded, a disk is missing; replace it at the console")
+				kmsg.Close()
+			}
+		}
 		return
 	}
 	firewall := len(os.Args) > 1 && os.Args[1] == "firewall"

@@ -166,6 +166,9 @@ func (p Pool) PlanCreate(disks []Disk) (Plan, error) {
 	if p.Owner != "" {
 		plan = append(plan, Command{Name: "chown", Args: []string{p.Owner + ":" + p.Owner, path.Join(p.Mount, DataSubvolume)}, Why: "the data area belongs to " + p.Owner})
 	}
+	// btrfs writes its changes every 30 seconds; a power cut right after this must not lose
+	// the data area.
+	plan = append(plan, Command{Name: "btrfs", Args: []string{"filesystem", "sync", p.Mount}, Why: "write it all to the disks"})
 	return plan, nil
 }
 

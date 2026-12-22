@@ -1,7 +1,31 @@
-# Restow storage node appliance: hardening files
+# Restow storage node appliance
 
-The system files of the storage node appliance (docs/STORAGE-NODE.md, section 8) that the ISO
-build (still to come) copies into the image as they are:
+The build of the storage node appliance (docs/STORAGE-NODE.md, sections 7 and 8) and its
+system files.
+
+## The image
+
+`build.sh --version <v> --out <dir>` builds, in the pinned `debian:trixie` container of
+`snapshot.env` and from the same snapshot of snapshot.debian.org:
+
+- `restow-node_<v>_amd64.img`: a GPT disk image with the ESP (shim and systemd-boot as Debian
+  signs them, the UKI) and slot A (the root as erofs, its dm-verity hashes); written to the
+  system disk, the first start adds slot B (empty, for updates) and the state partition
+  (`/var`) with systemd-repart (`rootfs/usr/lib/repart.d`);
+- `restow-node_<v>_amd64.efi`: the unified kernel image (kernel, a dracut initrd with systemd
+  and dm-verity, the command line with the root hash), not yet signed;
+- `restow-node_<v>_amd64.roothash`.
+
+The packages are in `packages.list`; the programs `restow-store` and `restow-node-console` are
+built from `agent/` with the version. `build-inner.sh` is the part that runs in the container.
+
+`test/boot.sh` starts the image in QEMU with OVMF and walks it through the console: password,
+the pool from two disks, a restart through shim, systemd-boot and the UKI, a restart with one
+disk missing. The CI job `storage-node-image` runs both.
+
+## The system files
+
+The files under `rootfs/` that the build copies into the image as they are:
 
 | File | What it does |
 |---|---|

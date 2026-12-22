@@ -55,10 +55,11 @@ func TestThePoolMountsAtBoot(t *testing.T) {
 		t.Fatalf("broken disk: %v %v %v %v", got, err, r.mounts, slept)
 	}
 
-	// No pool yet: nothing is mounted.
+	// No pool yet: nothing is mounted, after the shorter wait.
+	slept = 0
 	r = &bootRunner{shows: []string{""}}
-	if got, _ := p.MountAtBoot(context.Background(), r, none, BootWait, sleep); got != BootNoPool || len(r.mounts) != 0 {
-		t.Fatalf("no pool: %v %v", got, r.mounts)
+	if got, _ := p.MountAtBoot(context.Background(), r, none, BootWait, sleep); got != BootNoPool || len(r.mounts) != 0 || slept != BootWaitNone {
+		t.Fatalf("no pool: %v %v %v", got, r.mounts, slept)
 	}
 
 	// Mounted already (the console made it just now).
