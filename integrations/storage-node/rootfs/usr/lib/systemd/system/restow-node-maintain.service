@@ -13,11 +13,18 @@ Restart=always
 RestartSec=30s
 AppArmorProfile=restow-node-maintain
 UMask=0022
+# The status file's folder, made by systemd before the care starts and kept across restarts.
+RuntimeDirectory=restow-node
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+# Its own state, made by systemd as well.
+StateDirectory=restow-node/maintain
+StateDirectoryMode=0700
 
 NoNewPrivileges=yes
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_READ_SEARCH CAP_FOWNER
 ProtectSystem=strict
-ReadWritePaths=/srv/restow /var/lib/restow-node/maintain /run/restow-node
+ReadWritePaths=/srv/restow
 ProtectHome=yes
 PrivateTmp=yes
 PrivateNetwork=yes
