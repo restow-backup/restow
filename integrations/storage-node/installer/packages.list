@@ -1,0 +1,15 @@
+# The packages of the installer's live system (with their dependencies): the kernel and an
+# initrd that starts from the ISO, the tools the installer runs, and shim and GRUB as Debian
+# signs them for the ISO's start.
+linux-image-amd64
+systemd
+systemd-sysv
+udev
+dracut
+dracut-core
+dracut-live
+util-linux
+kmod
+mokutil
+shim-signed
+grub-efi-amd64-signed

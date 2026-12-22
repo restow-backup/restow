@@ -2,12 +2,17 @@
 # Builds the storage node appliance's disk image (README.md, docs/STORAGE-NODE.md 8) in the
 # pinned debian:trixie container of snapshot.env, with the tools from the same snapshot.
 #
-#   integrations/storage-node/build.sh --version <v> --out <dir> [--bin <dir>]
+#   integrations/storage-node/build.sh --version <v> --out <dir> --cert <pem> [--sign-key <key>]
+#                                      [--bin <dir>]
 #
-#   --version <v>  the release version (it goes into the two programs and the image's name)
-#   --out <dir>    where restow-node_<v>_amd64.img, its UKI (unsigned) and the root hash go
-#   --bin <dir>    restow-store and restow-node-console already built (linux-amd64); without it
-#                  they are built here with the Go of the caller (CGO off, -trimpath)
+#   --version <v>    the release version (it goes into the programs and the files' names)
+#   --out <dir>      where restow-node_<v>_amd64.img, its UKI, the root hash and the installer
+#                    restow-node-installer_<v>_amd64.iso go
+#   --cert <pem>     the Secure Boot certificate the installer shows and enrols
+#   --sign-key <key> sign the UKI with the key of --cert (test builds, with a throwaway key);
+#                    without it the UKI stays unsigned
+#   --bin <dir>      restow-store, restow-node-console and restow-node-install already built
+#                    (linux-amd64); without it they are built here with the Go of the caller
 #
 # Needs Docker with --privileged (the build chroots and mounts /proc in it). The container gets
 # only the version and the snapshot time, never the environment of the caller.
@@ -19,17 +24,20 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 die() { echo "build.sh: $*" >&2; exit 1; }
 usage() { awk 'NR > 1 { if ($0 !~ /^#/) exit; sub(/^# ?/, ""); print }' "$0"; }
 
-version='' out='' bin=''
+version='' out='' bin='' cert='' sign_key=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) [ $# -ge 2 ] || die "--version needs a value"; version=$2; shift 2 ;;
     --out) [ $# -ge 2 ] || die "--out needs a value"; out=$2; shift 2 ;;
     --bin) [ $# -ge 2 ] || die "--bin needs a value"; bin=$2; shift 2 ;;
+    --cert) [ $# -ge 2 ] || die "--cert needs a value"; cert=$2; shift 2 ;;
+    --sign-key) [ $# -ge 2 ] || die "--sign-key needs a value"; sign_key=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument $1" ;;
   esac
 done
-if [ -z "$version" ] || [ -z "$out" ]; then usage >&2; exit 2; fi
+if [ -z "$version" ] || [ -z "$out" ] || [ -z "$cert" ]; then usage >&2; exit 2; fi
+grep -q 'BEGIN CERTIFICATE' "$cert" || die "$cert is no PEM certificate"
 case "$version" in *[!0-9A-Za-z.+-]*) die "version $version" ;; esac
 command -v docker >/dev/null 2>&1 || die "docker is needed"
 
@@ -37,18 +45,21 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd -P)
 work=$out/build
 rm -rf "$work"
-mkdir -p "$work/bin"
+mkdir -p "$work/bin" "$work/keys"
+cp "$cert" "$work/keys/secureboot.crt"
+[ -z "$sign_key" ] || cp "$sign_key" "$work/keys/secureboot.key"
+programs="restow-store restow-node-console restow-node-install"
 if [ -n "$bin" ]; then
-  cp "$bin/restow-store" "$bin/restow-node-console" "$work/bin/"
+  for program in $programs; do cp "$bin/$program" "$work/bin/"; done
 else
   command -v go >/dev/null 2>&1 || die "go is needed without --bin"
-  for program in restow-store restow-node-console; do
+  for program in $programs; do
     (cd "$HERE/../../agent" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
       -ldflags "-s -w -X github.com/restow-backup/restow/agent/internal/buildinfo.Version=$version" \
       -o "$work/bin/$program" "./cmd/$program")
   done
 fi
-chmod 0755 "$work/bin/restow-store" "$work/bin/restow-node-console"
+for program in $programs; do chmod 0755 "$work/bin/$program"; done
 
 echo "Building restow-node_${version}_amd64.img from snapshot $SNAPSHOT_TIMESTAMP in $DEBIAN_IMAGE_DIGEST"
 docker run --rm --privileged --hostname restow-node-build \
@@ -61,8 +72,15 @@ docker run --rm --privileged --hostname restow-node-build \
     apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=3 -o Acquire::http::Timeout=60 update -qq
     DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 install -y -qq --no-install-recommends \
       mmdebstrap debian-archive-keyring erofs-utils cryptsetup-bin systemd-ukify systemd-repart \
-      systemd-boot-efi dosfstools mtools fdisk ca-certificates >/dev/null
-    sh /src/build-inner.sh --bin /work/bin --version "$VERSION" --out /out --work /work/tmp
-    rm -rf /work/tmp
+      systemd-boot-efi dosfstools mtools fdisk ca-certificates sbsigntool openssl squashfs-tools \
+      xorriso >/dev/null
+    sign=""
+    [ ! -f /work/keys/secureboot.key ] || sign="--sign-key /work/keys/secureboot.key --sign-cert /work/keys/secureboot.crt"
+    # shellcheck disable=SC2086 # empty or two options
+    sh /src/build-inner.sh --bin /work/bin --version "$VERSION" --out /out --work /work/tmp \
+      --cert /work/keys/secureboot.crt $sign
+    sh /src/build-iso-inner.sh --bin /work/bin --image "/out/restow-node_${VERSION}_amd64.img" \
+      --cert /work/keys/secureboot.crt --version "$VERSION" --out /out --work /work/iso
+    rm -rf /work/tmp /work/iso
   '
 rm -rf "$work"

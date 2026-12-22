@@ -34,7 +34,10 @@ fail() { echo "FAIL: $*"; stop; exit 1; }
 
 openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 30 -subj "/CN=Restow storage node test key/" \
   -keyout "$work/test.key" -out "$work/test.crt" 2>/dev/null
-sbsign --key "$work/test.key" --cert "$work/test.crt" --output "$work/uki-signed.efi" "$uki" >/dev/null 2>&1
+# The UKI may come signed already (a build with --sign-key): start from it without signatures.
+cp "$uki" "$work/uki-unsigned.efi"
+sbattach --remove "$work/uki-unsigned.efi" >/dev/null 2>&1 || true
+sbsign --key "$work/test.key" --cert "$work/test.crt" --output "$work/uki-signed.efi" "$work/uki-unsigned.efi" >/dev/null 2>&1
 virt-fw-vars --input "$vars" --output "$work/vars-mok.fd" \
   --add-mok 605dab50-e046-4300-abb6-3dd810dd8b23 "$work/test.crt" >/dev/null 2>&1
 # The UKI on the ESP (the first partition, at 1 MiB) under the name it has in the image.
@@ -95,7 +98,7 @@ echo "ok: the node started under Secure Boot up to its console"
 stop
 
 echo "== 2. unsigned UKI"
-boot unsigned "$uki"
+boot unsigned "$work/uki-unsigned.efi"
 wait_for unsigned 'Security Policy Violation\|Security Violation\|Verification failed' 300 ||
   fail "the unsigned UKI was not refused"
 if plain unsigned | grep -q 'Linux version'; then fail "a kernel started from the unsigned UKI"; fi

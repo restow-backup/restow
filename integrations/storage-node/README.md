@@ -3,9 +3,9 @@
 The build of the storage node appliance (docs/STORAGE-NODE.md, sections 7 and 8) and its
 system files.
 
-## The image
+## The image and the installer
 
-`build.sh --version <v> --out <dir>` builds, in the pinned `debian:trixie` container of
+`build.sh --version <v> --out <dir> --cert <pem> [--sign-key <key>]` builds, in the pinned `debian:trixie` container of
 `snapshot.env` and from the same snapshot of snapshot.debian.org:
 
 - `restow-node_<v>_amd64.img`: a GPT disk image with the ESP (shim and systemd-boot as Debian
@@ -14,7 +14,18 @@ system files.
   (`/var`) with systemd-repart (`rootfs/usr/lib/repart.d`);
 - `restow-node_<v>_amd64.efi`: the unified kernel image (kernel, a dracut initrd with systemd
   and dm-verity, the command line with the root hash), not yet signed;
-- `restow-node_<v>_amd64.roothash`.
+- `restow-node_<v>_amd64.roothash`;
+- `restow-node-installer_<v>_amd64.iso`: the installer (`build-iso-inner.sh`, `installer/`), a
+  live system from the same snapshot that starts through shim, GRUB and the kernel as Debian
+  signs them, so it starts under Secure Boot without a key of Restow's. On its first terminal,
+  `restow-node-install` shows the fingerprint of the Secure Boot certificate (`--cert`) and
+  wants its first four characters typed, writes the image onto the system disk after ERASE,
+  reads it back and compares its SHA-256, and asks shim to enrol the certificate at the next
+  start with a one-time password it shows (MokManager). The certificate is also on the
+  appliance's ESP (`EFI/restow/restow-node.cer`) for MokManager's "Enroll key from disk".
+
+`--sign-key` signs the UKI with the key of `--cert` (test builds with a throwaway key); a
+release build leaves it unsigned for the release's own signature.
 
 The partitions of the image are in `image-repart.d`, the packages in `packages.list`; the programs `restow-store` and `restow-node-console` are
 built from `agent/` with the version. `build-inner.sh` is the part that runs in the container.
@@ -22,8 +33,10 @@ built from `agent/` with the version. `build-inner.sh` is the part that runs in 
 `test/boot.sh` starts the image in QEMU with OVMF and walks it through the console: password,
 the pool from two disks, a restart through shim, systemd-boot and the UKI, a restart with one
 disk missing. `test/secureboot.sh` starts it under Secure Boot with Microsoft's keys: the UKI
-signed with a throwaway key enrolled as MOK starts, the unsigned one is refused. The CI job
-`storage-node-image` runs all three.
+signed with a throwaway key enrolled as MOK starts, the unsigned one is refused.
+`test/install.sh` installs from the ISO under Secure Boot: with the key enrolled, the node then
+starts from its disk; without, MokManager comes up to enrol it. The CI job `storage-node-image`
+runs all of them.
 
 ## The system files
 

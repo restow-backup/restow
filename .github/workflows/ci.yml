@@ -1017,15 +1017,18 @@ jobs:
           sudo env "PATH=$PATH" RESTOW_REQUIRE_NFT=1 go test -count=1 -run 'TestTheFirewall' ./cmd/restow-node-console -v
 
   storage-node-image:
-    name: Storage node appliance (image build, boot in QEMU/KVM)
+    name: Storage node appliance (image and installer build, boot in QEMU/KVM)
     # integrations/storage-node/build.sh in the pinned debian:trixie container from the
     # snapshot of snapshot.env, then test/boot.sh: first start and the pool made at the
     # console, a restart through shim, systemd-boot and the UKI, a restart with a disk missing
     # (docs/STORAGE-NODE.md 7 and 8); test/secureboot.sh: under Secure Boot with Microsoft's
     # keys, the UKI signed with a key enrolled as MOK starts and the unsigned one is refused.
-    # Skipped when neither the appliance nor the agent changed.
+    # test/install.sh: the installer ISO under Secure Boot, with the key enrolled (the node
+    # starts from its disk afterwards) and without (MokManager asks to enrol it). A throwaway
+    # key stands in for the release's Secure Boot key. Skipped when neither the appliance nor
+    # the agent changed.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -1067,12 +1070,17 @@ jobs:
           go-version-file: agent/go.mod
           cache: false
 
-      - name: Build the image
+      - name: Build the image and the installer ISO
         if: steps.diff.outputs.changed == 'true'
         run: |
           set -euo pipefail
           version="0.0.0-ci.${GITHUB_SHA:0:12}"
-          sh integrations/storage-node/build.sh --version "$version" --out "$RUNNER_TEMP/node"
+          mkdir -p "$RUNNER_TEMP/testkey"
+          openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 30 \
+            -subj "/CN=Restow storage node CI test key/" \
+            -keyout "$RUNNER_TEMP/testkey/test.key" -out "$RUNNER_TEMP/testkey/test.crt" 2>/dev/null
+          sh integrations/storage-node/build.sh --version "$version" --out "$RUNNER_TEMP/node" \
+            --cert "$RUNNER_TEMP/testkey/test.crt" --sign-key "$RUNNER_TEMP/testkey/test.key"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           ls -l "$RUNNER_TEMP/node"
 
@@ -1102,6 +1110,12 @@ jobs:
           sh integrations/storage-node/test/secureboot.sh "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.img" \
             "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.efi" "$RUNNER_TEMP/node-secureboot"
 
+      - name: Installation checks (test/install.sh)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          sh integrations/storage-node/test/install.sh "$RUNNER_TEMP/node/restow-node-installer_${VERSION}_amd64.iso" \
+            "$RUNNER_TEMP/testkey/test.crt" "$RUNNER_TEMP/node-install"
+
       - name: Serial consoles of the boot checks
         if: failure() && steps.diff.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1112,6 +1126,8 @@ jobs:
             ${{ runner.temp }}/node-boot/*.png
             ${{ runner.temp }}/node-secureboot/*.log
             ${{ runner.temp }}/node-secureboot/*.ppm
+            ${{ runner.temp }}/node-install/*.log
+            ${{ runner.temp }}/node-install/*.png
           retention-days: 14
 
   recovery-paths:

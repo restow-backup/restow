@@ -1,0 +1,25 @@
+# The installer on the first terminal instead of a login: no shell behind it; when it ends it
+# starts again.
+[Unit]
+Description=Restow storage node installer
+# After udev has settled: the graphics driver has set the console's size by then.
+After=systemd-user-sessions.service systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+Conflicts=getty@tty1.service
+Before=getty.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/restow-node/restow-node-install --dir /usr/share/restow-node
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+Restart=always
+RestartSec=1s
+
+[Install]
+WantedBy=multi-user.target

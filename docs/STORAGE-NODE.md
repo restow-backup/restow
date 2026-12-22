@@ -30,9 +30,19 @@ Aus N4 umgesetzt (ohne ISO-Build):
   Start und Verbund an der Konsole, Neustart über die volle Startkette, Neustart mit fehlender
   Platte (`test/boot.sh`).
 
+- das Installer-ISO: startet über shim, GRUB und Kernel, wie Debian sie signiert (also unter
+  Secure Boot ohne Restow-Schlüssel), zeigt den Fingerabdruck des Secure-Boot-Zertifikats und
+  verlangt seine ersten vier Zeichen, schreibt das Abbild nach ERASE auf die Systemplatte, liest
+  es zurück und vergleicht die Prüfsumme, und bereitet den Eintrag des Zertifikats als MOK mit
+  einem Einmal-Kennwort vor. Getestet in der CI unter Secure Boot mit den Microsoft-Schlüsseln.
+
+Zum Schlüssel: Secure Boot (shim, MOK) nimmt nur RSA-Zertifikate; der Release-Schlüssel ist
+Ed25519. Die UKI wird darum mit einem eigenen RSA-Schlüssel signiert, der neben dem
+Release-Schlüssel liegt und im selben Durchlauf von `sign-agent.sh` benutzt wird.
+
 Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind die Signatur
-der UKI für Secure Boot, der Weg auf die Maschine (Installer oder Abbild), Updates A/B und der
-Download über die Oberfläche.
+der UKI im Release (Schlüssel anlegen, Signatur in `sign-agent.sh`, Abbild und ISO danach
+zusammensetzen), Updates A/B und der Download über die Oberfläche.
 
 Entscheidung des Maintainers (November 2026):
 

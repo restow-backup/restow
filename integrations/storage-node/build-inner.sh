@@ -4,11 +4,16 @@
 # dm-verity, booted by one unified kernel image (UKI) through shim and systemd-boot. The image
 # holds the ESP and slot A; the first boot adds slot B (empty) and the state partition.
 #
-#   build-inner.sh --bin <dir> --version <v> --out <dir> [--work <dir>]
+#   build-inner.sh --bin <dir> --version <v> --out <dir> [--work <dir>] [--cert <pem>]
+#                  [--sign-key <key> --sign-cert <pem>]
 #
 #   --bin <dir>      restow-store and restow-node-console (linux-amd64)
 #   --version <v>    the release version
-#   --out <dir>      where restow-node_<v>_amd64.img, its UKI (unsigned) and the root hash go
+#   --out <dir>      where restow-node_<v>_amd64.img, its UKI and the root hash go
+#   --cert <pem>     the Secure Boot certificate, put on the ESP as EFI/restow/restow-node.cer
+#                    (DER) for MokManager's "Enroll key from disk"
+#   --sign-key, --sign-cert  sign the UKI for Secure Boot with this key (sbsign); for test
+#                    builds with a throwaway key. Without them the UKI stays unsigned.
 #
 # Runs as root (mmdebstrap --mode=root, chroot); nothing is mounted but /proc, /sys and /dev
 # in the chroot. Needs mmdebstrap, erofs-utils, cryptsetup-bin (veritysetup), systemd-ukify,
@@ -20,13 +25,16 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 . "$HERE/snapshot.env"
 
 die() { echo "build-inner.sh: $*" >&2; exit 1; }
-bin='' version='' out='' work=''
+bin='' version='' out='' work='' sign_key='' sign_cert='' cert=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --bin) bin=$2; shift 2 ;;
     --version) version=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --work) work=$2; shift 2 ;;
+    --cert) cert=$2; shift 2 ;;
+    --sign-key) sign_key=$2; shift 2 ;;
+    --sign-cert) sign_cert=$2; shift 2 ;;
     *) die "unknown argument $1" ;;
   esac
 done
@@ -52,7 +60,7 @@ packages=$(grep -v '^#' "$HERE/packages.list" | grep . | paste -sd, -)
 echo "==> Debian 13 from $SNAPSHOT_TIMESTAMP"
 mmdebstrap --variant=minbase --mode=root --format=directory \
   --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
-  --aptopt='Acquire::Check-Valid-Until "false"' --aptopt='Acquire::Retries "3"' \
+  --aptopt='Acquire::Check-Valid-Until "false"' --aptopt='Acquire::Retries "3"' --aptopt='Acquire::http::Timeout "60"' \
   --dpkgopt='path-exclude=/usr/share/man/*' --dpkgopt='path-exclude=/usr/share/locale/*' \
   --dpkgopt='path-exclude=/usr/share/doc/*' --dpkgopt='path-include=/usr/share/doc/*/copyright' \
   --components=main,non-free-firmware --include="$packages" \
@@ -118,6 +126,11 @@ uki=$out/restow-node_${version}_amd64.efi
 ukify build --linux="$work/vmlinuz" --initrd="$work/initrd" --cmdline="$cmdline" \
   --os-release=@"$root/usr/lib/os-release" --uname="$kver" \
   --stub="$root/usr/lib/systemd/boot/efi/linuxx64.efi.stub" --output="$uki"
+if [ -n "$sign_key" ]; then
+  sbsign --key "$sign_key" --cert "$sign_cert" --output "$uki.signed" "$uki" >/dev/null
+  mv "$uki.signed" "$uki"
+  echo "signed with $(openssl x509 -noout -subject -in "$sign_cert")"
+fi
 
 echo "==> The ESP: shim, systemd-boot, the UKI"
 esp=$work/esp
@@ -129,6 +142,12 @@ cp "$root/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed" "$esp/EFI/BOOT/gr
 # Three tries before systemd-boot falls back to the other slot (boot counting).
 cp "$uki" "$esp/EFI/Linux/restow-node_${version}+3.efi"
 printf 'timeout 0\neditor no\nauto-entries no\nauto-firmware no\n' > "$esp/loader/loader.conf"
+# The key for MokManager's "Enroll key from disk", when the enrolment at the first start was
+# missed (shim opens MokManager when the kernel image is refused).
+if [ -n "$cert" ]; then
+  install -d "$esp/EFI/restow"
+  openssl x509 -in "$cert" -outform DER -out "$esp/EFI/restow/restow-node.cer"
+fi
 find "$esp" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 # FAT without mounting it: mkfs.vfat with a fixed volume id, mcopy keeps the times.
 rm -f "$work/esp.img"

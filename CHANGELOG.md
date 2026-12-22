@@ -82,7 +82,13 @@ private repository.
       one kernel image, started by shim and systemd-boot, with a second slot for updates. The
       CI builds it and starts it in QEMU: the pool made at the console, a restart, a restart
       with a disk missing. A pool with a missing disk is mounted degraded after waiting up to
-      90 seconds for it, so the node keeps running and reports the disk.
+      90 seconds for it, so the node keeps running and reports the disk;
+    - its installer ISO: it starts under Secure Boot on usual machines (shim, GRUB and kernel
+      as Debian signs them), shows the fingerprint of the Secure Boot key and wants its start
+      typed, writes the appliance onto the system disk and checks it, and prepares the key's
+      enrolment with a one-time password typed at the next start. The CI installs from it
+      under Secure Boot and starts the installed node;
+    - the console's status shows whether the service runs, and when not, its last log lines.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
 
