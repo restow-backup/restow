@@ -84,6 +84,7 @@ jobs:
       demo_seed_image: ${{ steps.names.outputs.demo_seed_image }}
       demo_dovecot_image: ${{ steps.names.outputs.demo_dovecot_image }}
       lab_image: ${{ steps.names.outputs.lab_image }}
+      store_image: ${{ steps.names.outputs.store_image }}
       previous_version: ${{ steps.previous.outputs.version }}
       created: ${{ steps.names.outputs.created }}
     steps:
@@ -219,6 +220,7 @@ jobs:
             echo "demo_seed_image=$image-demo-seed"
             echo "demo_dovecot_image=$image-demo-dovecot"
             echo "lab_image=$image-lab"
+            echo "store_image=$image-store"
             echo "created=$(git log -1 --format=%cI "$GITHUB_SHA")"
           } >> "$GITHUB_OUTPUT"
 
@@ -724,6 +726,25 @@ jobs:
           cache-from: type=gha,scope=release-${{ matrix.arch }}
           cache-to: type=gha,scope=release-${{ matrix.arch }},mode=max
 
+      # The storage node (docs/STORAGE-NODE.md 8.1): restow-store on an empty image, both
+      # architectures. No part of an installation; it runs on a machine of its own.
+      - name: Build and push the storage node image by digest
+        id: store
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: store
+          platforms: linux/${{ matrix.arch }}
+          build-args: |
+            RESTOW_VERSION=${{ needs.verify.outputs.version }}
+            RESTOW_REVISION=${{ github.sha }}
+            RESTOW_CREATED=${{ needs.verify.outputs.created }}
+          outputs: type=image,name=${{ needs.verify.outputs.store_image }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=release-store-${{ matrix.arch }}
+          cache-to: type=gha,scope=release-store-${{ matrix.arch }},mode=max
+
       - name: Record the digests
         env:
           APP_DIGEST: ${{ steps.app.outputs.digest }}
@@ -733,8 +754,11 @@ jobs:
           DEMO_SEED_DIGEST: ${{ steps.demo_seed.outputs.digest }}
           DEMO_DOVECOT_DIGEST: ${{ steps.demo_dovecot.outputs.digest }}
           LAB_DIGEST: ${{ steps.lab.outputs.digest }}
+          STORE_DIGEST: ${{ steps.store.outputs.digest }}
         run: |
           mkdir -p digests
+          printf '%s' "$STORE_DIGEST" > "digests/store-${{ matrix.arch }}"
+          echo "storage node   ${{ matrix.arch }}: $STORE_DIGEST"
           if [ -n "$LAB_DIGEST" ]; then
             printf '%s' "$LAB_DIGEST" > "digests/lab-${{ matrix.arch }}"
             echo "recovery lab   ${{ matrix.arch }}: $LAB_DIGEST"
@@ -888,6 +912,7 @@ jobs:
       DEMO_SEED_IMAGE: ${{ needs.verify.outputs.demo_seed_image }}
       DEMO_DOVECOT_IMAGE: ${{ needs.verify.outputs.demo_dovecot_image }}
       LAB_IMAGE: ${{ needs.verify.outputs.lab_image }}
+      STORE_IMAGE: ${{ needs.verify.outputs.store_image }}
       VERSION: ${{ needs.verify.outputs.version }}
       TAGS: ${{ needs.verify.outputs.tags }}
     steps:
@@ -948,6 +973,7 @@ jobs:
           community_web $COMMUNITY_WEB_IMAGE community-web
           demo_seed $DEMO_SEED_IMAGE demo-seed
           demo_dovecot $DEMO_DOVECOT_IMAGE demo-dovecot
+          store $STORE_IMAGE store
           EOF
           # The recovery lab: amd64 only, one manifest of one platform.
           refs=()
@@ -968,7 +994,7 @@ jobs:
         with:
           cosign-release: v3.1.3
 
-      - name: Sign all seven images (keyless, GitHub OIDC)
+      - name: Sign all eight images (keyless, GitHub OIDC)
         env:
           APP_INDEX: ${{ steps.tag.outputs.app_index }}
           WEB_INDEX: ${{ steps.tag.outputs.web_index }}
@@ -977,6 +1003,7 @@ jobs:
           DEMO_SEED_INDEX: ${{ steps.tag.outputs.demo_seed_index }}
           DEMO_DOVECOT_INDEX: ${{ steps.tag.outputs.demo_dovecot_index }}
           LAB_INDEX: ${{ steps.tag.outputs.lab_index }}
+          STORE_INDEX: ${{ steps.tag.outputs.store_index }}
         run: |
           set -euo pipefail
           cosign sign --yes "$IMAGE@$APP_INDEX"
@@ -986,6 +1013,7 @@ jobs:
           cosign sign --yes "$DEMO_SEED_IMAGE@$DEMO_SEED_INDEX"
           cosign sign --yes "$DEMO_DOVECOT_IMAGE@$DEMO_DOVECOT_INDEX"
           cosign sign --yes "$LAB_IMAGE@$LAB_INDEX"
+          cosign sign --yes "$STORE_IMAGE@$STORE_INDEX"
 
       - name: Install syft
         uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
@@ -1005,6 +1033,8 @@ jobs:
           DEMO_DOVECOT_AMD64: ${{ steps.tag.outputs.demo_dovecot_amd64 }}
           DEMO_DOVECOT_ARM64: ${{ steps.tag.outputs.demo_dovecot_arm64 }}
           LAB_AMD64: ${{ steps.tag.outputs.lab_amd64 }}
+          STORE_AMD64: ${{ steps.tag.outputs.store_amd64 }}
+          STORE_ARM64: ${{ steps.tag.outputs.store_arm64 }}
         run: |
           set -euo pipefail
           mkdir -p assets
@@ -1026,6 +1056,8 @@ jobs:
           restow-demo-dovecot-$VERSION-linux-amd64 $DEMO_DOVECOT_AMD64
           restow-demo-dovecot-$VERSION-linux-arm64 $DEMO_DOVECOT_ARM64
           restow-lab-$VERSION-linux-amd64 $LAB_AMD64
+          restow-store-$VERSION-linux-amd64 $STORE_AMD64
+          restow-store-$VERSION-linux-arm64 $STORE_ARM64
           EOF
 
       - name: The Debian sources of the recovery lab image (licenses/restow-lab-NOTICES.md)
@@ -1138,6 +1170,8 @@ jobs:
             echo "\`\`\`"
             echo
             echo "The recovery lab's image, \`$LAB_IMAGE:$VERSION\` (linux/amd64 only; install.sh --with-recovery-lab, docs/BAREMETAL.md), serves both builds and is signed the same way."
+            echo
+            echo "The storage node's image, \`$STORE_IMAGE:$VERSION\` (linux/amd64 and linux/arm64; deploy/storage-node, docs/STORAGE.md \"Storage nodes\"), runs on a machine of its own and is signed the same way."
             echo
             echo "The public demo's own images, \`$DEMO_SEED_IMAGE:$VERSION\` and \`$DEMO_DOVECOT_IMAGE:$VERSION\` (deploy/demo), carry the same tags, signatures and SBOMs; they are no part of an installation."
             echo

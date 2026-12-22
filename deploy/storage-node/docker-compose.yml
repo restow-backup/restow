@@ -1,0 +1,38 @@
+# A storage node in a container (docs/STORAGE-NODE.md 8.1; docs/STORAGE.md "Storage nodes").
+#
+# Separate storage: the node keeps backup data on its own volume and enforces its locks itself,
+# so nothing Restow sends can delete it early. The host of this container can still delete the
+# volume; for storage that holds against its own host, use the appliance.
+#
+#   1. Set RESTOW_STORE_ADDRESS to where Restow reaches this node, e.g. https://10.0.0.5:8443.
+#   2. In Restow: Repositories > Add > Storage node. Put the code it shows into
+#      RESTOW_STORE_PAIR_CODE and start: docker compose up -d. The node pairs once after it
+#      started; the code may stay in the file, a used code is not tried again.
+#   3. Compare the fingerprint Restow shows with:
+#      docker compose run --rm restow-store fingerprint
+#
+# Read-only access for a restore without the Restow server (keep the file with the master key):
+#   docker compose exec restow-store restow-store emergency-access --address "$RESTOW_STORE_ADDRESS"
+name: restow-store
+
+services:
+  restow-store:
+    image: ghcr.io/restow-backup/restow-store:${RESTOW_VERSION:-latest}
+    restart: unless-stopped
+    command: ["serve", "--min-lock-days", "${RESTOW_STORE_MIN_LOCK_DAYS:-30}"]
+    environment:
+      RESTOW_STORE_ADDRESS: ${RESTOW_STORE_ADDRESS:?set RESTOW_STORE_ADDRESS to https://<address Restow reaches this node at>:8443}
+      RESTOW_STORE_PAIR_CODE: ${RESTOW_STORE_PAIR_CODE:-}
+    ports:
+      - "${RESTOW_STORE_PORT:-8443}:8443"
+    volumes:
+      - store-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    user: "65532:65532"
+    pids_limit: 256
+
+volumes:
+  store-data:

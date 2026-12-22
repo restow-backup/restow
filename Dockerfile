@@ -660,6 +660,64 @@ LABEL org.opencontainers.image.title="Restow recovery lab" \
       org.opencontainers.image.created="${RESTOW_CREATED}"
 
 ########################################
+# store — the storage node's service restow-store (docs/STORAGE-NODE.md 8.1), its own image
+########################################
+# "Separate storage": the node keeps backup data on its own volume and enforces its locks
+# itself, but the host of the container can still delete the volume, so Restow never calls
+# it immutable (that is the appliance, N4). Hardened all the same: a static binary on an empty
+# image (no shell, no package manager), the CA certificates for pairing with an instance over
+# HTTPS, a user without rights (65532), the data volume the only thing it writes. The compose
+# file deploy/storage-node/docker-compose.yml adds a read-only root, no capabilities and
+# no-new-privileges. Built for the target architecture on the build platform (Go cross-compiles).
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS store-build
+ARG RESTOW_VERSION=
+ARG TARGETARCH
+WORKDIR /src/agent
+COPY agent/go.mod agent/go.sum /src/agent/
+RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod go mod download
+COPY agent/ /src/agent/
+RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod \
+    --mount=type=cache,id=go-build,target=/root/.cache/go-build \
+    set -eu; \
+    version="${RESTOW_VERSION#v}"; version="${version:-0.0.0-dev}"; \
+    CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH}" go build -trimpath -buildvcs=false \
+      -ldflags "-s -w -X github.com/restow-backup/restow/agent/internal/buildinfo.Version=${version}" \
+      -o /out/restow-store ./cmd/restow-store
+
+FROM --platform=$BUILDPLATFORM alpine:3.24 AS store-root
+RUN set -eu; \
+    apk add --no-cache ca-certificates; \
+    mkdir -p /rootfs/etc/ssl/certs /rootfs/data /rootfs/usr/local/bin; \
+    cp /etc/ssl/certs/ca-certificates.crt /rootfs/etc/ssl/certs/; \
+    printf 'root:x:0:0:root:/:/sbin/nologin\nrestow-store:x:65532:65532:restow-store:/data:/sbin/nologin\n' > /rootfs/etc/passwd; \
+    printf 'root:x:0:\nrestow-store:x:65532:\n' > /rootfs/etc/group; \
+    chown 65532:65532 /rootfs/data; \
+    chmod 0700 /rootfs/data
+
+FROM scratch AS store
+COPY --from=store-root /rootfs/ /
+COPY --from=store-build /out/restow-store /usr/local/bin/restow-store
+USER 65532:65532
+ENV PATH=/usr/local/bin \
+    RESTOW_STORE_ROOT=/data \
+    RESTOW_STORE_DELIVERY=image
+VOLUME /data
+EXPOSE 8443
+ENTRYPOINT ["/usr/local/bin/restow-store"]
+CMD ["serve"]
+ARG RESTOW_VERSION=
+ARG RESTOW_REVISION=
+ARG RESTOW_CREATED=
+LABEL org.opencontainers.image.title="Restow storage node" \
+      org.opencontainers.image.description="restow-store, the storage node of Restow: keeps backup data on its own volume and enforces its locks itself (separate storage)" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.vendor="IT Systeme Flores UG (haftungsbeschraenkt)" \
+      org.opencontainers.image.source="https://github.com/restow-backup/restow" \
+      org.opencontainers.image.version="${RESTOW_VERSION}" \
+      org.opencontainers.image.revision="${RESTOW_REVISION}" \
+      org.opencontainers.image.created="${RESTOW_CREATED}"
+
+########################################
 # web-base — Caddy: serves the built SPA, terminates TLS and proxies /api to the api service
 ########################################
 FROM caddy:2-alpine AS web-base
