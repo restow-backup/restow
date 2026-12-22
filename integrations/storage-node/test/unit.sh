@@ -49,7 +49,7 @@ for unit in getty@.service serial-getty@.service autovt@.service console-getty.s
   container-getty@.service rescue.service rescue.target emergency.service emergency.target \
   debug-shell.service ctrl-alt-del.target ssh.service sshd.service; do
   link=$ROOTFS/etc/systemd/system/$unit
-  [ -L "$link" ] && [ "$(readlink "$link")" = /dev/null ] || fail "$unit is not masked"
+  if [ ! -L "$link" ] || [ "$(readlink "$link")" != /dev/null ]; then fail "$unit is not masked"; fi
 done
 ok "masked units"
 
@@ -68,5 +68,5 @@ for profile in "$ROOTFS"/etc/apparmor.d/*; do
   else fail "AppArmor rejects $(basename "$profile")"; apparmor_parser -Q -K "$profile" || true; fi
 done
 
-[ "$failed" = 0 ] && echo "all checks passed"
+if [ "$failed" = 0 ]; then echo "all checks passed"; fi
 exit "$failed"

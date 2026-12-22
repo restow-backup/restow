@@ -5,9 +5,10 @@
 //
 //	restow-node-console [--root DIR] [--state DIR]
 //	restow-node-console firewall [--print] [--root DIR] [--state DIR]
+//	restow-node-console mount-pool
 //
 // The second form writes the firewall from the settings (at start, by its own unit, and after
-// every change at the console).
+// every change at the console); the third mounts the data pool at start (pool.MountAtBoot).
 package main
 
 import (
@@ -33,6 +34,20 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "mount-pool" {
+		runner := cmdrun.ExecRunner{Timeout: 5 * time.Minute}
+		mountinfo := func() (string, error) {
+			raw, err := os.ReadFile("/proc/self/mountinfo")
+			return string(raw), err
+		}
+		result, err := pool.Default.MountAtBoot(context.Background(), runner, mountinfo, pool.BootWait, time.Sleep)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "restow-node-console mount-pool:", err)
+			os.Exit(1)
+		}
+		fmt.Println("data pool:", result)
+		return
+	}
 	firewall := len(os.Args) > 1 && os.Args[1] == "firewall"
 	if firewall {
 		os.Args = append(os.Args[:1], os.Args[2:]...)
@@ -61,7 +76,7 @@ func main() {
 		}
 		return
 	}
-	c := &console.Console{In: os.Stdin, Out: os.Stdout, StateDir: *state, Deps: d}
+	c := &console.Console{In: os.Stdin, Out: os.Stdout, StateDir: *state, Deps: d, HideInput: hideInput}
 	if err := c.Run(context.Background()); err != nil {
 		fmt.Fprintln(os.Stderr, "restow-node-console:", err)
 		os.Exit(1)

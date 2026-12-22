@@ -2,8 +2,8 @@
 # else; no network. It publishes the pool status for restow-store in /run/restow-node.
 [Unit]
 Description=Restow storage node: care of the disks
-After=srv-restow.mount
-RequiresMountsFor=/srv/restow
+After=restow-node-pool.service
+Requires=restow-node-pool.service
 ConditionPathIsMountPoint=/srv/restow
 
 [Service]

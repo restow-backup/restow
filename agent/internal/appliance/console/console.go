@@ -80,6 +80,9 @@ type Console struct {
 	Now      func() time.Time
 	// Sleep waits between failed passwords (time.Sleep; the tests record it).
 	Sleep func(time.Duration)
+	// HideInput turns the terminal's echo off for a password and returns what turns it on
+	// again; nil where there is no terminal (the tests).
+	HideInput func() (restore func())
 
 	reader *bufio.Reader
 }
@@ -105,6 +108,17 @@ func (c *Console) ask(prompt string) (string, error) {
 		return "", err
 	}
 	return strings.TrimRight(line, "\r\n"), nil
+}
+
+// askSecret asks for a password without showing it.
+func (c *Console) askSecret(prompt string) (string, error) {
+	if c.HideInput == nil {
+		return c.ask(prompt)
+	}
+	restore := c.HideInput()
+	answer, err := c.ask(prompt)
+	restore()
+	return answer, err
 }
 
 // --- Password -----------------------------------------------------------------------------
@@ -198,11 +212,11 @@ func (c *Console) login() error {
 		c.say("This appliance has no console password yet. Choose one (at least 12 characters).")
 		c.say("It opens this menu only; there is no shell and no login over the network.")
 		for {
-			first, err := c.ask("New console password: ")
+			first, err := c.askSecret("New console password: ")
 			if err != nil {
 				return err
 			}
-			second, err := c.ask("Again: ")
+			second, err := c.askSecret("Again: ")
 			if err != nil {
 				return err
 			}
@@ -227,7 +241,7 @@ func (c *Console) login() error {
 			c.say("Wait %s after %d failed tries.", wait, failures.Count)
 			sleep(wait)
 		}
-		password, err := c.ask("Console password: ")
+		password, err := c.askSecret("Console password: ")
 		if err != nil {
 			return err
 		}
@@ -386,7 +400,14 @@ func (c *Console) disks(ctx context.Context) error {
 			free = append(free, d)
 		}
 	}
-	c.say("Free disks:")
+	if len(free) == 0 {
+		c.say("No free disk: a disk for the pool needs at least 8 GB and must not be in use.")
+		if health.State == pool.StateMissing {
+			return nil
+		}
+	} else {
+		c.say("Free disks:")
+	}
 	for i, d := range free {
 		c.say("  %d) %s  %s  %d GB", i+1, d.Path, d.Identity(), d.Size/1e9)
 	}
@@ -495,7 +516,7 @@ func (c *Console) mail(ctx context.Context) error {
 		m.TLS, _ = c.ask("TLS: starttls, tls or none (starttls): ")
 		m.User, _ = c.ask("User (Enter = none): ")
 		if m.User != "" {
-			m.Password, _ = c.ask("Password: ")
+			m.Password, _ = c.askSecret("Password: ")
 		}
 		m.From, _ = c.ask("Sender address: ")
 		to, _ := c.ask("Recipients (comma separated; one outside this site is best): ")
@@ -527,7 +548,7 @@ func (c *Console) statusPage(context.Context) error {
 	if listen == "off" {
 		return c.Deps.SetStatusPage("", "")
 	}
-	password, err := c.ask("Its read password (at least 12 characters, not the console's): ")
+	password, err := c.askSecret("Its read password (at least 12 characters, not the console's): ")
 	if err != nil {
 		return err
 	}

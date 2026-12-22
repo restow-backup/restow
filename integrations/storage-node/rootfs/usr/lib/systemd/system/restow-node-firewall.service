@@ -5,7 +5,7 @@ Description=Restow storage node firewall
 DefaultDependencies=no
 Before=network-pre.target
 Wants=network-pre.target
-After=local-fs.target srv-restow.mount
+After=local-fs.target
 
 [Service]
 Type=oneshot

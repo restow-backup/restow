@@ -164,3 +164,27 @@ func TestAResetWaitsSevenDaysAndCanBeCancelled(t *testing.T) {
 		t.Fatal("the request ends with the reset")
 	}
 }
+
+func TestPasswordsAreTypedHidden(t *testing.T) {
+	dir := t.TempDir()
+	var out bytes.Buffer
+	hidden, restored := 0, 0
+	c := &Console{
+		In:  strings.NewReader("correct horse battery\ncorrect horse battery\nq\ncorrect horse battery\nq\n"),
+		Out: &out, StateDir: dir, Deps: &fakeDeps{}, Sleep: func(time.Duration) {},
+		HideInput: func() func() { hidden++; return func() { restored++ } },
+	}
+	_ = c.Run(context.Background())
+	_ = c.Run(context.Background())
+	if hidden != 3 || restored != 3 {
+		t.Fatalf("hidden %d, restored %d (new, again, login)", hidden, restored)
+	}
+}
+
+func TestNoFreeDiskIsSaid(t *testing.T) {
+	dir := t.TempDir()
+	out, _ := runConsole(t, dir, &fakeDeps{}, time.Now(), "correct horse battery", "correct horse battery", "4", "q")
+	if !strings.Contains(out, "No free disk") {
+		t.Fatalf("%s", out)
+	}
+}

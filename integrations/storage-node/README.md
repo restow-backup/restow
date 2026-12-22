@@ -11,7 +11,9 @@ build (still to come) copies into the image as they are:
 | `usr/lib/systemd/system/restow-node-firewall.service` | The nftables rules from the settings (`restow-node-console firewall`), before the network |
 | `usr/lib/systemd/system/restow-node-network.service` | Copies the network set at the console to `/run/systemd/network`; without one, DHCP |
 | `usr/lib/systemd/system/restow-node-lockdown.service` | `kernel.modules_disabled=1` once disks, network and clock are up |
-| `usr/lib/systemd/system/srv-restow.mount` | The data pool by label, `degraded` so a missing disk does not stop the node |
+| `etc/fstab` | The state partition at `/var` |
+| `usr/lib/systemd/system/restow-node-pool.service` | Mounts the data pool at `/srv/restow`: waits up to 90 seconds for every disk, then mounts `degraded` with the ones present, so a broken disk does not stop the node (udev holds a btrfs pool with a missing disk back, so a line in fstab would never mount it) |
+| `usr/lib/modules-load.d/restow-node.conf` | btrfs, nftables and keyboard modules, loaded before the module lockdown |
 | `etc/systemd/system/*` | Masks: no getty, no serial or container login, no rescue, emergency or debug shell, no Ctrl+Alt+Del, no SSH |
 | `usr/lib/sysctl.d/90-restow-node.conf` | Kernel settings of section 8 |
 | `usr/lib/modprobe.d/restow-node.conf` | No FireWire, Thunderbolt, USB storage or Bluetooth |

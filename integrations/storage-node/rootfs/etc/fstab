@@ -1,0 +1,4 @@
+# The state partition (made by systemd-repart at the first boot).
+LABEL=restow-state /var ext4 defaults,nodev,nosuid,noexec 0 2
+# The data pool is mounted by restow-node-pool.service, not here: it waits for every disk and
+# mounts "degraded" only when one is missing, which a line here cannot do.

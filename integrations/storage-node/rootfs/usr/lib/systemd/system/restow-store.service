@@ -3,10 +3,9 @@
 [Unit]
 Description=Restow storage node
 Documentation=https://github.com/restow-backup/restow/blob/main/docs/STORAGE-NODE-GUIDE.md
-After=network-online.target srv-restow.mount restow-node-firewall.service
+After=network-online.target restow-node-pool.service restow-node-firewall.service
 Wants=network-online.target
-Requires=restow-node-firewall.service
-RequiresMountsFor=/srv/restow/data
+Requires=restow-node-firewall.service restow-node-pool.service
 ConditionPathIsDirectory=/srv/restow/data
 
 [Service]

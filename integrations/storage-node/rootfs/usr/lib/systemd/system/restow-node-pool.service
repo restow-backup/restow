@@ -1,0 +1,16 @@
+# Mounts the data pool at start: waits for every disk, and mounts "degraded" only when one is
+# still missing after that (restow-node-console mount-pool). Without a pool it does nothing,
+# and the service waits for the console to make one.
+[Unit]
+Description=Restow storage node: mount the data pool
+After=local-fs.target systemd-udevd.service
+Wants=systemd-udevd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/restow-node/restow-node-console mount-pool
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=multi-user.target

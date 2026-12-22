@@ -1,0 +1,30 @@
+# The packages of the appliance's system image (with their dependencies). No SSH server, no
+# editor, no network tool beyond iproute2.
+linux-image-amd64
+systemd
+systemd-sysv
+systemd-resolved
+systemd-timesyncd
+systemd-repart
+udev
+dbus
+dracut
+dracut-core
+cryptsetup-bin
+systemd-cryptsetup
+btrfs-progs
+e2fsprogs
+dosfstools
+smartmontools
+nvme-cli
+nftables
+apparmor
+iproute2
+procps
+kmod
+ca-certificates
+mokutil
+shim-signed
+systemd-boot-efi
+systemd-boot-efi-amd64-signed
+firmware-linux-free

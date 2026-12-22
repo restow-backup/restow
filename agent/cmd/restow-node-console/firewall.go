@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,16 +28,17 @@ type FirewallSettings struct {
 }
 
 // FirewallRules are the appliance's nftables rules (docs/STORAGE-NODE.md 8): in, only the
-// interface and the status page; out, only DNS, NTP, DHCP, updates over HTTPS and the mail
-// server's port. The first two lines replace an earlier version of the table in one step.
+// interface and the status page; out, only DNS, NTP, DHCP, updates over HTTPS and mail. The
+// first two lines replace an earlier version of the table in one step. Protocols are numbers
+// (1 ICMP, 58 ICMPv6): the node has no /etc/protocols to look names up in.
 func FirewallRules(s FirewallSettings) string {
 	var b strings.Builder
 	b.WriteString("table inet restow_node\ndelete table inet restow_node\n\n")
 	b.WriteString("table inet restow_node {\n")
 	b.WriteString("\tchain input {\n\t\ttype filter hook input priority filter; policy drop;\n")
 	b.WriteString("\t\tiif \"lo\" accept\n\t\tct state established,related accept\n\t\tct state invalid drop\n")
-	b.WriteString("\t\tmeta l4proto icmp icmp type { echo-request, destination-unreachable, time-exceeded } limit rate 10/second accept\n")
-	b.WriteString("\t\tmeta l4proto ipv6-icmp icmpv6 type { echo-request, destination-unreachable, packet-too-big, time-exceeded, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n")
+	b.WriteString("\t\tmeta l4proto 1 icmp type { echo-request, destination-unreachable, time-exceeded } limit rate 10/second accept\n")
+	b.WriteString("\t\tmeta l4proto 58 icmpv6 type { echo-request, destination-unreachable, packet-too-big, time-exceeded, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept\n")
 	b.WriteString("\t\tudp sport 67 udp dport 68 accept\n\t\tudp sport 547 udp dport 546 accept\n")
 	fmt.Fprintf(&b, "\t\ttcp dport %d accept\n", StorePort)
 	if s.StatusPort > 0 {
@@ -62,10 +64,12 @@ func FirewallRules(s FirewallSettings) string {
 	b.WriteString("\tchain forward {\n\t\ttype filter hook forward priority filter; policy drop;\n\t}\n\n")
 	b.WriteString("\tchain output {\n\t\ttype filter hook output priority filter; policy drop;\n")
 	b.WriteString("\t\toif \"lo\" accept\n\t\tct state established,related accept\n")
-	b.WriteString("\t\tmeta l4proto { icmp, ipv6-icmp } accept\n")
+	b.WriteString("\t\tmeta l4proto { 1, 58 } accept\n")
 	b.WriteString("\t\tudp dport { 53, 67, 123, 547 } accept\n\t\ttcp dport 53 accept\n")
-	ports := []int{443}
-	if s.MailPort > 0 && s.MailPort != 443 {
+	// Mail goes out on the usual ports even before the pool (and its mail setting) is mounted;
+	// another port is added from the setting.
+	ports := []int{25, 443, 465, 587}
+	if s.MailPort > 0 && !slices.Contains(ports, s.MailPort) {
 		ports = append(ports, s.MailPort)
 	}
 	sort.Ints(ports)
