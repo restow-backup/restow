@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
     *) die "unknown argument $1" ;;
   esac
 done
-[ -n "$bin" ] && [ -n "$version" ] && [ -n "$out" ] || die "--bin, --version and --out are needed"
+if [ -z "$bin" ] || [ -z "$version" ] || [ -z "$out" ]; then die "--bin, --version and --out are needed"; fi
 case "$version" in *[!0-9A-Za-z.+-]*|'') die "version $version" ;; esac
 for program in restow-store restow-node-console; do
   [ -x "$bin/$program" ] || die "$bin/$program is missing"
@@ -69,12 +69,12 @@ done
 ln -sfn ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 : > "$root/etc/machine-id"
 # /etc is read-only on the node: every system user exists from the build on.
-systemd-sysusers --root="$root"
-systemctl --root="$root" enable restow-store.service restow-node-maintain.service \
+chroot "$root" systemd-sysusers
+chroot "$root" systemctl enable restow-store.service restow-node-maintain.service \
   restow-node-console.service restow-node-firewall.service restow-node-network.service \
   restow-node-lockdown.service restow-node-pool.service systemd-networkd.service \
   systemd-resolved.service systemd-timesyncd.service apparmor.service
-systemctl --root="$root" mask apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
+chroot "$root" systemctl mask apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
   e2scrub_reap.service
 
 echo "==> The initrd (systemd, dm-verity, erofs)"

@@ -21,7 +21,9 @@ built from `agent/` with the version. `build-inner.sh` is the part that runs in 
 
 `test/boot.sh` starts the image in QEMU with OVMF and walks it through the console: password,
 the pool from two disks, a restart through shim, systemd-boot and the UKI, a restart with one
-disk missing. The CI job `storage-node-image` runs both.
+disk missing. `test/secureboot.sh` starts it under Secure Boot with Microsoft's keys: the UKI
+signed with a throwaway key enrolled as MOK starts, the unsigned one is refused. The CI job
+`storage-node-image` runs all three.
 
 ## The system files
 

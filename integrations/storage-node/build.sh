@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
     *) die "unknown argument $1" ;;
   esac
 done
-[ -n "$version" ] && [ -n "$out" ] || { usage >&2; exit 2; }
+if [ -z "$version" ] || [ -z "$out" ]; then usage >&2; exit 2; fi
 case "$version" in *[!0-9A-Za-z.+-]*) die "version $version" ;; esac
 command -v docker >/dev/null 2>&1 || die "docker is needed"
 
