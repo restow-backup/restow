@@ -823,11 +823,16 @@ jobs:
         run: |
           go test -c -tags agentroot -o "$RUNNER_TEMP/fssnap.test" ./internal/fssnap
           go test -c -tags agentroot -o "$RUNNER_TEMP/baremetal.test" ./internal/baremetal
+          go test -c -tags agentroot -o "$RUNNER_TEMP/pool.test" ./internal/appliance/pool
           # Each test binary runs in its package folder, where its testdata lies.
           cd internal/fssnap
           sudo -E env RESTOW_AGENT_ROOT=1 "PATH=$PATH" "$RUNNER_TEMP/fssnap.test" -test.v -test.count=1 -test.timeout=20m
           cd ../baremetal
           sudo -E env RESTOW_AGENT_ROOT=1 "PATH=$PATH" "$RUNNER_TEMP/baremetal.test" -test.v -test.count=1 -test.timeout=20m
+          # The storage node appliance's data pool (docs/STORAGE-NODE.md 7): RAID1, a missing disk,
+          # its replacement, scrub and snapshots on loop devices.
+          cd ../appliance/pool
+          sudo -E env RESTOW_AGENT_ROOT=1 "PATH=$PATH" "$RUNNER_TEMP/pool.test" -test.v -test.count=1 -test.timeout=10m
           # restow-agent recover (docs/BAREMETAL.md 10.10 to 10.14): the isolation of the
           # programs of a backup, the executor on loop devices, holders, O_DIRECT probes.
           if grep -rqs --include='*_test.go' 'agentroot' ../recovery; then

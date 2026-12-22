@@ -1,0 +1,20 @@
+{
+  "device": {"name": "/dev/sda", "type": "sat"},
+  "model_name": "WDC WD40EFPX-68C",
+  "serial_number": "WD-WX12A3456789",
+  "smart_support": {"available": true, "enabled": true},
+  "smart_status": {"passed": true},
+  "power_on_time": {"hours": 18234},
+  "temperature": {"current": 34},
+  "ata_smart_data": {"self_test": {"status": {"value": 0, "string": "completed without error", "passed": true}}},
+  "ata_smart_attributes": {"table": [
+    {"id": 5, "name": "Reallocated_Sector_Ct", "raw": {"value": 0, "string": "0"}},
+    {"id": 9, "name": "Power_On_Hours", "raw": {"value": 18234, "string": "18234"}},
+    {"id": 197, "name": "Current_Pending_Sector", "raw": {"value": 2, "string": "2"}}
+  ]},
+  "ata_smart_self_test_log": {"standard": {"revision": 1, "table": [
+    {"type": {"value": 1, "string": "Short offline"}, "status": {"value": 0, "string": "Completed without error", "passed": true}, "lifetime_hours": 18200},
+    {"type": {"value": 2, "string": "Extended offline"}, "status": {"value": 121, "string": "Completed: read failure", "remaining_percent": 10, "passed": false}, "lifetime_hours": 17900},
+    {"type": {"value": 1, "string": "Short offline"}, "status": {"value": 0, "string": "Completed without error", "passed": true}, "lifetime_hours": 17800}
+  ], "count": 3}}
+}

@@ -1,0 +1,12 @@
+{
+   "blockdevices": [
+      {"name":"sda","path":"/dev/sda","size":4000787030016,"type":"disk","model":"WDC WD40EFPX-68C","serial":"WD-WX12A3456789","wwn":"0x50014ee2b1234567","rota":true,"tran":"sata","rm":false,"ro":false,"fstype":"btrfs","label":"restow-data","mountpoints":["/srv/restow-data"]},
+      {"name":"sdb","path":"/dev/sdb","size":4000787030016,"type":"disk","model":"WDC WD40EFPX-68C","serial":"WD-WX12A3456790","wwn":"0x50014ee2b1234568","rota":true,"tran":"sata","rm":false,"ro":false,"fstype":"btrfs","label":"restow-data","mountpoints":[null]},
+      {"name":"sdc","path":"/dev/sdc","size":4000787030016,"type":"disk","model":"ST4000VN006-3CW1","serial":"ZW6012AB","wwn":null,"rota":true,"tran":"sata","rm":false,"ro":false,"fstype":null,"label":null,"mountpoints":[null]},
+      {"name":"sdd","path":"/dev/sdd","size":31457280000,"type":"disk","model":"USB Stick","serial":"0001","wwn":null,"rota":false,"tran":"usb","rm":true,"ro":false,"fstype":"iso9660","label":"RESTOW_NODE","mountpoints":["/run/live/medium"]},
+      {"name":"nvme0n1","path":"/dev/nvme0n1","size":256060514304,"type":"disk","model":"Samsung SSD 980","serial":"S64DNX0R123456","wwn":"eui.002538b111b12345","rota":false,"tran":"nvme","rm":false,"ro":false,"fstype":null,"label":null,"mountpoints":[null],
+         "children":[{"name":"nvme0n1p1","path":"/dev/nvme0n1p1","size":536870912,"type":"part","model":null,"serial":null,"wwn":null,"rota":false,"tran":null,"rm":false,"ro":false,"fstype":"vfat","label":null,"mountpoints":["/boot/efi"]}]},
+      {"name":"zram0","path":"/dev/zram0","size":0,"type":"disk","model":null,"serial":null,"wwn":null,"rota":false,"tran":null,"rm":false,"ro":false,"fstype":null,"label":null,"mountpoints":[null]},
+      {"name":"sde","path":"/dev/sde","size":4000787030016,"type":"disk","model":"ST4000VN006-3CW1","serial":"ZW6012AC","wwn":null,"rota":true,"tran":"sata","rm":false,"ro":false,"fstype":"ext4","label":"old","mountpoints":[null]}
+   ]
+}

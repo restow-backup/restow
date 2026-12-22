@@ -1,0 +1,11 @@
+{
+  "device": {"name": "/dev/nvme0n1", "type": "nvme"},
+  "model_name": "Samsung SSD 980",
+  "serial_number": "S64DNX0R123456",
+  "smart_status": {"passed": true, "nvme": {"value": 0}},
+  "power_on_time": {"hours": 5120},
+  "temperature": {"current": 41},
+  "nvme_smart_health_information_log": {"critical_warning": 0, "percentage_used": 7, "media_errors": 0},
+  "nvme_self_test_log": {"current_self_test_operation": {"value": 0, "string": "No self-test in progress"},
+    "table": [{"self_test_code": {"value": 1, "string": "Short"}, "self_test_result": {"value": 0, "string": "Completed without error"}, "power_on_hours": 5100}]}
+}

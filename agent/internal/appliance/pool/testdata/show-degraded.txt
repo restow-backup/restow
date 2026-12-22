@@ -1,0 +1,5 @@
+Label: 'restow-data'  uuid: 3aa76dd5-31fb-4991-82c2-cc2e67fb9a44
+	Total devices 2 FS bytes used 21151744
+	devid    1 size 314572800 used 142606336 path /dev/loop0
+	devid    2 size 0 used 0 path <missing disk> MISSING
+
