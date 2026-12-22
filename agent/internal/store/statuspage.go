@@ -339,6 +339,55 @@ func renderStatusPage(s Status, now time.Time) string {
 	}
 	b.WriteString(`</table>`)
 
+	if a := s.Appliance; a != nil {
+		b.WriteString(`<h2>Disks and pool</h2><table>`)
+		poolClass := ""
+		switch a.Pool.State {
+		case "degraded", "missing":
+			poolClass = "bad"
+		case "unmirrored", "errors":
+			poolClass = "warn"
+		}
+		row("Pool", e(string(a.Pool.State)+", "+strings.Join(a.Pool.Profiles["Data"], "/")), poolClass)
+		for _, d := range a.Pool.Devices {
+			value := fmt.Sprintf("%s, %s, errors %d", d.Path, bytesText(d.Size), d.Errors.Total())
+			class := ""
+			if d.Missing {
+				value, class = "missing", "bad"
+			} else if d.Errors.Total() > 0 {
+				class = "warn"
+			}
+			row(fmt.Sprintf("Disk %d", d.DevID), e(value), class)
+		}
+		for _, d := range a.Disks {
+			value := fmt.Sprintf("%s, %d hours, %d °C", d.Model, d.PowerOnHours, d.Temperature)
+			if d.Short != nil {
+				value += ", short test: " + d.Short.Status
+			}
+			if d.Long != nil {
+				value += ", long test: " + d.Long.Status
+			}
+			class := ""
+			if problem := d.Problem(); problem != "" {
+				value += " — " + problem
+				class = "bad"
+			}
+			row("SMART "+d.Device, e(value), class)
+		}
+		if a.Pool.Scrub != nil {
+			class := ""
+			if a.Pool.Scrub.Uncorrectable > 0 {
+				class = "bad"
+			}
+			row("Last scrub", e(fmt.Sprintf("%s, %s, %d corrected, %d uncorrectable", timeText(a.Pool.Scrub.Started), a.Pool.Scrub.Status, a.Pool.Scrub.Corrected, a.Pool.Scrub.Uncorrectable)), class)
+		}
+		row("Snapshots", e(fmt.Sprintf("%d, the latest %s", a.Snapshots, timeText(a.LastSnapshot))), "")
+		for _, failure := range a.Failures {
+			row("Failed", e(failure), "warn")
+		}
+		b.WriteString(`</table>`)
+	}
+
 	b.WriteString(`<h2>Interface</h2><table>`)
 	row("Last contact of Restow", e(timeText(s.Interface.LastServerContact)), "")
 	row("Last backup data written", e(timeText(s.Interface.LastWrite)), "")

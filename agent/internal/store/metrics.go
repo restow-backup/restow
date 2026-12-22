@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/restow-backup/restow/agent/internal/appliance/pool"
 	"net/http"
 	"sort"
 	"strings"
@@ -221,6 +222,10 @@ type Status struct {
 	Interface      InterfaceCounts `json:"interface"`
 	Paired         map[string]int  `json:"paired"`
 	Mail           *MailStatus     `json:"mail,omitempty"`
+	// Appliance is the appliance's disks and pool (docs/STORAGE-NODE.md 7), and what is wrong with
+	// them; absent for a node in a container or as a program.
+	Appliance         *pool.Status   `json:"appliance,omitempty"`
+	ApplianceFindings []pool.Finding `json:"applianceFindings,omitempty"`
 	// StatusPort is the port of the read-only status page, 0 when it is off.
 	StatusPort int            `json:"statusPort,omitempty"`
 	Extra      map[string]any `json:"extra,omitempty"`

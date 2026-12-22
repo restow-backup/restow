@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/restow-backup/restow/agent/internal/appliance/pool"
 	"io"
 	"log/slog"
 	"net/http"
@@ -128,6 +129,8 @@ type Server struct {
 	Mail      func() *MailStatus
 	// StatusPort is the port of the status page (0: off); Restow links to it.
 	StatusPort int
+	// Appliance reports the appliance's disks (nil for a container or program).
+	Appliance func() *pool.Status
 	// MaxObjectBytes bounds one upload (restic packs and chunk packs stay far below it).
 	MaxObjectBytes int64
 }
@@ -336,6 +339,12 @@ func (s *Server) Snapshot() Status {
 		status.Mail = s.Mail()
 	}
 	status.StatusPort = s.StatusPort
+	if s.Appliance != nil {
+		if appliance := s.Appliance(); appliance != nil {
+			status.Appliance = appliance
+			status.ApplianceFindings = appliance.Findings(time.Now(), ScrubOverdue)
+		}
+	}
 	return status
 }
 
@@ -493,3 +502,6 @@ func (s *Server) delivery() string {
 	}
 	return s.Delivery
 }
+
+// ScrubOverdue: a scrub older than this is reported (monthly, with two weeks of slack).
+const ScrubOverdue = 45 * 24 * time.Hour

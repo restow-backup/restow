@@ -171,3 +171,24 @@ func TestSMARTIsRead(t *testing.T) {
 		t.Fatalf("nvme: %+v %v %q", nvme, err, nvme.Problem())
 	}
 }
+
+func TestTheFindingsOfTheDisks(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	ata, _ := ParseSMART(fixture(t, "smart-ata.json"))
+	s := Status{
+		Pool:      Health{State: StateDegraded, Scrub: &Scrub{Uncorrectable: 1}},
+		Disks:     []SMART{ata},
+		LastScrub: now.Add(-60 * 24 * time.Hour),
+	}
+	codes := []string{}
+	for _, f := range s.Findings(now, 45*24*time.Hour) {
+		codes = append(codes, f.Code+":"+f.Level)
+	}
+	want := "pool_degraded:error scrub_uncorrectable:error scrub_overdue:warning disk_smart:error"
+	if strings.Join(codes, " ") != want {
+		t.Fatalf("findings: %v", codes)
+	}
+	if len((Status{Pool: Health{State: StateOK}}).Findings(now, 45*24*time.Hour)) != 0 {
+		t.Fatal("a healthy pool has no findings")
+	}
+}

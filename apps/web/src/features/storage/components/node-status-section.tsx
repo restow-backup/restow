@@ -44,6 +44,19 @@ export function nodeStatusLines(status: NodeStatusDto, language: string): NodeSt
     values: { version: status.version ?? "" },
   });
   lines.push({ key: "node.status.checked", tone: "neutral", values: { when: checked } });
+  if (status.appliance) {
+    const { poolState, profile, disks, missing } = status.appliance;
+    lines.push({
+      key: "node.status.pool",
+      tone:
+        poolState === "ok"
+          ? "neutral"
+          : poolState === "degraded" || poolState === "missing"
+            ? "destructive"
+            : "warning",
+      values: { state: poolState, profile: profile ?? "", disks, missing },
+    });
+  }
   if (status.space && status.space.totalBytes > 0) {
     const used = status.space.totalBytes - status.space.freeBytes;
     const percent = Math.round((used / status.space.totalBytes) * 100);

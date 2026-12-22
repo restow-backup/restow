@@ -107,6 +107,23 @@ export interface NodeStatus {
     readonly lastWrite?: string;
   };
   readonly paired: Readonly<Record<string, number>>;
+  /** The appliance's data pool and disks (docs/STORAGE-NODE.md 7); absent for a container. */
+  readonly appliance?: {
+    readonly pool: {
+      readonly state: string;
+      readonly profiles?: Readonly<Record<string, readonly string[]>>;
+      readonly devices?: readonly { readonly devid: number; readonly missing: boolean }[];
+    };
+    readonly disks?: readonly { readonly device: string }[];
+    readonly snapshots?: number;
+    readonly lastScrub?: string;
+  };
+  /** What is wrong with the appliance's disks, as the node judges it. */
+  readonly applianceFindings?: readonly {
+    readonly code: string;
+    readonly level: "warning" | "error";
+    readonly text: string;
+  }[];
   /** The port of the node's read-only status page, when it is on. */
   readonly statusPort?: number;
   readonly mail?: {

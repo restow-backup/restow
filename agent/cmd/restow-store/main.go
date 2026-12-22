@@ -45,7 +45,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/restow-backup/restow/agent/internal/appliance/pool"
 	"github.com/restow-backup/restow/agent/internal/buildinfo"
+	"github.com/restow-backup/restow/agent/internal/cmdrun"
 	"github.com/restow-backup/restow/agent/internal/store"
 )
 
@@ -205,6 +207,7 @@ func serve(args []string, stderr io.Writer) int {
 	restartTrust := flags.Duration("restart-clock-trust", store.DefaultRestartTrust, "forward time a restart takes without confirmation")
 	var hostNames names
 	flags.Var(&hostNames, "name", "a name Restow reaches the node under (repeatable)")
+	appliance := flags.Bool("appliance", os.Getenv("RESTOW_STORE_APPLIANCE") == "1", "run as the appliance: look after the data pool (scrub, SMART, snapshots)")
 	statusListen := flags.String("status-listen", os.Getenv("RESTOW_STORE_STATUS_LISTEN"), "address of the read-only status page (off when empty), e.g. :8444")
 	statusAllow := flags.String("status-allow", os.Getenv("RESTOW_STORE_STATUS_ALLOW"), "networks the status page answers, comma separated (all when empty)")
 	pairCode := flags.String("pair-code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "pair once with this code from Restow after starting")
@@ -273,6 +276,22 @@ func serve(args []string, stderr io.Writer) int {
 		Clock: clock, Signer: signer, Fingerprint: store.Fingerprint(cert.Leaf),
 		Delivery: os.Getenv("RESTOW_STORE_DELIVERY"), StartedAt: time.Now(),
 		Counters: store.NewCounters(), Monitor: monitor,
+	}
+	if *appliance {
+		// The appliance's ISO starts the service with its root in the pool's data subvolume.
+		maintainer := &pool.Maintainer{
+			Pool: pool.Default, Runner: cmdrun.ExecRunner{Timeout: 5 * time.Minute},
+			StateDir: *root, Schedule: pool.DefaultSchedule,
+		}
+		go maintainer.Run(ctx)
+		api.Appliance = func() *pool.Status {
+			status := maintainer.Status()
+			return &status
+		}
+		if api.Delivery == "" {
+			api.Delivery = "iso"
+		}
+		log.Info("the appliance looks after its data pool", "mount", pool.MountPoint)
 	}
 	if mailOn {
 		mailer := &store.Mailer{

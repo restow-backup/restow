@@ -31,6 +31,8 @@ export interface NodeStatusDto {
   lastWrite: string | null;
   refusedLocked: number;
   refusedCertificates: number;
+  /** The appliance's data pool (docs/STORAGE-NODE.md 7): its state, profile and disks. */
+  appliance: { poolState: string; profile: string | null; disks: number; missing: number } | null;
   /** The port of the node's read-only status page (docs/STORAGE-NODE.md 12), when it is on. */
   statusPort: number | null;
   /** The node's own mail (docs/STORAGE-NODE.md 11): set up, and its last error. */
@@ -45,6 +47,21 @@ const obj = (value: unknown): Json | null =>
 const str = (value: unknown): string | null => (typeof value === "string" && value ? value : null);
 const num = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
+
+function applianceOf(appliance: Json | null): NodeStatusDto["appliance"] {
+  const pool = obj(appliance?.pool);
+  if (!pool) {
+    return null;
+  }
+  const devices = Array.isArray(pool.devices) ? pool.devices.map(obj) : [];
+  const data = obj(pool.profiles)?.Data;
+  return {
+    poolState: str(pool.state) ?? "unknown",
+    profile: Array.isArray(data) && typeof data[0] === "string" ? data.join("/") : null,
+    disks: devices.length,
+    missing: devices.filter((device) => device?.missing === true).length,
+  };
+}
 
 export function toNodeStatusDto(row: typeof storageNodeSamples.$inferSelect): NodeStatusDto {
   const status = obj(row.status) ?? {};
@@ -80,6 +97,7 @@ export function toNodeStatusDto(row: typeof storageNodeSamples.$inferSelect): No
     refusedLocked: num(iface.refusedLocked) ?? 0,
     refusedCertificates: num(iface.refusedCertificates) ?? 0,
     statusPort: num(status.statusPort),
+    appliance: applianceOf(obj(status.appliance)),
     mail: row.ok
       ? {
           configured: obj(status.mail)?.configured === true,

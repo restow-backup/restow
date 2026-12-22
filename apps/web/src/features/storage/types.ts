@@ -490,6 +490,7 @@ export interface NodeStatusDto {
   refusedCertificates: number;
   mail?: { configured: boolean; lastError: string | null } | null;
   statusPort?: number | null;
+  appliance?: { poolState: string; profile: string | null; disks: number; missing: number } | null;
   findings: string[];
 }
 

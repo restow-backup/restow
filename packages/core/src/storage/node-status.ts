@@ -26,7 +26,25 @@ export type NodeFindingCode =
   | "clock_offset"
   | "clock_not_saved"
   | "certificates_refused"
-  | "scan_failed";
+  | "scan_failed"
+  // The appliance's disks (agent/internal/appliance/pool, Status.Findings).
+  | "pool_missing"
+  | "pool_degraded"
+  | "pool_unmirrored"
+  | "disk_errors"
+  | "scrub_uncorrectable"
+  | "scrub_overdue"
+  | "disk_smart";
+
+const APPLIANCE_CODES: ReadonlySet<string> = new Set([
+  "pool_missing",
+  "pool_degraded",
+  "pool_unmirrored",
+  "disk_errors",
+  "scrub_uncorrectable",
+  "scrub_overdue",
+  "disk_smart",
+]);
 
 export interface NodeFinding {
   readonly code: NodeFindingCode;
@@ -134,6 +152,19 @@ export function nodeFindings(input: NodeFindingInput): NodeFinding[] {
       code: "certificates_refused",
       level: "warning",
       values: { count: status.interface.refusedCertificates - previous.refusedCertificates },
+    });
+  }
+  // The appliance judges its own disks; one finding per code (several failing disks are one).
+  const seen = new Set<string>();
+  for (const finding of status.applianceFindings ?? []) {
+    if (!APPLIANCE_CODES.has(finding.code) || seen.has(finding.code)) {
+      continue;
+    }
+    seen.add(finding.code);
+    findings.push({
+      code: finding.code as NodeFindingCode,
+      level: finding.level === "error" ? "error" : "warning",
+      values: { text: finding.text.slice(0, 300) },
     });
   }
   if (status.occupancyError) {

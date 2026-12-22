@@ -117,6 +117,14 @@ export function alertMessage(
       return `The storage node ${target} cannot save its time: ${values.error ?? ""}`;
     case "certificates_refused":
       return `The storage node ${target} refused ${values.count} connections with certificates that are not paired with it.`;
+    case "pool_missing":
+    case "pool_degraded":
+    case "pool_unmirrored":
+    case "disk_errors":
+    case "scrub_uncorrectable":
+    case "scrub_overdue":
+    case "disk_smart":
+      return `The storage node ${target} reports about its disks: ${values.text ?? code}`;
     case "scan_failed":
       return `The storage node ${target} could not count what it holds: ${values.error ?? ""}`;
     default:

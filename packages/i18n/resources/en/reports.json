@@ -898,7 +898,14 @@
       "node_alert_clock_offset": "Storage node {object}: time differs by {minutes} minutes",
       "node_alert_clock_not_saved": "Storage node {object} cannot save its time",
       "node_alert_certificates_refused": "Storage node {object} refused {count} unknown certificates",
-      "node_alert_scan_failed": "Storage node {object} could not count what it holds"
+      "node_alert_scan_failed": "Storage node {object} could not count what it holds",
+      "node_alert_pool_missing": "Storage node {object}: data pool not mounted",
+      "node_alert_pool_degraded": "Storage node {object}: a disk is missing",
+      "node_alert_pool_unmirrored": "Storage node {object}: data not mirrored",
+      "node_alert_disk_errors": "Storage node {object}: a disk counts errors",
+      "node_alert_scrub_uncorrectable": "Storage node {object}: scrub found errors it could not repair",
+      "node_alert_scrub_overdue": "Storage node {object}: scrub overdue",
+      "node_alert_disk_smart": "Storage node {object}: a disk is failing (SMART)"
     }
   },
   "toasts": {

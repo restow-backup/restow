@@ -52,6 +52,25 @@ describe("storage node findings", () => {
     ).toEqual([]);
   });
 
+  it("passes on what the appliance finds about its disks, once per code", () => {
+    const appliance = nodeFindings({
+      status: status({
+        applianceFindings: [
+          { code: "pool_degraded", level: "error", text: "A disk is missing." },
+          { code: "disk_smart", level: "error", text: "Disk /dev/sda failing." },
+          { code: "disk_smart", level: "error", text: "Disk /dev/sdb failing." },
+          { code: "made_up", level: "error", text: "?" },
+        ],
+      }),
+      error: null,
+      now: NOW,
+    });
+    expect(appliance.map((f) => `${f.code}:${f.level}`)).toEqual([
+      "pool_degraded:error",
+      "disk_smart:error",
+    ]);
+  });
+
   it("tells an unreachable node from a status that does not verify", () => {
     expect(
       nodeFindings({

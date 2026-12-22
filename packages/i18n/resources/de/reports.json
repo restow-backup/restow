@@ -898,7 +898,14 @@
       "node_alert_clock_offset": "Speicherknoten {object}: Zeit weicht um {minutes} Minuten ab",
       "node_alert_clock_not_saved": "Speicherknoten {object} kann seine Zeit nicht speichern",
       "node_alert_certificates_refused": "Speicherknoten {object} hat {count} unbekannte Zertifikate abgewiesen",
-      "node_alert_scan_failed": "Speicherknoten {object} konnte seinen Bestand nicht zählen"
+      "node_alert_scan_failed": "Speicherknoten {object} konnte seinen Bestand nicht zählen",
+      "node_alert_pool_missing": "Speicherknoten {object}: Datenverbund nicht eingehängt",
+      "node_alert_pool_degraded": "Speicherknoten {object}: eine Platte fehlt",
+      "node_alert_pool_unmirrored": "Speicherknoten {object}: Daten nicht gespiegelt",
+      "node_alert_disk_errors": "Speicherknoten {object}: eine Platte zählt Fehler",
+      "node_alert_scrub_uncorrectable": "Speicherknoten {object}: Prüflauf fand nicht reparierbare Fehler",
+      "node_alert_scrub_overdue": "Speicherknoten {object}: Prüflauf überfällig",
+      "node_alert_disk_smart": "Speicherknoten {object}: eine Platte fällt aus (SMART)"
     }
   },
   "toasts": {

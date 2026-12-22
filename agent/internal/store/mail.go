@@ -266,6 +266,19 @@ func MailEvents(status Status, c MailConfig, now time.Time, previousRefusedCerti
 			fmt.Sprintf("The system clock is about %d hours ahead of the node's own time. Locks hold until it is confirmed. If the system clock is right, confirm at the node: restow-store clock confirm. If not, correct it.",
 				status.Clock.PendingSeconds/3600)})
 	}
+	// The appliance's disks: each finding is an event of its own.
+	for _, finding := range status.ApplianceFindings {
+		title := map[string]string{
+			"pool_missing": "Data pool not mounted", "pool_degraded": "Disk missing, pool degraded",
+			"pool_unmirrored": "Data not mirrored", "disk_errors": "Disk errors",
+			"scrub_uncorrectable": "Scrub found errors it could not repair", "scrub_overdue": "Scrub overdue",
+			"disk_smart": "Disk failing (SMART)",
+		}[finding.Code]
+		if title == "" {
+			title = finding.Code
+		}
+		events = append(events, MailEvent{"appliance_" + finding.Code, title, finding.Text})
+	}
 	if status.Interface.RefusedCertificates > previousRefusedCertificates {
 		events = append(events, MailEvent{"certificates_refused", "Unknown certificates refused",
 			fmt.Sprintf("The node refused %d connections with certificates that are not paired with it. If nobody is pairing a new instance, someone may be trying to reach the node.",

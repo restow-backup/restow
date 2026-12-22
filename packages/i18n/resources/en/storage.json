@@ -758,7 +758,8 @@
       "fullSoon": "At its current growth the node is full in less than two weeks.",
       "mailOff": "The node sends no mail of its own. Set it up so that it can warn you when {appName} goes silent (docs/STORAGE.md \"Storage nodes\").",
       "mailFailed": "The node could not send its last mail: {error}",
-      "statusPage": "Open the node's status page"
+      "statusPage": "Open the node's status page",
+      "pool": "Data pool {profile}, {disks, plural, one {# disk} other {# disks}}: {state, select, ok {healthy} degraded {{missing, plural, one {# disk} other {# disks}} missing, replace at the console} unmirrored {some data not mirrored yet} errors {a disk counts errors} missing {not mounted} other {{state}}}"
     }
   }
 }
