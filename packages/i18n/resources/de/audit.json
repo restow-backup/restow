@@ -458,6 +458,11 @@
       "repository": {
         "merged": "Repository aus seinen Teilen auf dem primären Repository wieder aufgebaut",
         "lost": "Repository verloren: seine Sicherungsstände wurden unverfügbar"
+      },
+      "node": {
+        "pairing_started": "Anbinden eines Speicherknotens gestartet",
+        "paired": "Speicherknoten angebunden",
+        "pairing_revoked": "Anbinden eines Speicherknotens zurückgezogen"
       }
     },
     "tenant": {
@@ -917,7 +922,8 @@
     "billing_period": "Abrechnungsmonat",
     "billing_correction": "Abrechnungskorrektur",
     "provider_webhook": "Webhook des Providers",
-    "database_connection": "Datenbankverbindung"
+    "database_connection": "Datenbankverbindung",
+    "storage_node_pairing": "Anbinden eines Speicherknotens"
   },
   "sectionDescription": "{scope, select, organisation {Das Protokoll dieser Organisation} other {Das Protokoll dieses Mandanten}}: wer wann was getan hat, mit der Hash-Kette, die beweist, dass nichts verändert wurde.",
   "export": {

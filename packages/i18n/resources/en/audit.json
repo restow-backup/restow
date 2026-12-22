@@ -458,6 +458,11 @@
       "repository": {
         "merged": "Repository rebuilt on the primary from its parts",
         "lost": "Repository lost: its restore points became unavailable"
+      },
+      "node": {
+        "pairing_started": "Pairing of a storage node started",
+        "paired": "Storage node paired",
+        "pairing_revoked": "Pairing of a storage node withdrawn"
       }
     },
     "tenant": {
@@ -917,7 +922,8 @@
     "billing_period": "Billing month",
     "billing_correction": "Billing correction",
     "provider_webhook": "Provider webhook",
-    "database_connection": "Database connection"
+    "database_connection": "Database connection",
+    "storage_node_pairing": "Storage node pairing"
   },
   "sectionDescription": "The log of this {scope, select, organisation {organisation} other {tenant}}: who did what, when, with the hash chain that proves it was not changed.",
   "export": {

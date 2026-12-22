@@ -327,8 +327,8 @@ describe.skipIf(!testDatabaseAdminUrl || !hasOpenssl())(
         .from(auditLog)
         .where(and(eq(auditLog.tenantId, tenantId), eq(auditLog.target, started.id)));
       expect(audits.map((entry) => entry.action).sort()).toEqual([
-        "storage.node_paired",
-        "storage.node_pairing_started",
+        "storage.node.paired",
+        "storage.node.pairing_started",
       ]);
     });
 

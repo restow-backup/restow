@@ -50,9 +50,9 @@ export const PAIRING_LIFETIME_MS = 60 * 60_000;
 const NODE_CHECK_TIMEOUT_MS = 15_000;
 
 export const NODE_PAIRING_AUDIT_ACTIONS = {
-  started: "storage.node_pairing_started",
-  paired: "storage.node_paired",
-  revoked: "storage.node_pairing_revoked",
+  started: "storage.node.pairing_started",
+  paired: "storage.node.paired",
+  revoked: "storage.node.pairing_revoked",
 } as const;
 
 type Env = Record<string, string | undefined>;

@@ -22,6 +22,7 @@ const BROWSER_GUARDED: Readonly<Record<string, string>> = {
   "POST /api/v1/setup/restore/activate": "/api/v1/setup/restore/activate",
   "POST /api/v1/setup/restore/abort": "/api/v1/setup/restore/abort",
   "POST /api/v1/cluster-join": "/api/v1/cluster-join",
+  "POST /api/v1/storage-node-pairing": "/api/v1/storage-node-pairing",
   "POST /api/v1/accounts/set-password": "/api/v1/accounts/set-password",
   "POST /agent/v1/enroll": "/agent/v1/enroll",
   "POST /agent/v1/recovery/sessions": "/agent/v1/recovery/sessions",
