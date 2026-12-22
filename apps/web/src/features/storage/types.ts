@@ -488,6 +488,7 @@ export interface NodeStatusDto {
   lastWrite: string | null;
   refusedLocked: number;
   refusedCertificates: number;
+  mail?: { configured: boolean; lastError: string | null } | null;
   findings: string[];
 }
 

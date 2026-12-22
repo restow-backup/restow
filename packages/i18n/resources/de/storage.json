@@ -755,7 +755,9 @@
       "clockOffset": "Die Zeit des Knotens weicht um mehr als zehn Minuten von der dieses Servers ab.",
       "lastWrite": "Zuletzt Sicherungsdaten geschrieben {when}",
       "certificatesRefused": "Der Knoten hat Verbindungen mit unbekannten Zertifikaten abgewiesen ({count} seit seinem Start).",
-      "fullSoon": "Beim jetzigen Zuwachs ist der Knoten in weniger als zwei Wochen voll."
+      "fullSoon": "Beim jetzigen Zuwachs ist der Knoten in weniger als zwei Wochen voll.",
+      "mailOff": "Der Knoten verschickt keine eigenen Mails. Richten Sie sie ein, damit er warnt, wenn {appName} verstummt (docs/STORAGE.md \"Storage nodes\").",
+      "mailFailed": "Der Knoten konnte seine letzte Mail nicht senden: {error}"
     }
   }
 }

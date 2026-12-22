@@ -94,6 +94,15 @@ export function nodeStatusLines(status: NodeStatusDto, language: string): NodeSt
   if (status.findings.includes("full_soon")) {
     lines.push({ key: "node.status.fullSoon", tone: "warning" });
   }
+  if (status.mail && !status.mail.configured) {
+    lines.push({ key: "node.status.mailOff", tone: "neutral" });
+  } else if (status.mail?.lastError) {
+    lines.push({
+      key: "node.status.mailFailed",
+      tone: "warning",
+      values: { error: status.mail.lastError },
+    });
+  }
   return lines;
 }
 

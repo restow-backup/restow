@@ -23,6 +23,16 @@ services:
     environment:
       RESTOW_STORE_ADDRESS: ${RESTOW_STORE_ADDRESS:?set RESTOW_STORE_ADDRESS to https://<address Restow reaches this node at>:8443}
       RESTOW_STORE_PAIR_CODE: ${RESTOW_STORE_PAIR_CODE:-}
+      # The node's own mail (space, Restow gone silent, clock, refused certificates). Test it
+      # with: docker compose exec restow-store restow-store mail test
+      RESTOW_STORE_NAME: ${RESTOW_STORE_NAME:-}
+      RESTOW_STORE_SMTP_HOST: ${RESTOW_STORE_SMTP_HOST:-}
+      RESTOW_STORE_SMTP_PORT: ${RESTOW_STORE_SMTP_PORT:-}
+      RESTOW_STORE_SMTP_TLS: ${RESTOW_STORE_SMTP_TLS:-starttls}
+      RESTOW_STORE_SMTP_USER: ${RESTOW_STORE_SMTP_USER:-}
+      RESTOW_STORE_SMTP_PASSWORD: ${RESTOW_STORE_SMTP_PASSWORD:-}
+      RESTOW_STORE_SMTP_FROM: ${RESTOW_STORE_SMTP_FROM:-}
+      RESTOW_STORE_SMTP_TO: ${RESTOW_STORE_SMTP_TO:-}
     ports:
       - "${RESTOW_STORE_PORT:-8443}:8443"
     volumes:

@@ -755,7 +755,9 @@
       "clockOffset": "The node's time differs from this server's by more than ten minutes.",
       "lastWrite": "Last backup data written {when}",
       "certificatesRefused": "The node refused connections with unknown certificates ({count} since its start).",
-      "fullSoon": "At its current growth the node is full in less than two weeks."
+      "fullSoon": "At its current growth the node is full in less than two weeks.",
+      "mailOff": "The node sends no mail of its own. Set it up so that it can warn you when {appName} goes silent (docs/STORAGE.md \"Storage nodes\").",
+      "mailFailed": "The node could not send its last mail: {error}"
     }
   }
 }

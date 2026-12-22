@@ -9,6 +9,7 @@
 //	restow-store emergency-access --address URL [--out FILE] [--root DIR]
 //	restow-store revoke-emergency-access [--root DIR]
 //	restow-store clock confirm [--root DIR]   take the system clock as the node's time
+//	restow-store mail test [--root DIR]       send a test mail with the node's own mail setting
 //	restow-store fingerprint [--root DIR]     the node certificate's SHA-256, to compare at pairing
 //	restow-store version
 //
@@ -53,6 +54,7 @@ Usage:
   restow-store emergency-access --address URL [--out FILE] [--root DIR]
   restow-store revoke-emergency-access [--root DIR]
   restow-store clock confirm [--root DIR]
+  restow-store mail test [--root DIR]
   restow-store fingerprint [--root DIR]
   restow-store version
 
@@ -114,6 +116,35 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "emergency-access":
 		return emergencyAccess(args[1:], stdout, stderr)
+	case "mail":
+		flags := flag.NewFlagSet("mail", flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		root := flags.String("root", defaultRoot(), "data and state folder")
+		if len(args) < 2 || args[1] != "test" || flags.Parse(args[2:]) != nil {
+			fmt.Fprintln(stderr, "usage: restow-store mail test [--root DIR]")
+			return 2
+		}
+		config, ok, err := store.LoadMailConfig(*root, nil)
+		if err != nil {
+			fmt.Fprintln(stderr, "restow-store:", err)
+			return 1
+		}
+		if !ok {
+			fmt.Fprintln(stderr, "restow-store: no mail setting (mail.json in the root, or RESTOW_STORE_SMTP_HOST and the others)")
+			return 1
+		}
+		name := config.Name
+		if name == "" {
+			name = os.Getenv("RESTOW_STORE_ADDRESS")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		if err := (store.SMTPSender{}).Send(ctx, config, store.TestMail(name, time.Now())); err != nil {
+			fmt.Fprintln(stderr, "restow-store: the test mail was not sent:", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Test mail sent to %s.\n", strings.Join(config.To, ", "))
+		return 0
 	case "revoke-emergency-access":
 		flags := flag.NewFlagSet("revoke-emergency-access", flag.ContinueOnError)
 		flags.SetOutput(stderr)
@@ -206,11 +237,25 @@ func serve(args []string, stderr io.Writer) int {
 	defer stop()
 	monitor := &store.Monitor{Store: s}
 	go monitor.Run(ctx)
+	mailConfig, mailOn, mailErr := store.LoadMailConfig(*root, nil)
+	if mailErr != nil {
+		log.Error("the node's mail setting is not usable; the node sends no mail", "error", mailErr)
+		mailOn = false
+	}
 	api := &store.Server{
 		Store: s, Clients: clients, Version: buildinfo.Version, Log: log,
 		Clock: clock, Signer: signer, Fingerprint: store.Fingerprint(cert.Leaf),
 		Delivery: os.Getenv("RESTOW_STORE_DELIVERY"), StartedAt: time.Now(),
 		Counters: store.NewCounters(), Monitor: monitor,
+	}
+	if mailOn {
+		mailer := &store.Mailer{
+			Root: *root, Config: mailConfig, Sender: store.SMTPSender{}, Status: api.Snapshot,
+			Now: time.Now, Address: os.Getenv("RESTOW_STORE_ADDRESS"),
+		}
+		api.Mail = mailer.MailStatus
+		go mailer.Run(ctx)
+		log.Info("the node mails its events itself", "recipients", len(mailConfig.To))
 	}
 	server := &http.Server{
 		Addr:              *listen,
