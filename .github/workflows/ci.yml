@@ -1109,7 +1109,9 @@ jobs:
           name: storage-node-boot-logs
           path: |
             ${{ runner.temp }}/node-boot/*.log
+            ${{ runner.temp }}/node-boot/*.png
             ${{ runner.temp }}/node-secureboot/*.log
+            ${{ runner.temp }}/node-secureboot/*.ppm
           retention-days: 14
 
   recovery-paths:

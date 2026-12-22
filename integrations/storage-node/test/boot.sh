@@ -25,7 +25,16 @@ code=/usr/share/OVMF/OVMF_CODE_4M.fd
 accel=tcg
 [ -w /dev/kvm ] && accel=kvm
 port=$((20000 + $$ % 20000))
-fail() { echo "FAIL: $*"; for log in "$work"/serial-*.log; do echo "== $log"; tail -40 "$log"; done; stop; exit 1; }
+fail() {
+  echo "FAIL: $*"
+  # What the console shows on its screen, kept as a picture (the CI uploads the work folder's
+  # logs and pictures).
+  python3 "$HERE/vmkeys.py" "$work/mon.sock" "<shot:$work/screen.ppm>" 2>/dev/null &&
+    convert "$work/screen.ppm" "$work/screen-failed.png" 2>/dev/null || true
+  for log in "$work"/serial-*.log; do echo "== $log"; tail -40 "$log"; done
+  stop
+  exit 1
+}
 pass() { echo "ok: $*"; }
 
 cp --sparse=always "$image" "$work/sys.img"
