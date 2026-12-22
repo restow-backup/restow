@@ -757,7 +757,8 @@
       "certificatesRefused": "The node refused connections with unknown certificates ({count} since its start).",
       "fullSoon": "At its current growth the node is full in less than two weeks.",
       "mailOff": "The node sends no mail of its own. Set it up so that it can warn you when {appName} goes silent (docs/STORAGE.md \"Storage nodes\").",
-      "mailFailed": "The node could not send its last mail: {error}"
+      "mailFailed": "The node could not send its last mail: {error}",
+      "statusPage": "Open the node's status page"
     }
   }
 }

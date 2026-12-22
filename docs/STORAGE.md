@@ -103,6 +103,44 @@ Pairing (Repositories > Add > Storage node):
 The node has to reach Restow once, for pairing. After that only Restow connects to the node. The
 address and certificate of a saved node cannot be edited; pair it again instead.
 
+**In a container**: `deploy/storage-node/docker-compose.yml` runs the image
+`ghcr.io/restow-backup/restow-store` with a read-only root, no capabilities and its own user, and
+pairs it with `RESTOW_STORE_PAIR_CODE` and `RESTOW_STORE_ADDRESS`. A node in a container or run as a
+program is **separate storage**: its locks hold against Restow, not against the host it runs on,
+which can still delete the volume. Restow shows it like GOVERNANCE. Only the appliance (planned)
+counts as COMPLIANCE.
+
+**Its clock**: the node keeps a time of its own that runs by the real passage of time. It follows
+the system clock forward by at most an hour a day. A larger jump, also across a restart beyond
+72 hours, waits for `restow-store clock confirm` at the node, and every lock holds until then.
+
+**Watched by Restow**: every ten minutes the worker asks each node for its status, signed with
+the node's key, and checks the signature against the certificate kept at pairing. The repository
+card shows how the node runs, space, locks, its clock, the last write and its own mail. A new
+finding is announced once as `storage.node_alert`:
+- space at 80 and 90 percent, or full in less than 14 days;
+- a clock jump waiting for confirmation, or a time more than 10 minutes off;
+- refused certificates;
+- a status that does not verify;
+- no answer twice in a row.
+
+The samples are kept 30 days. Restow does not store the node's bytes per area, which would name
+other tenants.
+
+**Its own mail**: so that a lost Restow cannot keep it quiet, the node mails its admins itself
+(`mail.json` in its folder, or `RESTOW_STORE_SMTP_*`; `restow-store mail test`). It mails when:
+- its space runs short;
+- Restow has gone silent: no contact for a day, or no backup data written for three days;
+- a clock jump waits for confirmation;
+- certificates are refused.
+
+Each event is mailed once and then reminded daily.
+
+**Its status page**: `--status-listen :8444` (`RESTOW_STORE_STATUS_LISTEN`) serves a read-only page,
+`/status.json` and `/metrics`. It runs over HTTPS with the node's certificate and asks for its own
+read password (`restow-store status-password`). After five failed tries an address is locked out
+for 15 minutes, and `--status-allow` limits the page to networks. The repository card links to it.
+
 **Restore without the server**: `restow-store emergency-access --address https://<node>:8443
 --out access.json` makes a read-only access to the node. Keep it offline with the master key.
 `restow-restore restore --storage node:access.json --key <KEK> ...` then reads backups directly

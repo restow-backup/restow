@@ -221,7 +221,9 @@ type Status struct {
 	Interface      InterfaceCounts `json:"interface"`
 	Paired         map[string]int  `json:"paired"`
 	Mail           *MailStatus     `json:"mail,omitempty"`
-	Extra          map[string]any  `json:"extra,omitempty"`
+	// StatusPort is the port of the read-only status page, 0 when it is off.
+	StatusPort int            `json:"statusPort,omitempty"`
+	Extra      map[string]any `json:"extra,omitempty"`
 }
 
 // SignedStatus is the answer of GET /v1/status: the payload as sent, and the node's signature

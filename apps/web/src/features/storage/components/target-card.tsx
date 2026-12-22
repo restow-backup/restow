@@ -128,7 +128,9 @@ export function TargetCard({
             <ToneLine tone={health.tone}>{t(health.key, health.values)}</ToneLine>
           )
         ) : null}
-        {target.kind === "node" ? <NodeStatusSection status={target.nodeStatus} /> : null}
+        {target.kind === "node" ? (
+          <NodeStatusSection status={target.nodeStatus} nodeUrl={target.node?.url} />
+        ) : null}
         <ObjectLockLine kind={target.kind} capability={target.objectLock} />
         <WriteOnceLine finding={target.writeOnce} />
         {isCopy ? <TargetCopyLine targetId={target.id} /> : null}

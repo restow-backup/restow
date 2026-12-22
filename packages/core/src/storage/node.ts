@@ -107,6 +107,8 @@ export interface NodeStatus {
     readonly lastWrite?: string;
   };
   readonly paired: Readonly<Record<string, number>>;
+  /** The port of the node's read-only status page, when it is on. */
+  readonly statusPort?: number;
   readonly mail?: {
     readonly configured: boolean;
     readonly recipients: number;

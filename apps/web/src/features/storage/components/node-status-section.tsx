@@ -106,7 +106,30 @@ export function nodeStatusLines(status: NodeStatusDto, language: string): NodeSt
   return lines;
 }
 
-export function NodeStatusSection({ status }: { status: NodeStatusDto | null | undefined }) {
+/** The node's status page: its address with the port the node reports. */
+export function statusPageUrl(
+  nodeUrl: string | undefined,
+  port: number | null | undefined,
+): string | null {
+  if (!nodeUrl || !port) {
+    return null;
+  }
+  try {
+    const url = new URL(nodeUrl);
+    url.port = String(port);
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function NodeStatusSection({
+  status,
+  nodeUrl,
+}: {
+  status: NodeStatusDto | null | undefined;
+  nodeUrl?: string;
+}) {
   const { t, i18n } = useTranslation("storage");
   if (status === undefined) {
     return null;
@@ -125,6 +148,16 @@ export function NodeStatusSection({ status }: { status: NodeStatusDto | null | u
           {t(line.key, line.values)}
         </ToneLine>
       ))}
+      {statusPageUrl(nodeUrl, status.statusPort) ? (
+        <a
+          className="text-xs text-primary underline-offset-4 hover:underline"
+          href={statusPageUrl(nodeUrl, status.statusPort) ?? undefined}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          {t("node.status.statusPage")}
+        </a>
+      ) : null}
     </div>
   );
 }

@@ -31,6 +31,8 @@ export interface NodeStatusDto {
   lastWrite: string | null;
   refusedLocked: number;
   refusedCertificates: number;
+  /** The port of the node's read-only status page (docs/STORAGE-NODE.md 12), when it is on. */
+  statusPort: number | null;
   /** The node's own mail (docs/STORAGE-NODE.md 11): set up, and its last error. */
   mail: { configured: boolean; lastError: string | null } | null;
   findings: string[];
@@ -77,6 +79,7 @@ export function toNodeStatusDto(row: typeof storageNodeSamples.$inferSelect): No
     lastWrite: str(iface.lastWrite),
     refusedLocked: num(iface.refusedLocked) ?? 0,
     refusedCertificates: num(iface.refusedCertificates) ?? 0,
+    statusPort: num(status.statusPort),
     mail: row.ok
       ? {
           configured: obj(status.mail)?.configured === true,

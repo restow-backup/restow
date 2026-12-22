@@ -8,7 +8,16 @@ Stand: in Arbeit für 0.7. Umgesetzt sind N1 und N2 (Abschnitt 16):
 - das Anbinden mit Code (Abschnitt 5, `apps/api/src/features/storage/node-pairing.ts`);
 - der Notfall-Lesezugang, mit dem `restow-restore` vom Knoten liest (Abschnitt 10).
 
-Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Ab N3 ist alles Planung.
+Aus N3 umgesetzt:
+- die eigene Uhr (Abschnitt 6);
+- der signierte Zustand und seine Prüfung durch Restow, mit Verlauf, Alarmen und Anzeige unter
+  Repositories (Abschnitte 11 und 14, ohne die Platten-, SMART- und Verbund-Metriken der ISO);
+- die eigene Mail mit Funkstille;
+- die Statusseite (Abschnitt 12);
+- das Docker-Image (Abschnitt 8.1).
+
+Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Ab N4 (ISO) ist alles
+Planung.
 
 Entscheidung des Maintainers (November 2026):
 

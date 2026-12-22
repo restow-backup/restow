@@ -126,6 +126,8 @@ type Server struct {
 	Counters  *Counters
 	Monitor   *Monitor
 	Mail      func() *MailStatus
+	// StatusPort is the port of the status page (0: off); Restow links to it.
+	StatusPort int
 	// MaxObjectBytes bounds one upload (restic packs and chunk packs stay far below it).
 	MaxObjectBytes int64
 }
@@ -333,6 +335,7 @@ func (s *Server) Snapshot() Status {
 	if s.Mail != nil {
 		status.Mail = s.Mail()
 	}
+	status.StatusPort = s.StatusPort
 	return status
 }
 

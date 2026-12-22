@@ -35,10 +35,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -316,6 +318,9 @@ func serve(args []string, stderr io.Writer) int {
 		}
 		if store.StatusPasswordMissing(*root) {
 			log.Warn("the status page has no read password yet and refuses everyone: restow-store status-password")
+		}
+		if _, port, err := net.SplitHostPort(*statusListen); err == nil {
+			api.StatusPort, _ = strconv.Atoi(port)
 		}
 		page := &store.StatusPage{Root: *root, Status: api.Snapshot, Allow: networks}
 		statusServer = &http.Server{

@@ -44,6 +44,30 @@ private repository.
   - Restore without the server: `restow-store emergency-access` makes a read-only access, kept
     with the master key, and `restow-restore --storage node:<file>` reads backups directly from
     the node.
+  - Its own image, `ghcr.io/restow-backup/restow-store` (amd64 and arm64, signed like the
+    others), with `deploy/storage-node/docker-compose.yml`. A node in a container or run as a
+    program is separate storage: its locks hold against Restow, not against its own host, and
+    Restow shows it like GOVERNANCE. Only the planned appliance counts as COMPLIANCE.
+  - Its own clock: the node follows the system clock forward by at most an hour a day. A larger
+    jump waits for `restow-store clock confirm`, and every lock holds until then.
+  - Watched by Restow: every ten minutes the node's status, signed with its key and checked
+    against the paired certificate. The repository card shows how the node runs, space, locks,
+    its clock, the last write and its mail, with a link to its status page. A new finding is
+    announced once as `storage.node_alert`:
+    - space at 80 and 90 percent, or full in less than 14 days;
+    - a clock jump waiting for confirmation, or a time more than 10 minutes off;
+    - refused certificates;
+    - a status that does not verify;
+    - no answer twice in a row.
+  - Its own mail, also when Restow has gone silent. It mails when:
+    - its space runs short;
+    - Restow has not contacted it for a day, or has written no backup data for three days;
+    - a clock jump waits for confirmation;
+    - certificates are refused.
+
+    Each event is mailed once and reminded daily; `restow-store mail test` sends a test mail.
+  - Its own read-only status page: HTTPS, its own read password, a lockout after failed tries,
+    optionally limited to networks, with `/status.json` and `/metrics`.
 
 ### Changed
 
@@ -66,8 +90,9 @@ private repository.
 
 ### Upgrade Notes
 
-- Three migrations: `0118` adds a small partial index on `jobs`; `0120` adds the storage kind
-  `node` and the table of storage node pairings; `0119` creates the `pg_trgm`
+- Four migrations: `0118` adds a small partial index on `jobs`; `0120` adds the storage kind
+  `node` and the table of storage node pairings; `0121` the table of storage node samples; `0119`
+  creates the `pg_trgm`
   extension where it can (it does already for file shares since `0035`) and a trigram index on the
   names in `manifest_versions` for the search across backups. Building that index reads the table
   once: on an installation with many millions of backed-up items the update takes some minutes
