@@ -139,7 +139,7 @@ mcopy -s -m -i "$work/esp.img" "$esp"/* ::/
 echo "==> The disk image"
 defs=$work/repart.d
 rm -rf "$defs" && mkdir -p "$defs"
-for f in "$HERE"/build/repart.d/*.conf; do
+for f in "$HERE"/image-repart.d/*.conf; do
   sed -e "s|@VERSION@|$version|" -e "s|@ROOT_UUID@|$root_uuid|" -e "s|@VERITY_UUID@|$verity_uuid|" \
     -e "s|^CopyBlocks=/esp.img|CopyBlocks=$work/esp.img|" -e "s|^CopyBlocks=/root.erofs|CopyBlocks=$work/root.erofs|" \
     -e "s|^CopyBlocks=/root.verity|CopyBlocks=$work/root.verity|" "$f" > "$defs/$(basename "$f")"

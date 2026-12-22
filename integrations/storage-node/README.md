@@ -16,7 +16,7 @@ system files.
   and dm-verity, the command line with the root hash), not yet signed;
 - `restow-node_<v>_amd64.roothash`.
 
-The packages are in `packages.list`; the programs `restow-store` and `restow-node-console` are
+The partitions of the image are in `image-repart.d`, the packages in `packages.list`; the programs `restow-store` and `restow-node-console` are
 built from `agent/` with the version. `build-inner.sh` is the part that runs in the container.
 
 `test/boot.sh` starts the image in QEMU with OVMF and walks it through the console: password,
