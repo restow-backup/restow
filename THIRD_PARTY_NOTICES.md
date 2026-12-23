@@ -2641,7 +2641,7 @@ Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
 - Copyright: `Copyright (c) 2014 The cheeriojs contributors`
 - License text: [text 89](#text-89)
 
-### dom-serializer 3.1.1
+### dom-serializer 3.2.0
 
 - License: MIT
 - Copyright: `Copyright © 2022 The Cheerio contributors`
@@ -2671,13 +2671,7 @@ Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
 - Copyright: `Copyright (c) Felix Böhm`
 - License text: [text 13](#text-13)
 
-### domutils 3.2.2
-
-- License: BSD-2-Clause
-- Copyright: `Copyright (c) Felix Böhm`
-- License text: [text 13](#text-13)
-
-### domutils 4.0.2
+### domutils 4.1.2
 
 - License: BSD-2-Clause
 - Copyright: `Copyright (c) Felix Böhm`
@@ -2733,6 +2727,12 @@ Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
 - Copyright: `Copyright (c) Felix Böhm`
 - License text: [text 13](#text-13)
 
+### entities 9.0.0
+
+- License: BSD-2-Clause
+- Copyright: `Copyright (c) Felix Böhm`
+- License text: [text 13](#text-13)
+
 ### env-paths 3.0.0
 
 - License: MIT
@@ -2745,7 +2745,7 @@ Source: https://gitlab.com/cznic/sqlite (tag v1.63.0).
 - Copyright: `Copyright (C) 2018-2022 Guy Bedford`
 - License text: [text 104](#text-104)
 
-### es-toolkit 1.52.0
+### es-toolkit 1.54.0
 
 - License: MIT
 - Copyright:
