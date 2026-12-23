@@ -117,6 +117,13 @@ private repository.
   "7.77" anywhere and failed when a timestamp held those digits (`…47.779Z`); it now looks for
   the prices as numbers of their own.
 
+### Security
+
+- Dependencies: domutils 4.1.2 (GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
+  GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp, GHSA-67qx-9g9r-35qr) and es-toolkit 1.53.1 or later
+  (GHSA-mc5p-3gj7-h877), via pnpm overrides. domutils 3 has no fix; the mail parser's HTML
+  conversion now loads domutils 4 as well, which works on Node.js 22.
+
 ### Upgrade Notes
 
 - Four migrations: `0118` adds a small partial index on `jobs`; `0120` adds the storage kind
