@@ -119,6 +119,7 @@ import {
   mountPath as storageMountPath,
   nodePairingMountPath as storageNodePairingMountPath,
 } from "./features/storage/meta.js";
+import { storageNodeInstallerRoutes } from "./features/storage/node-installer-routes.js";
 import { storageNodePairingRoutes } from "./features/storage/node-pairing-routes.js";
 import { storageRoutes } from "./features/storage/routes.js";
 import { mountPath as suspicionMountPath } from "./features/suspicion/meta.js";
@@ -332,6 +333,7 @@ export function buildApp() {
   app.route(`${API_V1}${settingsMountPath}`, settingsRoutes);
   app.route(`${API_V1}${endpointsMountPath}`, endpointsRoutes);
   app.route(`${API_V1}/recovery-iso`, recoveryIsoRoutes);
+  app.route(`${API_V1}/storage-node-installer`, storageNodeInstallerRoutes);
   app.route(`${API_V1}${updatesMountPath}`, updatesRoutes);
   app.route(`${API_V1}${restoreModeMountPath}`, restoreModeRoutes);
   app.route(`${API_V1}${clusterMountPath}`, clusterRoutes);

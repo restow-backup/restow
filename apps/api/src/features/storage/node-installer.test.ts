@@ -3,17 +3,25 @@
  * checksums signed with the release key and only with the appliance licensed, the image pinned to
  * the digest the release notes publish.
  */
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nodeInstallerFileName, releaseKeyLineForTests, signReleaseForTests } from "@restow/core";
+import {
+  markNodeInstallerQueued,
+  nodeInstallerFileName,
+  releaseKeyLineForTests,
+  signReleaseForTests,
+  writeNodeInstallerFetchState,
+} from "@restow/core";
 import type { StoredUpdateRelease } from "@restow/db";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  NODE_INSTALLER_FILE_PATH,
   nodeInstallerState,
   resetStoreDigestCache,
   STORE_IMAGE_REPOSITORY,
+  servableNodeInstaller,
   storeImageDigest,
 } from "./node-installer.js";
 
@@ -126,6 +134,101 @@ describe("nodeInstallerState", () => {
     });
     expect(state.iso.problem).toBe("no_signed_release");
     expect(state.image).toMatchObject({ tag: null, digest: null, reference: null });
+  });
+});
+
+describe("the copy on this instance", () => {
+  const FILE = "restow-node-installer_0.7.0_amd64.iso";
+  const ISO = Buffer.alloc(1000, 3);
+  const ISO_HASH = createHash("sha256").update(ISO).digest("hex");
+
+  async function rootWith(bytes: Buffer): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), "restow-node-page-"));
+    temps.push(dir);
+    await mkdir(join(dir, "0.7.0"), { recursive: true });
+    const sums = `${createHash("sha256").update(bytes).digest("hex")}  node/${FILE}\n`;
+    await writeFile(join(dir, "0.7.0", "SHA256SUMS"), sums);
+    await writeFile(join(dir, "0.7.0", "SHA256SUMS.sig"), signReleaseForTests(privateKey, sums));
+    return dir;
+  }
+
+  async function store(): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), "restow-node-store-"));
+    temps.push(dir);
+    return dir;
+  }
+
+  const base = { key: KEY, applianceEnabled: true, running: "0.7.0", digest: noFetch };
+
+  it("is not fetched until asked for, then queued, then served once it is here", async () => {
+    const root = await rootWith(ISO);
+    const storeDir = await store();
+    let state = await nodeInstallerState({ ...base, root, storeDir });
+    expect(state.iso.local).toMatchObject({
+      status: "not_fetched",
+      importDir: join(storeDir, "import"),
+    });
+    expect(state.iso.url).toBeNull();
+
+    await markNodeInstallerQueued(storeDir, { version: "0.7.0", fileName: FILE, sha256: ISO_HASH });
+    state = await nodeInstallerState({ ...base, root, storeDir });
+    expect(state.iso.local?.status).toBe("queued");
+
+    await mkdir(join(storeDir, "0.7.0"), { recursive: true });
+    await writeFile(join(storeDir, "0.7.0", FILE), ISO);
+    state = await nodeInstallerState({ ...base, root, storeDir });
+    expect(state.iso.local).toMatchObject({ status: "verified", origin: "store", bytesDone: 1000 });
+    expect(state.iso.url).toBe(`${NODE_INSTALLER_FILE_PATH}/${FILE}`);
+    expect((await servableNodeInstaller(FILE, { root, key: KEY, storeDir }))?.size).toBe(1000);
+  });
+
+  it("serves nothing whose hash differs from the signed line, and no other name", async () => {
+    const root = await rootWith(ISO);
+    const storeDir = await store();
+    await mkdir(join(storeDir, "import"), { recursive: true });
+    await writeFile(join(storeDir, "import", FILE), Buffer.alloc(1000, 4));
+    expect(await servableNodeInstaller(FILE, { root, key: KEY, storeDir })).toBeNull();
+    expect(await servableNodeInstaller("../0.7.0/x.iso", { root, key: KEY, storeDir })).toBeNull();
+    const state = await nodeInstallerState({ ...base, root, storeDir });
+    expect(state.iso.url).toBeNull();
+  });
+
+  it("forgets a pass that went silent and a state about another release", async () => {
+    const root = await rootWith(ISO);
+    const storeDir = await store();
+    const fetching = {
+      status: "fetching" as const,
+      version: "0.7.0",
+      fileName: FILE,
+      sha256: ISO_HASH,
+      bytesDone: 10,
+      bytesTotal: 1000,
+      problem: null,
+      detail: null,
+      updatedAt: new Date(0).toISOString(),
+    };
+    await writeNodeInstallerFetchState(storeDir, fetching);
+    const now = () => 20 * 60_000;
+    expect((await nodeInstallerState({ ...base, root, storeDir, now })).iso.local?.status).toBe(
+      "not_fetched",
+    );
+    await writeNodeInstallerFetchState(storeDir, {
+      ...fetching,
+      updatedAt: new Date(19 * 60_000).toISOString(),
+    });
+    expect((await nodeInstallerState({ ...base, root, storeDir, now })).iso.local).toMatchObject({
+      status: "fetching",
+      bytesDone: 10,
+    });
+    await writeNodeInstallerFetchState(storeDir, {
+      ...fetching,
+      status: "failed",
+      problem: "network",
+      version: "0.6.9",
+    });
+    expect((await nodeInstallerState({ ...base, root, storeDir, now })).iso.local?.status).toBe(
+      "not_fetched",
+    );
   });
 });
 

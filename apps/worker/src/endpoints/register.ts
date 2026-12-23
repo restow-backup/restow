@@ -21,6 +21,7 @@ import { BaremetalCheckIncompleteError, endpointBaremetalCheck } from "./baremet
 import { endpointCheck } from "./check.js";
 import type { EndpointJobDeps } from "./common.js";
 import { endpointMonitor } from "./monitor.js";
+import { endpointNodeInstaller, NodeInstallerRetryError } from "./node-installer.js";
 import { endpointRecoveryIso, RecoveryIsoRetryError } from "./recovery-iso.js";
 import { endpointRemoval } from "./removal.js";
 import { endpointRetention } from "./retention.js";
@@ -94,6 +95,13 @@ export async function registerEndpointJobs(
             });
             throw error;
           }
+          if (error instanceof NodeInstallerRetryError) {
+            logger.warn("storage node installer download will retry", {
+              queue,
+              problem: error.result.state.problem,
+            });
+            throw error;
+          }
           if (error instanceof RestoreTestIncompleteError) {
             // A sampled file could not be read for a reason that proves nothing about the backup.
             logger.warn("endpoint restore test could not complete, job will retry", {
@@ -126,6 +134,7 @@ export async function registerEndpointJobs(
     endpointBaremetalCheck(deps, payloadOf(job.data)),
   );
   await work(ENDPOINT_QUEUES.recoveryIso, () => endpointRecoveryIso(deps));
+  await work(ENDPOINT_QUEUES.nodeInstaller, () => endpointNodeInstaller(deps));
   await work(ENDPOINT_QUEUES.monitor, async () => {
     const summary = await endpointMonitor(deps);
     if (Object.values(summary).some((count) => count > 0)) {

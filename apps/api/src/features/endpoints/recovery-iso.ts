@@ -385,7 +385,10 @@ recoveryIsoRoutes.get("/", requireTenant("tenant_admin"), async (c) => {
  * the tenant may therefore also arrive as the `tenant` query parameter (like the export download).
  * Otherwise identical to requireTenant("tenant_admin").
  */
-const adminForDownload: MiddlewareHandler<TenantEnv> = async (c: Context<TenantEnv>, next) => {
+export const adminForDownload: MiddlewareHandler<TenantEnv> = async (
+  c: Context<TenantEnv>,
+  next,
+) => {
   const state = await authenticate(c.req.raw.headers);
   assertProviderRoute(c, state);
   const selector = c.req.header(TENANT_HEADER) ?? c.req.query("tenant");

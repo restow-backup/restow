@@ -806,6 +806,30 @@
       "step3": "After the installation the machine asks once to enrol that key (MokManager); enter the one-time password the installer showed.",
       "step4": "At the node's console, set up the disks and the network, then pair the node here with the code."
     },
+    "instance": {
+      "title": "Copy on this instance",
+      "hint": "Keep the ISO on this server as well, for networks without access to the release page. The worker downloads it (about 1 GB) and keeps it only with the checksum above.",
+      "fetch": "Keep a copy here",
+      "retry": "Try again",
+      "queued": "Waiting for the worker…",
+      "fetching": "Downloading: {done} of {total}…",
+      "fetchingUnknown": "Downloading: {done}…",
+      "download": "Download ISO from this instance",
+      "verified": "Checked against the signed checksum ({size}).",
+      "verifiedImport": "Taken from the import folder and checked against the signed checksum ({size}).",
+      "importHint": "Without internet: put the ISO into {folder} on this server; it counts once its checksum matches.",
+      "problem": {
+        "not_published": "The release page has no such file.",
+        "network": "The release page could not be reached.",
+        "http_status": "The release page answered with an error.",
+        "too_large": "The file is larger than an ISO may be.",
+        "truncated": "The download broke off; it continues on the next try.",
+        "hash_mismatch": "The file does not match the signed checksum and was discarded.",
+        "store_not_writable": "The server cannot write the ISO into its data volume.",
+        "store_full": "The data volume does not have enough free space for the ISO.",
+        "other": "The ISO could not be fetched."
+      }
+    },
     "container": {
       "intro": "The node's image in a container, with its data on a volume. Locks hold against {appName}, not against the host of the container.",
       "image": "Image",

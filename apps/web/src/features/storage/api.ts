@@ -67,7 +67,18 @@ export function startNodePairing(instanceUrl: string): Promise<StartedNodePairin
 
 /** What a storage node is set up from: the appliance's ISO and the pinned image. */
 export function fetchNodeInstaller(): Promise<NodeInstaller> {
-  return apiFetch<NodeInstaller>("/storage/node-installer");
+  return apiFetch<NodeInstaller>("/storage-node-installer");
+}
+
+/** Keep the appliance's ISO on this instance: the worker downloads and checks it. */
+export function requestNodeInstallerCopy(): Promise<NodeInstaller> {
+  return apiFetch<NodeInstaller>("/storage-node-installer/fetch", { method: "POST" });
+}
+
+/** The download of the copy here: a plain navigation, so the tenant goes into the query. */
+export function nodeInstallerDownloadUrl(url: string, tenantId: string | null): string {
+  if (!tenantId) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}tenant=${encodeURIComponent(tenantId)}`;
 }
 
 export function fetchNodePairing(id: string): Promise<NodePairing> {

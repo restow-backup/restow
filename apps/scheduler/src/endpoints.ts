@@ -13,6 +13,8 @@
 //   endpoint-recovery-iso  every six hours, one for the installation: the recovery ISO of its
 //                       release, its rebuilds and the download (docs/BAREMETAL.md 26.13); the
 //                       first pass right after the start
+//   endpoint-node-installer  not scheduled: the api queues it when an administrator asks for
+//                       the storage node's installer ISO on this instance (docs/STORAGE-NODE.md 9.1)
 //
 // What is due comes from the endpoint rows themselves (last_retention_at,
 // last_check_at, the reports), so a restart or a second scheduler decides the

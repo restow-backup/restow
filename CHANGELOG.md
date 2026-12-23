@@ -100,8 +100,14 @@ private repository.
     checksums, which the server checks against its release key, the links to the GitHub release
     and the commands to check it; and the container's compose file pinned to the release's image
     and its digest, as a download. Both say to compare the release key's fingerprint outside the
-    instance (`GET /api/v1/storage/node-installer`). The release notes publish the storage node
+    instance (`GET /api/v1/storage-node-installer`). The release notes publish the storage node
     image's digest as a `restow-store:` line, which the update feed now reads.
+  - The appliance's ISO can be kept on the instance as well: "Keep a copy here" queues one pass
+    of the worker (`endpoint-node-installer`, never on a schedule), which downloads the ISO like
+    the recovery ISO (resumable, 1 GiB reserve) into `RESTOW_NODE_ISO_STORE_DIR` (default
+    `/data/node-iso`) and keeps it only with the SHA-256 of the release's signed checksums; the
+    page shows the progress and offers the checked copy. Without internet, the ISO goes into the
+    store's `import/` folder.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
 

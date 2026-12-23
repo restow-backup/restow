@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import { Download, ExternalLink, ShieldAlert } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, ExternalLink, HardDriveDownload, ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LogBlock } from "@/components/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FeatureLocked } from "@/features/installation/feature-locked";
+import { formatBytes } from "@/lib/format";
 import composeTemplate from "../../../../../../deploy/storage-node/docker-compose.yml?raw";
-import { fetchNodeInstaller } from "../api";
+import { fetchNodeInstaller, nodeInstallerDownloadUrl, requestNodeInstallerCopy } from "../api";
 import type { NodeInstaller } from "../types";
 import { useStorageScope } from "../use-storage";
 
@@ -45,9 +46,12 @@ function composeHref(text: string): string {
 export function NodeSetupDialog({
   open,
   onOpenChange,
+  pollMs = 3_000,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** How often to ask for the copy's progress (tests shorten it). */
+  pollMs?: number;
 }) {
   const { t } = useTranslation("storage");
   const { tenantId } = useStorageScope();
@@ -56,6 +60,11 @@ export function NodeSetupDialog({
     queryFn: fetchNodeInstaller,
     enabled: open,
     staleTime: 5 * 60_000,
+    // While the worker fetches the copy, its progress.
+    refetchInterval: (query) => {
+      const status = query.state.data?.iso.local?.status;
+      return status === "queued" || status === "fetching" ? pollMs : false;
+    },
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -181,6 +190,7 @@ function ApplianceSetup({ installer }: { installer: NodeInstaller }) {
           </a>
         ) : null}
       </div>
+      <InstanceCopy installer={installer} />
       {iso.sumsUrl || iso.signatureUrl ? (
         <ul className="grid gap-0.5 text-sm" data-slot="node-setup-iso-sums">
           {iso.sumsUrl ? (
@@ -218,6 +228,104 @@ function ApplianceSetup({ installer }: { installer: NodeInstaller }) {
         <li>{t("nodeSetup.appliance.step3")}</li>
         <li>{t("nodeSetup.appliance.step4")}</li>
       </ol>
+    </div>
+  );
+}
+
+/**
+ * The copy of the ISO on this instance: asked for here, downloaded and checked by the worker,
+ * then offered from this server as well. The GitHub release stays the first source.
+ */
+function InstanceCopy({ installer }: { installer: NodeInstaller }) {
+  const { t, i18n } = useTranslation("storage");
+  const { tenantId } = useStorageScope();
+  const client = useQueryClient();
+  const request = useMutation({
+    mutationFn: requestNodeInstallerCopy,
+    onSuccess: (data) =>
+      client.setQueryData(["tenant", tenantId, "storage", "node-installer"], data),
+  });
+  const local = installer.iso.local;
+  if (!local) {
+    return null;
+  }
+  const bytes = (value: number | null) => (value === null ? "" : formatBytes(value, i18n.language));
+  return (
+    <div
+      className="grid gap-1 rounded-md border p-3"
+      data-slot="node-setup-instance"
+      data-status={local.status}
+    >
+      <p className="text-sm font-medium">{t("nodeSetup.instance.title")}</p>
+      {local.status === "verified" && installer.iso.url ? (
+        <>
+          <div>
+            <a
+              href={nodeInstallerDownloadUrl(installer.iso.url, tenantId)}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+              data-slot="node-setup-instance-download"
+            >
+              <Download aria-hidden="true" />
+              {t("nodeSetup.instance.download")}
+            </a>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              local.origin === "import"
+                ? "nodeSetup.instance.verifiedImport"
+                : "nodeSetup.instance.verified",
+              { size: bytes(local.bytesTotal) },
+            )}
+          </p>
+        </>
+      ) : local.status === "queued" || local.status === "fetching" ? (
+        <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+          {local.status === "queued"
+            ? t("nodeSetup.instance.queued")
+            : local.bytesTotal
+              ? t("nodeSetup.instance.fetching", {
+                  done: bytes(local.bytesDone ?? 0),
+                  total: bytes(local.bytesTotal),
+                })
+              : t("nodeSetup.instance.fetchingUnknown", { done: bytes(local.bytesDone ?? 0) })}
+        </p>
+      ) : (
+        <>
+          {local.status === "failed" ? (
+            <p className="text-xs text-destructive" data-slot="node-setup-instance-failed">
+              {t(`nodeSetup.instance.problem.${local.problem ?? "other"}`, {
+                defaultValue: t("nodeSetup.instance.problem.other"),
+              })}
+              {local.detail ? ` (${local.detail})` : ""}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">{t("nodeSetup.instance.hint")}</p>
+          )}
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => request.mutate()}
+              loading={request.isPending}
+              data-action="node-setup-fetch"
+            >
+              <HardDriveDownload aria-hidden="true" />
+              {t(
+                local.status === "failed" ? "nodeSetup.instance.retry" : "nodeSetup.instance.fetch",
+              )}
+            </Button>
+          </div>
+          {request.isError ? (
+            <p className="text-xs text-destructive">{(request.error as Error).message}</p>
+          ) : null}
+        </>
+      )}
+      {local.importDir && local.status !== "verified" ? (
+        <p className="text-xs text-muted-foreground" data-slot="node-setup-instance-import">
+          {t("nodeSetup.instance.importHint", { folder: local.importDir })}
+        </p>
+      ) : null}
     </div>
   );
 }

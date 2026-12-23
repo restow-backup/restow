@@ -667,8 +667,6 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "POST /api/v1/storage/node-pairings": configure(),
   "GET /api/v1/storage/node-pairings/:id": configure(),
   "DELETE /api/v1/storage/node-pairings/:id": configure(),
-  // What a storage node is set up from (docs/STORAGE-NODE.md 9.1).
-  "GET /api/v1/storage/node-installer": configure(),
   "POST /api/v1/storage/targets/:id/test": operate(),
   "POST /api/v1/storage/targets/:id/completeness": operate(),
   // Whether a copy can become the primary, and "Catch up now" (a storage check and the copies).
@@ -840,6 +838,10 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   // new agent secret. All of it, and the ISO's download facts, is configuration work.
   "GET /api/v1/recovery-iso": configure(),
   "GET /api/v1/recovery-iso/file/:file": configure(),
+  // What a storage node is set up from, and the copy of its ISO here (docs/STORAGE-NODE.md 9.1).
+  "GET /api/v1/storage-node-installer": configure(),
+  "POST /api/v1/storage-node-installer/fetch": configure(),
+  "GET /api/v1/storage-node-installer/file/:file": configure(),
   "POST /api/v1/endpoints/:id/recovery-codes": configure(),
   "POST /api/v1/endpoints/:id/recovery-codes/:codeId/revoke": configure(),
   "POST /api/v1/endpoints/:id/recovery-codes/:codeId/extend": configure(),

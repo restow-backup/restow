@@ -151,7 +151,7 @@ describe.skipIf(!adminUrl)("endpoint jobs of the scheduler", () => {
     }
   });
 
-  it("names the seven queues and creates them with the shared settings", () => {
+  it("names the eight queues and creates them with the shared settings", () => {
     expect(Object.values(ENDPOINT_QUEUES)).toEqual([
       "endpoint-retention",
       "endpoint-check",
@@ -160,6 +160,7 @@ describe.skipIf(!adminUrl)("endpoint jobs of the scheduler", () => {
       "endpoint-removal",
       "endpoint-baremetal-check",
       "endpoint-recovery-iso",
+      "endpoint-node-installer",
     ]);
     expect(Object.keys(ENDPOINT_QUEUE_OPTIONS).sort()).toEqual(
       Object.values(ENDPOINT_QUEUES).sort(),

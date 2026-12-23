@@ -1,4 +1,16 @@
-import { type NodeInstallerProblem, readReleaseKey, verifiedNodeInstaller } from "@restow/core";
+import {
+  type LocalRecoveryIso,
+  localNodeInstaller,
+  type NodeInstallerCandidate,
+  type NodeInstallerFetchProblem,
+  type NodeInstallerFetchStatus,
+  type NodeInstallerProblem,
+  nodeInstallerImportDir,
+  nodeInstallerStoreDir,
+  readNodeInstallerFetchState,
+  readReleaseKey,
+  verifiedNodeInstaller,
+} from "@restow/core";
 import type { StoredUpdateRelease } from "@restow/db";
 import { featureEnabled } from "../../lib/features.js";
 import { releaseKeyFingerprint } from "../endpoints/commands.js";
@@ -22,11 +34,33 @@ import { updateState } from "../updates/state-instance.js";
  * release notes on GitHub), and the installer shows the fingerprint of its own Secure Boot key at
  * the node's console before it touches a disk.
  *
- *   GET /api/v1/storage/node-installer   (tenant admins)
+ * With the appliance, the ISO can also be kept on this instance: an administrator asks for it,
+ * the worker downloads it from the release and keeps it only with the checksum's hash
+ * (`endpoint-node-installer`, @restow/core node-installer-fetch.ts), and the page offers it from
+ * here as well. An operator without internet puts it into the store's `import/` folder.
+ *
+ *   GET  /api/v1/storage-node-installer             the state above (tenant admins)
+ *   POST /api/v1/storage-node-installer/fetch       keep the ISO on this instance (202)
+ *   GET  /api/v1/storage-node-installer/file/<file> the verified copy here (a plain navigation,
+ *                                                   so the tenant may come as `?tenant=`)
  */
 
 /** The node's image (deploy/storage-node/docker-compose.yml); one image for both builds. */
 export const STORE_IMAGE_REPOSITORY = "ghcr.io/restow-backup/restow-store";
+
+/** The copy on this instance. */
+export interface NodeInstallerLocal {
+  status: NodeInstallerFetchStatus;
+  problem: NodeInstallerFetchProblem | null;
+  detail: string | null;
+  bytesDone: number | null;
+  bytesTotal: number | null;
+  /** "store": downloaded by the worker; "import": put into the drop folder. */
+  origin: "store" | "import" | null;
+  /** The drop folder for installations without internet. */
+  importDir: string | null;
+  updatedAt: string | null;
+}
 
 export interface NodeInstallerIso {
   /** The installation's licence includes the appliance; off: nothing else is filled. */
@@ -42,6 +76,10 @@ export interface NodeInstallerIso {
   sumsUrl: string | null;
   signatureUrl: string | null;
   commands: RecoveryIsoCommands;
+  /** The copy on this instance (null: no store, or no verified ISO). */
+  local: NodeInstallerLocal | null;
+  /** This instance's download path of the verified copy, when there is one. */
+  url: string | null;
 }
 
 export interface NodeInstallerImage {
@@ -151,12 +189,15 @@ export async function storeImageDigest(
 export interface NodeInstallerOptions {
   root?: string;
   key?: string;
+  /** The store of the copy (default: RESTOW_NODE_ISO_STORE_DIR, else /data/node-iso). */
+  storeDir?: string | null;
   /** Whether the appliance is offered (default: the gated feature `storageNode.appliance`). */
   applianceEnabled?: boolean;
   /** The version of the running release (default: the update state's). */
   running?: string | null;
   githubBase?: string;
   digest?: StoreDigestDeps;
+  now?: () => number;
 }
 
 function runningVersion(): string | null {
@@ -196,6 +237,8 @@ export async function nodeInstallerState(
     sumsUrl: null,
     signatureUrl: null,
     commands: NO_COMMANDS,
+    local: null,
+    url: null,
   };
   const fingerprint = key ? releaseKeyFingerprint(key) : null;
   if (!enabled) {
@@ -210,6 +253,9 @@ export async function nodeInstallerState(
     };
   }
   const { candidate } = result;
+  const storeDir = options.storeDir === undefined ? nodeInstallerStoreDir() : options.storeDir;
+  const copy = storeDir ? await localNodeInstaller(candidate, storeDir) : null;
+  const local = storeDir ? await localState(candidate, storeDir, copy, options.now) : null;
   const base = options.githubBase ?? recoveryIsoGithubBase();
   const download = (name: string) =>
     `${base}/releases/download/${candidate.tag}/${encodeURIComponent(name)}`;
@@ -227,7 +273,86 @@ export async function nodeInstallerState(
       sumsUrl: download(candidate.sumsName),
       signatureUrl: download(`${candidate.sumsName}.sig`),
       commands: commandsFor(candidate.fileName, candidate.sumsName),
+      local,
+      url: copy ? `${NODE_INSTALLER_FILE_PATH}/${encodeURIComponent(candidate.fileName)}` : null,
     },
     image,
   };
+}
+
+/** Where the verified copy is served (node-installer-routes.ts). */
+export const NODE_INSTALLER_FILE_PATH = "/api/v1/storage-node-installer/file";
+
+/** A pass that reported nothing for this long is not fetching any more (the worker stopped). */
+const STALE_FETCH_MS = 15 * 60_000;
+
+/**
+ * What the page says about the copy: verified when the file is here with the right hash, else
+ * what the worker last wrote about this very ISO. A state about another release, a verified state
+ * whose file is gone, or a pass that went silent reads as not fetched.
+ */
+async function localState(
+  candidate: NodeInstallerCandidate,
+  storeDir: string,
+  copy: LocalRecoveryIso | null,
+  now: () => number = Date.now,
+): Promise<NodeInstallerLocal> {
+  const importDir = nodeInstallerImportDir(storeDir);
+  const worker = await readNodeInstallerFetchState(storeDir);
+  const base = { importDir, updatedAt: worker?.updatedAt ?? null };
+  if (copy) {
+    return {
+      ...base,
+      status: "verified",
+      problem: null,
+      detail: null,
+      bytesDone: copy.size,
+      bytesTotal: copy.size,
+      origin: copy.origin,
+    };
+  }
+  const current =
+    worker !== null &&
+    worker.version === candidate.version &&
+    worker.fileName === candidate.fileName &&
+    worker.sha256 === candidate.sha256 &&
+    worker.status !== "verified" &&
+    !(worker.status === "fetching" && now() - Date.parse(worker.updatedAt) > STALE_FETCH_MS);
+  if (!worker || !current) {
+    return {
+      ...base,
+      status: "not_fetched",
+      problem: null,
+      detail: null,
+      bytesDone: null,
+      bytesTotal: null,
+      origin: null,
+    };
+  }
+  return {
+    ...base,
+    status: worker.status,
+    problem: worker.problem,
+    detail: worker.detail,
+    bytesDone: worker.bytesDone,
+    bytesTotal: worker.bytesTotal,
+    origin: null,
+  };
+}
+
+/** The verified copy of this release's ISO named `fileName`, or null. */
+export async function servableNodeInstaller(
+  fileName: string,
+  options: Pick<NodeInstallerOptions, "root" | "key" | "storeDir"> = {},
+): Promise<LocalRecoveryIso | null> {
+  if (fileName.includes("/") || fileName.includes("\\") || fileName.includes("..")) {
+    return null;
+  }
+  const key = options.key ?? (await readReleaseKey().catch(() => ""));
+  const result = await verifiedNodeInstaller(options.root ?? agentRoot(), key || null);
+  if (!result.ok || result.candidate.fileName !== fileName) {
+    return null;
+  }
+  const storeDir = options.storeDir === undefined ? nodeInstallerStoreDir() : options.storeDir;
+  return storeDir ? localNodeInstaller(result.candidate, storeDir) : null;
 }

@@ -304,7 +304,8 @@ async function getSmall(
   return { ok: true, body: Buffer.concat(chunks) };
 }
 
-function assetUrl(base: string, tag: string, name: string): string {
+/** The download URL of a release attachment on GitHub (or a mirror with the same layout). */
+export function assetUrl(base: string, tag: string, name: string): string {
   return `${base.replace(/\/+$/, "")}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(name)}`;
 }
 
@@ -312,7 +313,7 @@ function assetUrl(base: string, tag: string, name: string): string {
 // The download of one ISO into the store
 // ---------------------------------------------------------------------------
 
-type DownloadResult =
+export type DownloadResult =
   | { ok: true }
   | {
       ok: false;
@@ -341,7 +342,7 @@ export const RECOVERY_ISO_PASS_TIME_LIMIT_MS =
   ENDPOINT_QUEUE_SETTINGS[ENDPOINT_QUEUES.recoveryIso].expireInHours * 3_600_000 - 30 * 60_000;
 
 /** Free bytes for an unprivileged writer in the file system of `dir`, null when unknown. */
-async function freeBytesOf(dir: string): Promise<number | null> {
+export async function freeBytesOf(dir: string): Promise<number | null> {
   try {
     const info = await statfs(dir);
     return Number(info.bavail) * Number(info.bsize);
@@ -352,7 +353,7 @@ async function freeBytesOf(dir: string): Promise<number | null> {
 
 const SPACE_ERRORS = new Set(["ENOSPC", "EDQUOT"]);
 
-interface DownloadContext {
+export interface DownloadContext {
   maxBytes: number;
   minFreeBytes: number;
   freeBytes: (dir: string) => Promise<number | null>;
@@ -382,9 +383,14 @@ function contentRange(value: string | undefined): { start: number; total: number
   return { start: Number(match[1]), total: match[3] === "*" ? null : Number(match[3]) };
 }
 
-async function downloadIso(
+/**
+ * Download one release file with a known SHA-256 into `dir` (`<file>.part`, continued with a Range
+ * request after a cut-off transfer), keeping the store's reserve; renamed to its name only when
+ * its hash is the expected one. Shared with the storage node's installer ISO (node-installer-fetch.ts).
+ */
+export async function downloadIso(
   url: string,
-  candidate: RecoveryIsoCandidate,
+  candidate: Pick<RecoveryIsoCandidate, "fileName" | "sha256">,
   dir: string,
   options: RecoveryIsoHttpOptions,
   context: DownloadContext,
@@ -605,7 +611,7 @@ export class RecoveryIsoLockLostError extends Error {
   }
 }
 
-interface StoreLock {
+export interface StoreLock {
   /** Throws RecoveryIsoLockLostError when the lock file no longer carries this pass's token. */
   check(): Promise<void>;
   /** check(), at most every LOCK_CHECK_INTERVAL_MS: before each chunk of the download. */
@@ -681,7 +687,7 @@ async function takeLockAway(
  * the meantime goes back. Two passes that both see a stale lock therefore never both hold it:
  * only one exclusive creation can succeed. Null when another pass holds the lock.
  */
-async function lockStore(storeDir: string): Promise<StoreLock | null> {
+export async function lockStore(storeDir: string): Promise<StoreLock | null> {
   const path = join(storeDir, LOCK_FILE);
   const token = randomUUID();
   for (let attempt = 0; attempt < 3; attempt++) {

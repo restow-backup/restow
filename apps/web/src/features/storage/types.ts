@@ -605,12 +605,31 @@ export interface RepositoryRepairs {
   repair: RepositoryRepairRun<RepositoryRepairEntry> | null;
 }
 
-/** Why the installer ISO of this release cannot be offered (GET /storage/node-installer). */
+/** Why the installer ISO of this release cannot be offered (GET /storage-node-installer). */
 export type NodeInstallerProblem =
   | "no_signed_release"
   | "no_key"
   | "signature_invalid"
   | "no_iso_line";
+
+export type NodeInstallerLocalStatus =
+  | "not_fetched"
+  | "queued"
+  | "fetching"
+  | "verified"
+  | "failed";
+
+/** The copy of the appliance's ISO on this instance. */
+export interface NodeInstallerLocal {
+  status: NodeInstallerLocalStatus;
+  problem: string | null;
+  detail: string | null;
+  bytesDone: number | null;
+  bytesTotal: number | null;
+  origin: "store" | "import" | null;
+  importDir: string | null;
+  updatedAt: string | null;
+}
 
 /** What a storage node is set up from (docs/STORAGE-NODE.md 9.1). */
 export interface NodeInstaller {
@@ -628,6 +647,10 @@ export interface NodeInstaller {
     sumsUrl: string | null;
     signatureUrl: string | null;
     commands: { linux: string[]; macos: string[]; windows: string[] };
+    /** The copy on this instance (null: no place for it, or no verified ISO). */
+    local: NodeInstallerLocal | null;
+    /** This instance's download path of the verified copy. */
+    url: string | null;
   };
   image: {
     repository: string;

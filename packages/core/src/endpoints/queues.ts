@@ -23,6 +23,11 @@ export const ENDPOINT_QUEUES = {
    * whole installation, no payload. Finds rebuilds, downloads and verifies the newest ISO.
    */
   recoveryIso: "endpoint-recovery-iso",
+  /**
+   * The storage node's installer ISO (docs/STORAGE-NODE.md 9.1): one pass when an administrator
+   * asks for the copy on this instance, no payload and no schedule.
+   */
+  nodeInstaller: "endpoint-node-installer",
 } as const;
 
 export type EndpointQueue = (typeof ENDPOINT_QUEUES)[keyof typeof ENDPOINT_QUEUES];
@@ -98,6 +103,16 @@ export const ENDPOINT_QUEUE_SETTINGS: Readonly<Record<EndpointQueue, EndpointQue
   // handler is never still writing when its retry starts, and holds a lock on the store.
   [ENDPOINT_QUEUES.recoveryIso]: {
     name: ENDPOINT_QUEUES.recoveryIso,
+    policy: "stately",
+    retryLimit: 3,
+    retryDelay: 600,
+    retryBackoff: true,
+    expireInHours: 8,
+    retentionDays: 7,
+  },
+  // The same download as the recovery ISO's, asked for by an administrator.
+  [ENDPOINT_QUEUES.nodeInstaller]: {
+    name: ENDPOINT_QUEUES.nodeInstaller,
     policy: "stately",
     retryLimit: 3,
     retryDelay: 600,

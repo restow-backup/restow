@@ -806,6 +806,30 @@
       "step3": "Nach der Installation fragt die Maschine einmal, ob dieser Schlüssel eingetragen werden soll (MokManager); geben Sie das Einmalpasswort ein, das der Installer angezeigt hat.",
       "step4": "Richten Sie an der Konsole des Knotens Platten und Netzwerk ein und koppeln Sie ihn dann hier mit dem Code."
     },
+    "instance": {
+      "title": "Kopie auf dieser Instanz",
+      "hint": "Halten Sie das ISO zusätzlich auf diesem Server bereit, für Netze ohne Zugang zur Release-Seite. Der Worker lädt es (rund 1 GB) und behält es nur mit der Prüfsumme oben.",
+      "fetch": "Kopie hier bereithalten",
+      "retry": "Erneut versuchen",
+      "queued": "Wartet auf den Worker…",
+      "fetching": "Wird geladen: {done} von {total}…",
+      "fetchingUnknown": "Wird geladen: {done}…",
+      "download": "ISO von dieser Instanz laden",
+      "verified": "Gegen die signierte Prüfsumme geprüft ({size}).",
+      "verifiedImport": "Aus dem Import-Ordner übernommen und gegen die signierte Prüfsumme geprüft ({size}).",
+      "importHint": "Ohne Internet: Legen Sie das ISO auf diesem Server in {folder}; es zählt, sobald seine Prüfsumme passt.",
+      "problem": {
+        "not_published": "Die Release-Seite hat diese Datei nicht.",
+        "network": "Die Release-Seite war nicht erreichbar.",
+        "http_status": "Die Release-Seite hat mit einem Fehler geantwortet.",
+        "too_large": "Die Datei ist größer, als ein ISO sein darf.",
+        "truncated": "Der Download ist abgebrochen; der nächste Versuch setzt ihn fort.",
+        "hash_mismatch": "Die Datei passt nicht zur signierten Prüfsumme und wurde verworfen.",
+        "store_not_writable": "Der Server kann das ISO nicht in sein Datenvolume schreiben.",
+        "store_full": "Im Datenvolume ist nicht genug Platz für das ISO.",
+        "other": "Das ISO konnte nicht geladen werden."
+      }
+    },
     "container": {
       "intro": "Das Image des Knotens im Container, mit seinen Daten auf einem Volume. Die Sperren halten gegen {appName}, nicht gegen den Host des Containers.",
       "image": "Image",

@@ -48,17 +48,25 @@ Release-Schlüssel liegt und im selben Durchlauf von `sign-agent.sh` benutzt wir
   (agent/README.md, "The storage node's Secure Boot key"). Ein Release enthält den
   Speicherknoten, sobald `integrations/storage-node/secureboot.crt` eingecheckt ist.
 - das Herunterladen über die Oberfläche (Abschnitt 9.1, erster Teil): Der Kopplungsdialog führt
-  zu "Speicherknoten einrichten" (`GET /api/v1/storage/node-installer`). Die Appliance (ab
+  zu "Speicherknoten einrichten" (`GET /api/v1/storage-node-installer`). Die Appliance (ab
   Business, Gate `storageNode.appliance`) zeigt Dateiname und SHA-256 aus den signierten
   Prüfsummen, die der Server mit dem Release-Schlüssel des Images prüft, die Links zum
   GitHub-Release und die Prüfbefehle; der Container (alle Editionen) die Compose-Datei aus
   `deploy/storage-node`, festgenagelt auf das Image des Release und seinen Digest aus der Zeile
   `restow-store` der Release-Notes. Beide sagen, dass der Fingerabdruck außerhalb der Instanz zu
-  vergleichen ist. Offen ist die Kopie des ISO auf der Instanz selbst (wie beim Recovery-ISO).
+  vergleichen ist.
+- die Kopie des ISO auf der Instanz (Abschnitt 9.1, zweiter Teil): Anders als das Recovery-ISO
+  lädt der Worker es nicht nach Zeitplan, sondern wenn ein Administrator auf der Seite "Kopie hier
+  bereithalten" wählt (`POST /api/v1/storage-node-installer/fetch`, Queue
+  `endpoint-node-installer`): derselbe Download wie beim Recovery-ISO (fortsetzbar, 1 GiB Reserve,
+  Lock), behalten nur mit der SHA-256 der signierten Zeile, ältere Releases werden entfernt. Ablage
+  `RESTOW_NODE_ISO_STORE_DIR`, Standard `/data/node-iso`, mit Import-Ordner `import/` für
+  Installationen ohne Internet. Die Seite zeigt Fortschritt und Fehler und bietet die geprüfte
+  Kopie unter `/api/v1/storage-node-installer/file/<datei>` an; das GitHub-Release bleibt die
+  erste Quelle.
 
 Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind der
-Schlüssel selbst (einmal auf dem Mac anlegen und das Zertifikat einchecken), Updates A/B und
-die Kopie des ISO auf der Instanz.
+Schlüssel selbst (einmal auf dem Mac anlegen und das Zertifikat einchecken) und Updates A/B.
 
 Entscheidung des Maintainers (November 2026):
 
