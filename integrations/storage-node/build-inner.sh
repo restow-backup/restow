@@ -187,6 +187,6 @@ systemd-repart --empty=create --size=auto --dry-run=no --definitions="$defs" \
 echo "$roothash" > "$out/restow-node_${version}_amd64.roothash"
 # The parts of an update (docs/STORAGE-NODE.md 9): the node writes the root and its hash tree
 # into its other slot and puts the UKI (with the root hash) into its boot menu.
-cp "$work/root.erofs" "$out/restow-node-root_${version}_amd64.erofs"
-cp "$work/root.verity" "$out/restow-node-verity_${version}_amd64.img"
+install -m 0644 "$work/root.erofs" "$out/restow-node-root_${version}_amd64.erofs"
+install -m 0644 "$work/root.verity" "$out/restow-node-verity_${version}_amd64.img"
 (cd "$out" && sha256sum "$(basename "$image")" "$(basename "$uki")")
