@@ -11,7 +11,7 @@
 # A throwaway RSA key stands in for the release's Secure Boot key; the MOK is written into the
 # firmware variables with virt-fw-vars (virt-firmware) instead of through MokManager. Needs
 # qemu-system-x86_64, OVMF (with OVMF_CODE_4M.secboot.fd and OVMF_VARS_4M.ms.fd), sbsigntool,
-# mtools, openssl, python3, ImageMagick (convert) and virt-fw-vars.
+# osslsigncode, mtools, openssl, python3, ImageMagick (convert) and virt-fw-vars.
 #
 # The UKI's command line says "quiet" and cannot be changed under Secure Boot, so the kernel
 # says nothing on the serial console; that the node is up shows on its screen instead: the
@@ -37,7 +37,14 @@ openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 30 -subj "/CN=Resto
 # The UKI may come signed already (a build with --sign-key): start from it without signatures.
 cp "$uki" "$work/uki-unsigned.efi"
 sbattach --remove "$work/uki-unsigned.efi" >/dev/null 2>&1 || true
-sbsign --key "$work/test.key" --cert "$work/test.crt" --output "$work/uki-signed.efi" "$work/uki-unsigned.efi" >/dev/null 2>&1
+# The release's way: osslsigncode signs (on the signing machine), the signature travels
+# detached, and the build attaches it to the UKI it made.
+osslsigncode sign -certs "$work/test.crt" -key "$work/test.key" -h sha256 \
+  -in "$work/uki-unsigned.efi" -out "$work/uki-signed-here.efi" >/dev/null
+osslsigncode extract-signature -in "$work/uki-signed-here.efi" -out "$work/uki.sig" >/dev/null
+osslsigncode attach-signature -CAfile "$work/test.crt" -sigin "$work/uki.sig" \
+  -in "$work/uki-unsigned.efi" -out "$work/uki-signed.efi" >/dev/null
+cmp -s "$work/uki-signed-here.efi" "$work/uki-signed.efi" || fail "the attached signature gives another file"
 virt-fw-vars --input "$vars" --output "$work/vars-mok.fd" \
   --add-mok 605dab50-e046-4300-abb6-3dd810dd8b23 "$work/test.crt" >/dev/null 2>&1
 # The UKI on the ESP (the first partition, at 1 MiB) under the name it has in the image.

@@ -88,7 +88,13 @@ private repository.
       typed, writes the appliance onto the system disk and checks it, and prepares the key's
       enrolment with a one-time password typed at the next start. The CI installs from it
       under Secure Boot and starts the installed node;
-    - the console's status shows whether the service runs, and when not, its last log lines.
+    - the console's status shows whether the service runs, and when not, its last log lines;
+    - releases sign its kernel image for Secure Boot with a key of its own (RSA, as shim
+      requires), kept next to the release key: `sign-agent.sh --keygen-secureboot` makes it,
+      `sign-agent.sh --uki` signs a release's UKI only when it equals the one rebuilt by
+      `rebuild-iso.sh`, and the release builds the installer ISO with the detached signature
+      twice, installs it under Secure Boot and lists it in `agent-SHA256SUMS`. A release has a
+      storage node once `integrations/storage-node/secureboot.crt` is committed.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
 

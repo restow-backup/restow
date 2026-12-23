@@ -13,11 +13,20 @@
 #
 # What it does:
 #   1. finds the release workflow run of <tag> and checks that it built this commit;
-#   2. downloads agent-SHA256SUMS from the DRAFT release and the run's agent build
+#   2. when the tag has a storage node (integrations/storage-node/secureboot.crt): builds the
+#      appliance with integrations/storage-node/build.sh, compares its kernel image (UKI) with
+#      the unsigned one on the draft and prints the command that signs it on the signing
+#      machine (sign-agent.sh --uki); then waits for the signature on the draft and builds the
+#      installer ISO with it;
+#   3. waits for agent-SHA256SUMS on the DRAFT release, downloads the run's agent build
 #      (artifact agent-dist), and checks the linux-amd64 files against the list;
-#   3. builds the ISO with integrations/recovery/build.sh from this clone;
-#   4. compares its SHA-256 with the list's recovery/ line and prints the result.
-# On a difference the ISO stays in <dir>/iso for a comparison (integrations/recovery/README.md).
+#   4. builds the recovery ISO with integrations/recovery/build.sh from this clone;
+#   5. compares both ISOs with the list's recovery/ and node/ lines and prints the command
+#      that signs the release.
+# On a difference the ISO stays in <dir>/iso (or <dir>/node) for a comparison
+# (integrations/recovery/README.md). Start it once the draft has the unsigned UKI (some
+# minutes after the tag) and leave it running: it waits for the signing machine and the
+# release run.
 #
 # Needs: Linux on amd64, Docker with --privileged (run as root or as a member of the
 # docker group), gh logged in with read access to the repository and its drafts, git,
@@ -96,7 +105,7 @@ commit=$(git -C "$ROOT" rev-parse "$tag^{commit}" 2>/dev/null) ||
 out=${out:-rebuild-$tag}
 mkdir -p "$out"
 out=$(cd "$out" && pwd -P)
-rm -rf "$out/agent-dist" "$out/iso" "$out/agent-SHA256SUMS"
+rm -rf "$out/agent-dist" "$out/iso" "$out/agent-SHA256SUMS" "$out/node-unsigned" "$out/node"
 
 run=$(gh run list -R "$repo" --workflow release.yml --branch "$tag" --limit 1 \
   --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"' 2>/dev/null) || run=''
@@ -107,8 +116,49 @@ run_id=${run%% *}
 [ "${run#* }" = "$commit" ] || die "the release run $run_id of $tag built ${run#* }, not $commit"
 echo "Release run:  $run_id ($tag, $(printf '%.7s' "$commit"))"
 
-gh release download "$tag" -R "$repo" --dir "$out" --pattern agent-SHA256SUMS ||
-  die "the draft $tag has no agent-SHA256SUMS yet; wait for the release run"
+# wait_asset <name>: waits (up to 12 hours) until the draft has the asset, then downloads it.
+wait_asset() {
+  waited=0
+  until gh release download "$tag" -R "$repo" --dir "$out" --clobber --pattern "$1" 2>/dev/null; do
+    [ "$waited" -lt 43200 ] || die "the draft $tag has no $1 after 12 hours"
+    [ "$waited" -gt 0 ] || echo "Waiting for $1 on the draft $tag ..."
+    sleep 60
+    waited=$((waited + 60))
+  done
+}
+
+node_have=''
+if [ -f "$ROOT/integrations/storage-node/secureboot.crt" ]; then
+  uki="restow-node_${version}_amd64"
+  echo
+  echo "Storage node: building the appliance from this clone (unsigned UKI)"
+  sh "$ROOT/integrations/storage-node/build.sh" --version "$version" --out "$out/node-unsigned" \
+    --cert "$ROOT/integrations/storage-node/secureboot.crt"
+  uki_have=$(sha256sum "$out/node-unsigned/$uki.efi" | cut -d ' ' -f 1)
+  wait_asset "$uki-unsigned.efi"
+  uki_want=$(sha256sum "$out/$uki-unsigned.efi" | cut -d ' ' -f 1)
+  echo
+  echo "Storage node UKI: $uki.efi"
+  echo "  CI build:   $uki_want"
+  echo "  rebuilt:    $uki_have"
+  if [ "$uki_have" != "$uki_want" ]; then
+    echo
+    echo "DIFFERENT: do not sign. The UKI built here is $out/node-unsigned/$uki.efi."
+    exit 1
+  fi
+  echo
+  echo "EQUAL. Sign the UKI on the signing machine (with --secureboot-key, unless RESTOW_SECUREBOOT_KEY is set):"
+  echo
+  echo "  sh scripts/release/sign-agent.sh $tag --uki --uki-sha256 $uki_have"
+  echo
+  wait_asset "$uki.efi.sig"
+  echo "Storage node: building the installer ISO with the signature"
+  sh "$ROOT/integrations/storage-node/build.sh" --version "$version" --out "$out/node" \
+    --cert "$ROOT/integrations/storage-node/secureboot.crt" --uki-signature "$out/$uki.efi.sig"
+  node_have=$(sha256sum "$out/node/restow-node-installer_${version}_amd64.iso" | cut -d ' ' -f 1)
+fi
+
+wait_asset agent-SHA256SUMS
 name="restow-recovery_${version}_amd64.iso"
 want=$(sed -n "s#^\\([0-9a-f]\\{64\\}\\)  recovery/$name\$#\\1#p" "$out/agent-SHA256SUMS")
 [ -n "$want" ] || die "agent-SHA256SUMS of $tag lists no recovery/$name"
@@ -137,7 +187,23 @@ if [ "$have" != "$want" ]; then
   echo "DIFFERENT: do not sign. The ISO built here is $out/iso/$name."
   exit 1
 fi
+node_flag=''
+if [ -n "$node_have" ]; then
+  node_name="restow-node-installer_${version}_amd64.iso"
+  node_want=$(sed -n "s#^\\([0-9a-f]\\{64\\}\\)  node/$node_name\$#\\1#p" "$out/agent-SHA256SUMS")
+  [ -n "$node_want" ] || die "agent-SHA256SUMS of $tag lists no node/$node_name"
+  echo
+  echo "Storage node installer: node/$node_name"
+  echo "  CI builds:  $node_want"
+  echo "  rebuilt:    $node_have"
+  if [ "$node_have" != "$node_want" ]; then
+    echo
+    echo "DIFFERENT: do not sign. The ISO built here is $out/node/$node_name."
+    exit 1
+  fi
+  node_flag=" --node-iso-sha256 $node_have"
+fi
 echo
 echo "EQUAL. Sign on the signing machine (with --key, unless RESTOW_AGENT_SIGNING_KEY is set):"
 echo
-echo "  sh scripts/release/sign-agent.sh $tag --iso-sha256 $have"
+echo "  sh scripts/release/sign-agent.sh $tag --iso-sha256 $have$node_flag"

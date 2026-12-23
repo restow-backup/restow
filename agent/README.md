@@ -867,6 +867,45 @@ build, builds the images with the signed agent (the Dockerfile checks the signat
 again), runs the release smoke, checks the signature once more and only then publishes
 the draft. The private key never enters the repository or CI.
 
+### The storage node's Secure Boot key
+
+The storage node appliance (docs/STORAGE-NODE.md) starts under Secure Boot through shim, and
+shim takes RSA certificates only; the release key above is Ed25519. Its kernel image (UKI) is
+therefore signed with a key of its own, kept next to the release key and used by the same
+script. A release builds a storage node only when
+`integrations/storage-node/secureboot.crt` is committed at its tag; without it the storage
+node jobs are skipped.
+
+Once, on the signing machine (needs `openssl` and `brew install osslsigncode`):
+
+```sh
+scripts/release/sign-agent.sh --keygen-secureboot ~/restow-keys/restow-secureboot
+```
+
+It asks for a passphrase and writes `restow-secureboot.key` (RSA 2048, encrypted) and
+`restow-secureboot.crt` (self-signed, ten years, code signing). Commit the certificate as
+`integrations/storage-node/secureboot.crt`, put its SHA-256 fingerprint (printed) into the
+README, and back the key up offline like the release key. A leaked key needs a new one and a
+new enrolment on every node (MokManager), a lost one only a new enrolment.
+
+Per release with a storage node, the workflow first builds the UKI unsigned and puts it on
+the draft (`restow-node_<v>_amd64-unsigned.efi`), then waits in the environment
+`agent-release-signing`. Start `scripts/release/rebuild-iso.sh <tag>` on the Docker host
+right away and leave it running: it builds the UKI from the tag, compares it and prints
+
+```sh
+scripts/release/sign-agent.sh <tag> --uki --uki-sha256 <SHA-256> --secureboot-key ~/restow-keys/restow-secureboot.key
+```
+
+Run that on the signing machine: it signs the UKI with `osslsigncode` (asks for the
+passphrase) only when it equals the rebuilt one, checks the signature against the committed
+certificate, uploads it detached (`restow-node_<v>_amd64.efi.sig`) and lets the workflow go
+on. The workflow builds the installer ISO with the signature twice, starts it under Secure
+Boot with the committed certificate as MOK, and lists it in `agent-SHA256SUMS` as
+`node/restow-node-installer_<v>_amd64.iso`. `rebuild-iso.sh` meanwhile builds it a third time
+with the same signature and, with the recovery ISO, prints the command for the agent
+signature with `--node-iso-sha256` added.
+
 **Windows preview: Defender submission.** `restow-agent.exe` and `restic.exe` carry no
 Authenticode signature. Before signing every prerelease and release, submit both files
 (SHA-256 in the request to sign from the job `agent-sums`) at Microsoft's "Submit a file for

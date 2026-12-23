@@ -297,8 +297,20 @@ image).
      with another time zone and umask; the first also checks the image and writes the
      firmware licences and the source bundle (see "Recovery ISO").
    - **recovery-e2e-full**: every restore case of `recovery-nightly.yml` against that ISO.
+   - **node-uki**, **node-uki-signature**, **node-iso**, **node-iso-rebuild**: only when
+     `integrations/storage-node/secureboot.crt` is committed at the tag (the job `verify`
+     says so). `node-uki` builds the storage node appliance with its kernel image unsigned
+     and puts it on the draft as `restow-node_<v>_amd64-unsigned.efi`;
+     `node-uki-signature` (environment `agent-release-signing`) waits until the maintainer
+     rebuilt it (`scripts/release/rebuild-iso.sh`) and ran `sign-agent.sh vX.Y.Z --uki
+     --uki-sha256 <SHA-256>`, then attaches the detached signature from the draft and
+     checks it against the committed certificate; `node-iso` builds the installer ISO with
+     it, runs `test/boot.sh` and `test/install.sh` (under Secure Boot with the committed
+     certificate as MOK), and `node-iso-rebuild` builds it again on `ubuntu-22.04` with
+     another time zone and umask (agent/README.md, "The storage node's Secure Boot key").
    - **agent-sums**: only after that check, adds `<sha256>  recovery/restow-recovery_<v>_amd64.iso`
      to the checksum list when both ISO builds have the same SHA-256 (it fails otherwise),
+     and likewise `<sha256>  node/restow-node-installer_<v>_amd64.iso` with a storage node,
      puts the list on a **draft** release as `agent-SHA256SUMS` (and hands it to the
      signature job as `agent-dist-sums`) and asks for the signature, naming the SHA-256 of
      `restow-agent.exe` and `restic.exe` and reminding of the Defender submission

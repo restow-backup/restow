@@ -24,8 +24,13 @@ system files.
   start with a one-time password it shows (MokManager). The certificate is also on the
   appliance's ESP (`EFI/restow/restow-node.cer`) for MokManager's "Enroll key from disk".
 
-`--sign-key` signs the UKI with the key of `--cert` (test builds with a throwaway key); a
-release build leaves it unsigned for the release's own signature.
+`--sign-key` signs the UKI with the key of `--cert` (test builds with a throwaway key);
+`--uki-signature` attaches a release's detached signature instead and stops when it does not
+verify against `--cert`. The three programs are built in the pinned Go container of
+`snapshot.env`, so the CI and a rebuild on another host build the same files.
+
+`secureboot.crt` (not committed yet) is the release's Secure Boot certificate; with it, a
+release builds the installer (agent/README.md, "The storage node's Secure Boot key").
 
 The partitions of the image are in `image-repart.d`, the packages in `packages.list`; the programs `restow-store` and `restow-node-console` are
 built from `agent/` with the version. `build-inner.sh` is the part that runs in the container.

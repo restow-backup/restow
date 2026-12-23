@@ -1063,13 +1063,6 @@ jobs:
             echo "::notice::nothing of the storage node appliance changed; its image build is skipped."
           fi
 
-      - name: Set up Go
-        if: steps.diff.outputs.changed == 'true'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: agent/go.mod
-          cache: false
-
       - name: Build the image and the installer ISO
         if: steps.diff.outputs.changed == 'true'
         run: |
@@ -1087,7 +1080,7 @@ jobs:
       - name: QEMU, OVMF and the Secure Boot tools
         if: steps.diff.outputs.changed == 'true'
         run: |
-          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf sbsigntool mtools imagemagick
+          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf sbsigntool osslsigncode mtools imagemagick
           python3 -m pip install --user --disable-pip-version-check virt-firmware==26.9
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 

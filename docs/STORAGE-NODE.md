@@ -40,9 +40,17 @@ Zum Schlüssel: Secure Boot (shim, MOK) nimmt nur RSA-Zertifikate; der Release-S
 Ed25519. Die UKI wird darum mit einem eigenen RSA-Schlüssel signiert, der neben dem
 Release-Schlüssel liegt und im selben Durchlauf von `sign-agent.sh` benutzt wird.
 
-Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind die Signatur
-der UKI im Release (Schlüssel anlegen, Signatur in `sign-agent.sh`, Abbild und ISO danach
-zusammensetzen), Updates A/B und der Download über die Oberfläche.
+- die Signatur der UKI im Release: `sign-agent.sh --keygen-secureboot` legt den RSA-Schlüssel
+  an, `rebuild-iso.sh` baut die UKI auf dem eigenen Server nach, `sign-agent.sh --uki` signiert
+  sie mit osslsigncode nur bei gleicher Prüfsumme und lädt die Signatur abgetrennt hoch; der
+  Release-Ablauf baut das Installer-ISO damit zweimal, prüft es unter Secure Boot mit dem
+  eingecheckten Zertifikat als MOK und führt es in `agent-SHA256SUMS`
+  (agent/README.md, "The storage node's Secure Boot key"). Ein Release enthält den
+  Speicherknoten, sobald `integrations/storage-node/secureboot.crt` eingecheckt ist.
+
+Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind der
+Schlüssel selbst (einmal auf dem Mac anlegen und das Zertifikat einchecken), Updates A/B und
+der Download über die Oberfläche.
 
 Entscheidung des Maintainers (November 2026):
 

@@ -2,17 +2,19 @@
 # Builds the storage node appliance's disk image (README.md, docs/STORAGE-NODE.md 8) in the
 # pinned debian:trixie container of snapshot.env, with the tools from the same snapshot.
 #
-#   integrations/storage-node/build.sh --version <v> --out <dir> --cert <pem> [--sign-key <key>]
-#                                      [--bin <dir>]
+#   integrations/storage-node/build.sh --version <v> --out <dir> --cert <pem>
+#                                      [--sign-key <key> | --uki-signature <file>] [--bin <dir>]
 #
 #   --version <v>    the release version (it goes into the programs and the files' names)
 #   --out <dir>      where restow-node_<v>_amd64.img, its UKI, the root hash and the installer
 #                    restow-node-installer_<v>_amd64.iso go
 #   --cert <pem>     the Secure Boot certificate the installer shows and enrols
-#   --sign-key <key> sign the UKI with the key of --cert (test builds, with a throwaway key);
-#                    without it the UKI stays unsigned
+#   --sign-key <key> sign the UKI with the key of --cert (test builds, with a throwaway key)
+#   --uki-signature <file>  attach the release's detached signature of the UKI instead (it
+#                    must verify against --cert); with neither, the UKI stays unsigned
 #   --bin <dir>      restow-store, restow-node-console and restow-node-install already built
-#                    (linux-amd64); without it they are built here with the Go of the caller
+#                    (linux-amd64); without it they are built from agent/ in the pinned Go
+#                    container of snapshot.env, so every host builds the same files
 #
 # Needs Docker with --privileged (the build chroots and mounts /proc in it). The container gets
 # only the version and the snapshot time, never the environment of the caller.
@@ -24,7 +26,7 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 die() { echo "build.sh: $*" >&2; exit 1; }
 usage() { awk 'NR > 1 { if ($0 !~ /^#/) exit; sub(/^# ?/, ""); print }' "$0"; }
 
-version='' out='' bin='' cert='' sign_key=''
+version='' out='' bin='' cert='' sign_key='' uki_signature=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) [ $# -ge 2 ] || die "--version needs a value"; version=$2; shift 2 ;;
@@ -32,6 +34,7 @@ while [ $# -gt 0 ]; do
     --bin) [ $# -ge 2 ] || die "--bin needs a value"; bin=$2; shift 2 ;;
     --cert) [ $# -ge 2 ] || die "--cert needs a value"; cert=$2; shift 2 ;;
     --sign-key) [ $# -ge 2 ] || die "--sign-key needs a value"; sign_key=$2; shift 2 ;;
+    --uki-signature) [ $# -ge 2 ] || die "--uki-signature needs a value"; uki_signature=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument $1" ;;
   esac
@@ -48,16 +51,25 @@ rm -rf "$work"
 mkdir -p "$work/bin" "$work/keys"
 cp "$cert" "$work/keys/secureboot.crt"
 [ -z "$sign_key" ] || cp "$sign_key" "$work/keys/secureboot.key"
+[ -z "$uki_signature" ] || cp "$uki_signature" "$work/keys/uki.sig"
+if [ -n "$sign_key" ] && [ -n "$uki_signature" ]; then die "give --sign-key or --uki-signature, not both"; fi
 programs="restow-store restow-node-console restow-node-install"
 if [ -n "$bin" ]; then
   for program in $programs; do cp "$bin/$program" "$work/bin/"; done
 else
-  command -v go >/dev/null 2>&1 || die "go is needed without --bin"
-  for program in $programs; do
-    (cd "$HERE/../../agent" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
-      -ldflags "-s -w -X github.com/restow-backup/restow/agent/internal/buildinfo.Version=$version" \
-      -o "$work/bin/$program" "./cmd/$program")
-  done
+  agent=$(cd "$HERE/../../agent" && pwd -P)
+  echo "Building $programs with $GO_IMAGE_DIGEST"
+  docker run --rm --env "VERSION=$version" --env "PROGRAMS=$programs" --env CGO_ENABLED=0 \
+    --env GOOS=linux --env GOARCH=amd64 --env GOFLAGS=-mod=readonly --env GOTOOLCHAIN=local \
+    --volume "$agent:/src:ro" --volume "$work/bin:/out" --workdir /src \
+    "$GO_IMAGE_DIGEST" sh -euc '
+      for program in $PROGRAMS; do
+        go build -trimpath -buildvcs=false \
+          -ldflags "-s -w -X github.com/restow-backup/restow/agent/internal/buildinfo.Version=$VERSION" \
+          -o "/out/$program" "./cmd/$program"
+      done
+      chown -R "$(stat -c %u:%g /out)" /out
+    '
 fi
 for program in $programs; do chmod 0755 "$work/bin/$program"; done
 
@@ -72,10 +84,11 @@ docker run --rm --privileged --hostname restow-node-build \
     apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=3 -o Acquire::http::Timeout=60 update -qq
     DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=60 install -y -qq --no-install-recommends \
       mmdebstrap debian-archive-keyring erofs-utils cryptsetup-bin systemd-ukify systemd-repart \
-      systemd-boot-efi dosfstools mtools fdisk ca-certificates sbsigntool openssl squashfs-tools \
-      xorriso >/dev/null
+      systemd-boot-efi dosfstools mtools fdisk ca-certificates sbsigntool osslsigncode openssl \
+      squashfs-tools xorriso >/dev/null
     sign=""
     [ ! -f /work/keys/secureboot.key ] || sign="--sign-key /work/keys/secureboot.key --sign-cert /work/keys/secureboot.crt"
+    [ ! -f /work/keys/uki.sig ] || sign="--uki-signature /work/keys/uki.sig"
     # shellcheck disable=SC2086 # empty or two options
     sh /src/build-inner.sh --bin /work/bin --version "$VERSION" --out /out --work /work/tmp \
       --cert /work/keys/secureboot.crt $sign

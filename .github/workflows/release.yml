@@ -87,6 +87,7 @@ jobs:
       store_image: ${{ steps.names.outputs.store_image }}
       previous_version: ${{ steps.previous.outputs.version }}
       created: ${{ steps.names.outputs.created }}
+      node: ${{ steps.node.outputs.node }}
     steps:
       - name: Checkout (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +98,16 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+
+      - name: Does this release have a storage node (its Secure Boot certificate committed)?
+        id: node
+        run: |
+          if [ -f integrations/storage-node/secureboot.crt ]; then
+            echo "node=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "node=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::integrations/storage-node/secureboot.crt is not committed; this release has no storage node installer."
+          fi
 
       - name: The tag is annotated and its commit is on main
         env:
@@ -424,11 +435,225 @@ jobs:
       iso-artifact: release-recovery-iso
       agent-artifact: agent-dist
 
+  node-uki:
+    name: Storage node UKI (unsigned, on the draft for the Secure Boot signature)
+    # docs/STORAGE-NODE.md 8 and 9.1: the appliance's kernel image, built without signature in
+    # the pinned containers; the maintainer rebuilds it (scripts/release/rebuild-iso.sh) and
+    # signs it on the signing machine (sign-agent.sh --uki). No secret is in this job.
+    needs: [verify]
+    if: needs.verify.outputs.node == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # the draft release
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the appliance (UKI unsigned)
+        run: |
+          set -euo pipefail
+          sh integrations/storage-node/build.sh --version "$VERSION" --out "$RUNNER_TEMP/node" \
+            --cert integrations/storage-node/secureboot.crt
+          cp "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.efi" "$RUNNER_TEMP/restow-node_${VERSION}_amd64-unsigned.efi"
+          echo "::notice::restow-node_${VERSION}_amd64.efi (unsigned) SHA-256 $(sha256sum "$RUNNER_TEMP/restow-node_${VERSION}_amd64-unsigned.efi" | cut -d ' ' -f 1)"
+
+      - name: Keep the unsigned UKI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-node-unsigned
+          path: ${{ runner.temp }}/restow-node_*_amd64-unsigned.efi
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Put the unsigned UKI on the draft release (the maintainer signs it)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/restow-node_${VERSION}_amd64-unsigned.efi"
+          if gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft > "$RUNNER_TEMP/draft" 2>/dev/null; then
+            if [ "$(cat "$RUNNER_TEMP/draft")" != "true" ]; then
+              echo "::error::$GITHUB_REF_NAME is already published; a release is never rebuilt."
+              exit 1
+            fi
+            gh release upload "$GITHUB_REF_NAME" --clobber "$file"
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Restow $VERSION" \
+              --notes "Draft: waiting for the storage node UKI signature (scripts/release/sign-agent.sh $GITHUB_REF_NAME --uki)." \
+              "$file"
+          fi
+          echo "::notice::Rebuild on your own Docker host (scripts/release/rebuild-iso.sh $GITHUB_REF_NAME); it prints the command that signs the UKI and waits for the rest of the release."
+
+  node-uki-signature:
+    name: Storage node UKI signature (maintainer, offline)
+    needs: [verify, node-uki]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The maintainer approves this job after signing the UKI (sign-agent.sh --uki does it).
+    environment: agent-release-signing
+    permissions:
+      contents: write # read the draft release (drafts are not visible with read access)
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The unsigned UKI of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-node-unsigned
+          path: node
+
+      - name: Download the signature from the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" --dir node --pattern "restow-node_${VERSION}_amd64.efi.sig" || true
+          if [ ! -f "node/restow-node_${VERSION}_amd64.efi.sig" ]; then
+            echo "::error::The draft release has no restow-node_${VERSION}_amd64.efi.sig. Run scripts/release/sign-agent.sh $GITHUB_REF_NAME --uki on the signing machine; it re-runs this job."
+            exit 1
+          fi
+
+      - name: The signature covers this UKI and verifies against the committed certificate
+        run: |
+          set -euo pipefail
+          sh scripts/ci/apt-install.sh osslsigncode
+          osslsigncode attach-signature -CAfile integrations/storage-node/secureboot.crt \
+            -sigin "node/restow-node_${VERSION}_amd64.efi.sig" \
+            -in "node/restow-node_${VERSION}_amd64-unsigned.efi" -out "node/restow-node_${VERSION}_amd64.efi"
+
+      - name: Hand the signature to the builds of the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-node-uki-signature
+          path: node/restow-node_*_amd64.efi.sig
+          if-no-files-found: error
+          retention-days: 7
+
+  node-iso:
+    name: Storage node installer (build with the signature, boot and installation checks)
+    needs: [verify, node-uki-signature]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The UKI signature
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-node-uki-signature
+          path: ${{ runner.temp }}/sig
+
+      - name: Build the appliance and its installer ISO with the signature
+        run: |
+          set -euo pipefail
+          sh integrations/storage-node/build.sh --version "$VERSION" --out "$RUNNER_TEMP/node" \
+            --cert integrations/storage-node/secureboot.crt \
+            --uki-signature "$RUNNER_TEMP/sig/restow-node_${VERSION}_amd64.efi.sig"
+          iso="restow-node-installer_${VERSION}_amd64.iso"
+          mkdir -p "$RUNNER_TEMP/node-iso"
+          cp "$RUNNER_TEMP/node/$iso" "$RUNNER_TEMP/node-iso/"
+          (cd "$RUNNER_TEMP/node-iso" && sha256sum "$iso" > "$iso.sha256" && cat "$iso.sha256")
+
+      - name: QEMU, OVMF and the test tools
+        run: |
+          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf mtools imagemagick
+          python3 -m pip install --user --disable-pip-version-check virt-firmware==26.9
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: KVM for the runner user
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot checks (test/boot.sh)
+        run: |
+          sh integrations/storage-node/test/boot.sh "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.img" \
+            "$RUNNER_TEMP/node/restow-node_${VERSION}_amd64.efi" "$RUNNER_TEMP/node-boot"
+
+      - name: Installation under Secure Boot with the release's key (test/install.sh)
+        run: |
+          sh integrations/storage-node/test/install.sh "$RUNNER_TEMP/node-iso/restow-node-installer_${VERSION}_amd64.iso" \
+            integrations/storage-node/secureboot.crt "$RUNNER_TEMP/node-install"
+
+      - name: Serial consoles of the checks
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-node-check-logs
+          path: |
+            ${{ runner.temp }}/node-boot/*.log
+            ${{ runner.temp }}/node-boot/*.png
+            ${{ runner.temp }}/node-install/*.log
+            ${{ runner.temp }}/node-install/*.png
+          retention-days: 14
+
+      - name: Keep the installer ISO
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-node-iso
+          path: ${{ runner.temp }}/node-iso
+          if-no-files-found: error
+          retention-days: 7
+
+  node-iso-rebuild:
+    name: Storage node installer (second build on another runner image)
+    needs: [verify, node-uki-signature]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      TZ: Pacific/Auckland
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The UKI signature
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-node-uki-signature
+          path: ${{ runner.temp }}/sig
+
+      - name: Build it again
+        run: |
+          set -euo pipefail
+          umask 077
+          sh integrations/storage-node/build.sh --version "$VERSION" --out "$RUNNER_TEMP/node" \
+            --cert integrations/storage-node/secureboot.crt \
+            --uki-signature "$RUNNER_TEMP/sig/restow-node_${VERSION}_amd64.efi.sig"
+          iso="restow-node-installer_${VERSION}_amd64.iso"
+          mkdir -p "$RUNNER_TEMP/node-iso"
+          (cd "$RUNNER_TEMP/node" && sha256sum "$iso" > "$RUNNER_TEMP/node-iso/$iso.sha256")
+
+      - name: Keep the hash
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-node-iso-rebuild
+          path: ${{ runner.temp }}/node-iso/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+
   agent-sums:
     name: Agent release (checksums on the draft)
     # After the Windows check: only now does the checksum list go on the draft and the
     # maintainer get the request to sign it.
-    needs: [verify, agent, agent-windows-check, recovery-iso, recovery-iso-rebuild, recovery-e2e-full]
+    # With a storage node, also after its installer was built twice with the signed UKI; a
+    # release without one skips those jobs and goes on.
+    needs: [verify, agent, agent-windows-check, recovery-iso, recovery-iso-rebuild, recovery-e2e-full, node-iso, node-iso-rebuild]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -464,6 +689,28 @@ jobs:
           fi
           printf '%s  recovery/%s\n' "$first" "$name" >> "$RUNNER_TEMP/agent-dist/SHA256SUMS"
           echo "::notice::recovery/$name SHA-256 $first (both builds)"
+
+      - name: The two builds of the storage node installer
+        if: needs.verify.outputs.node == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-node-iso*
+          path: ${{ runner.temp }}/node
+
+      - name: Add the storage node installer to the checksums when both builds agree
+        if: needs.verify.outputs.node == 'true'
+        run: |
+          set -euo pipefail
+          name="restow-node-installer_${VERSION}_amd64.iso"
+          first="$(cut -d ' ' -f 1 "$RUNNER_TEMP/node/release-node-iso/$name.sha256")"
+          second="$(cut -d ' ' -f 1 "$RUNNER_TEMP/node/release-node-iso-rebuild/$name.sha256")"
+          have="$(sha256sum "$RUNNER_TEMP/node/release-node-iso/$name" | cut -d ' ' -f 1)"
+          if [ "$first" != "$second" ] || [ "$first" != "$have" ]; then
+            echo "::error::the two builds of the storage node installer differ ($first, $second); it is not listed or released."
+            exit 1
+          fi
+          printf '%s  node/%s\n' "$first" "$name" >> "$RUNNER_TEMP/agent-dist/SHA256SUMS"
+          echo "::notice::node/$name SHA-256 $first (both builds)"
 
       - name: Hand the checksums with the ISO line to the signature job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -501,7 +748,7 @@ jobs:
             done < "$sums"
             echo "::notice::Before signing: submit windows-amd64/restow-agent.exe and restic.exe of this build to Microsoft (https://www.microsoft.com/wdsi/filesubmission, Software developer) unless they were submitted for this prerelease already (docs/WINDOWS-AGENT.md, section 15)."
           fi
-          echo "::notice::Rebuild the recovery ISO from the tag on your own Docker host (scripts/release/sign-agent.sh --help), then sign: scripts/release/sign-agent.sh $GITHUB_REF_NAME --key <private key> --iso <rebuilt ISO>"
+          echo "::notice::Rebuild the recovery ISO (and the storage node installer) from the tag on your own Docker host (scripts/release/rebuild-iso.sh $GITHUB_REF_NAME prints the command), then sign: scripts/release/sign-agent.sh $GITHUB_REF_NAME --key <private key> --iso-sha256 <hex> [--node-iso-sha256 <hex>]"
 
   agent-signature:
     name: Agent signature (maintainer, offline)
@@ -897,7 +1144,9 @@ jobs:
 
   publish:
     name: Publish
-    needs: [verify, ci, sql-server, release-smoke, recovery-iso]
+    needs: [verify, ci, sql-server, release-smoke, recovery-iso, node-iso]
+    # node-iso is skipped in a release without a storage node.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -1100,6 +1349,7 @@ jobs:
 
       - name: The release notes and the checksums
         env:
+          NODE: ${{ needs.verify.outputs.node }}
           CHANNEL: ${{ needs.verify.outputs.channel }}
           CREATED: ${{ needs.verify.outputs.created }}
           APP_INDEX: ${{ steps.tag.outputs.app_index }}
@@ -1198,6 +1448,18 @@ jobs:
             echo
             echo "restow-recovery_${VERSION}_FIRMWARE-LICENSES.txt holds the licences of the non-free firmware in the image; restow-recovery_${VERSION}_sources.txt and restow-recovery_${VERSION}_sources.tar (in parts when large) are the source code of every package in it."
             echo
+            if [ "$NODE" = true ]; then
+              echo "### Storage node installer (preview)"
+              echo
+              echo "restow-node-installer_${VERSION}_amd64.iso installs the storage node appliance (docs/STORAGE-NODE-GUIDE.md): it starts under Secure Boot, writes the appliance onto the system disk and prepares the enrolment of the Restow Secure Boot key. agent-SHA256SUMS lists it as node/restow-node-installer_${VERSION}_amd64.iso; check it as the recovery ISO above. Before you type its first characters at the installer, compare the key's fingerprint with this one, read from integrations/storage-node/secureboot.crt of the Git tag:"
+              echo
+              echo "\`\`\`"
+              openssl x509 -in integrations/storage-node/secureboot.crt -noout -fingerprint -sha256 | sed 's/.*=/SHA-256 /'
+              echo "\`\`\`"
+              echo
+              echo "restow-node_${VERSION}_amd64-unsigned.efi and restow-node_${VERSION}_amd64.efi.sig are its kernel image as built and the detached signature: a rebuild from the tag (integrations/storage-node/build.sh --uki-signature) gives the same installer ISO."
+              echo
+            fi
             echo "restow-db-clients_${VERSION}_sources.tar and restow-db-clients_${VERSION}_sources.txt are the source code of the MySQL and MariaDB client programs in the application images (GPL-2.0), of exactly the versions in them; restow-lab_${VERSION}_sources.tar and restow-lab_${VERSION}_sources.txt those of the Debian packages in the recovery lab image."
             echo
             echo "docker-compose.yml and env.example are the release stack (deploy/release/), docker-compose.worker.yml the stack of a worker node on another host (install.sh --join); install.sh installs it on a dedicated Linux VM (README.md, \"Install with the script\"; install.sh.sha256 for \`sha256sum -c\` after the download); restow-agent-THIRD_PARTY_NOTICES.txt holds the licenses of the agent binaries and of the restic they run; SHA256SUMS lists every file of this release and is signed (SHA256SUMS.sigstore.json)."
@@ -1257,6 +1519,25 @@ jobs:
           rm -f "recovery-assets/$name.sha256"
           ls -l recovery-assets
 
+      - name: The storage node installer
+        if: needs.verify.outputs.node == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-node-iso
+          path: node-assets
+
+      - name: The installer is the one the signed checksums name
+        if: needs.verify.outputs.node == 'true'
+        run: |
+          set -euo pipefail
+          name="restow-node-installer_${VERSION}_amd64.iso"
+          sum="$(sha256sum "node-assets/$name" | cut -d ' ' -f 1)"
+          grep -qx "$sum  node/$name" agent-signed/agent-SHA256SUMS || {
+            echo "::error::node-assets/$name is not the installer of the signed agent-SHA256SUMS."
+            exit 1
+          }
+          rm -f "node-assets/$name.sha256"
+
       - name: Publish the GitHub release
         env:
           # Only these steps talk to the GitHub API; the token is not in the environment of the
@@ -1275,6 +1556,11 @@ jobs:
             # The recovery ISO and its attachments (docs/BAREMETAL.md 8.5, 8.7): covered by
             # agent-SHA256SUMS (the ISO) or plain attachments, not in the SHA256SUMS above.
             gh release upload "$GITHUB_REF_NAME" --clobber recovery-assets/*
+            # The storage node installer: covered by agent-SHA256SUMS (node/ line). The draft
+            # holds the unsigned UKI and its detached signature already.
+            if [ -d node-assets ]; then
+              gh release upload "$GITHUB_REF_NAME" --clobber node-assets/*
+            fi
             gh release edit "$GITHUB_REF_NAME" --title "Restow $VERSION" --notes-file notes.md --draft=false "${flags[@]}"
           else
             echo "::error::There is no draft release $GITHUB_REF_NAME with the signed agent; the agent-sums job did not run."

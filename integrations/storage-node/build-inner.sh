@@ -5,7 +5,7 @@
 # holds the ESP and slot A; the first boot adds slot B (empty) and the state partition.
 #
 #   build-inner.sh --bin <dir> --version <v> --out <dir> [--work <dir>] [--cert <pem>]
-#                  [--sign-key <key> --sign-cert <pem>]
+#                  [--sign-key <key> --sign-cert <pem> | --uki-signature <file>]
 #
 #   --bin <dir>      restow-store and restow-node-console (linux-amd64)
 #   --version <v>    the release version
@@ -14,6 +14,9 @@
 #                    (DER) for MokManager's "Enroll key from disk"
 #   --sign-key, --sign-cert  sign the UKI for Secure Boot with this key (sbsign); for test
 #                    builds with a throwaway key. Without them the UKI stays unsigned.
+#   --uki-signature <file>  attach this detached Authenticode signature of the UKI (made by
+#                    scripts/release/sign-agent.sh --uki with the release's Secure Boot key);
+#                    it must verify against --cert, or the build stops
 #
 # Runs as root (mmdebstrap --mode=root, chroot); nothing is mounted but /proc, /sys and /dev
 # in the chroot. Needs mmdebstrap, erofs-utils, cryptsetup-bin (veritysetup), systemd-ukify,
@@ -25,7 +28,7 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 . "$HERE/snapshot.env"
 
 die() { echo "build-inner.sh: $*" >&2; exit 1; }
-bin='' version='' out='' work='' sign_key='' sign_cert='' cert=''
+bin='' version='' out='' work='' sign_key='' sign_cert='' cert='' uki_signature=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --bin) bin=$2; shift 2 ;;
@@ -33,6 +36,7 @@ while [ $# -gt 0 ]; do
     --out) out=$2; shift 2 ;;
     --work) work=$2; shift 2 ;;
     --cert) cert=$2; shift 2 ;;
+    --uki-signature) uki_signature=$2; shift 2 ;;
     --sign-key) sign_key=$2; shift 2 ;;
     --sign-cert) sign_cert=$2; shift 2 ;;
     *) die "unknown argument $1" ;;
@@ -126,6 +130,15 @@ uki=$out/restow-node_${version}_amd64.efi
 ukify build --linux="$work/vmlinuz" --initrd="$work/initrd" --cmdline="$cmdline" \
   --os-release=@"$root/usr/lib/os-release" --uname="$kver" \
   --stub="$root/usr/lib/systemd/boot/efi/linuxx64.efi.stub" --output="$uki"
+if [ -n "$uki_signature" ]; then
+  [ -n "$cert" ] || die "--uki-signature needs --cert"
+  [ -z "$sign_key" ] || die "give --uki-signature or --sign-key, not both"
+  # The release's signature: attached to the UKI built here, checked against the certificate.
+  osslsigncode attach-signature -CAfile "$cert" -sigin "$uki_signature" -in "$uki" -out "$uki.signed" >/dev/null ||
+    die "the UKI signature $uki_signature does not verify against $cert for this UKI"
+  mv "$uki.signed" "$uki"
+  echo "attached the release signature ($(openssl x509 -noout -subject -in "$cert"))"
+fi
 if [ -n "$sign_key" ]; then
   sbsign --key "$sign_key" --cert "$sign_cert" --output "$uki.signed" "$uki" >/dev/null
   mv "$uki.signed" "$uki"
