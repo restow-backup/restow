@@ -26,14 +26,14 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 die() { echo "build.sh: $*" >&2; exit 1; }
 usage() { awk 'NR > 1 { if ($0 !~ /^#/) exit; sub(/^# ?/, ""); print }' "$0"; }
 
-version='' out='' bin='' cert='' sign_key='' uki_signature=''
+version='' out='' bin='' cert='' signer_file='' uki_signature=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) [ $# -ge 2 ] || die "--version needs a value"; version=$2; shift 2 ;;
     --out) [ $# -ge 2 ] || die "--out needs a value"; out=$2; shift 2 ;;
     --bin) [ $# -ge 2 ] || die "--bin needs a value"; bin=$2; shift 2 ;;
     --cert) [ $# -ge 2 ] || die "--cert needs a value"; cert=$2; shift 2 ;;
-    --sign-key) [ $# -ge 2 ] || die "--sign-key needs a value"; sign_key=$2; shift 2 ;;
+    --sign-key) [ $# -ge 2 ] || die "--sign-key needs a value"; signer_file=$2; shift 2 ;;
     --uki-signature) [ $# -ge 2 ] || die "--uki-signature needs a value"; uki_signature=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument $1" ;;
@@ -50,9 +50,9 @@ work=$out/build
 rm -rf "$work"
 mkdir -p "$work/bin" "$work/keys"
 cp "$cert" "$work/keys/secureboot.crt"
-[ -z "$sign_key" ] || cp "$sign_key" "$work/keys/secureboot.key"
+[ -z "$signer_file" ] || cp "$signer_file" "$work/keys/secureboot.key"
 [ -z "$uki_signature" ] || cp "$uki_signature" "$work/keys/uki.sig"
-if [ -n "$sign_key" ] && [ -n "$uki_signature" ]; then die "give --sign-key or --uki-signature, not both"; fi
+if [ -n "$signer_file" ] && [ -n "$uki_signature" ]; then die "give --sign-key or --uki-signature, not both"; fi
 programs="restow-store restow-node-console restow-node-install"
 if [ -n "$bin" ]; then
   for program in $programs; do cp "$bin/$program" "$work/bin/"; done

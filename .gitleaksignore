@@ -1,0 +1,4 @@
+# Reviewed false positives in the history (gitleaks fingerprints). A finding is
+# listed here only when the commit is already pushed and the line holds no secret.
+# An empty shell variable named sign_key, followed by another empty variable.
+ff0952988d1c161a3e6cbc7bfa88f22d7cc0022b:integrations/storage-node/build.sh:generic-api-key:29
