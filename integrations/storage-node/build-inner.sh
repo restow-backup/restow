@@ -84,7 +84,8 @@ ln -sfn ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 chroot "$root" systemd-sysusers
 chroot "$root" systemctl enable restow-store.service restow-node-maintain.service \
   restow-node-console.service restow-node-firewall.service restow-node-network.service \
-  restow-node-lockdown.service restow-node-pool.service systemd-networkd.service \
+  restow-node-lockdown.service restow-node-pool.service restow-node-update.timer \
+  restow-node-bless.timer restow-node-restart.timer systemd-networkd.service \
   systemd-resolved.service systemd-timesyncd.service apparmor.service
 chroot "$root" systemctl mask apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
   e2scrub_reap.service
@@ -125,7 +126,9 @@ root_uuid=$(uuid "$(echo "$roothash" | cut -c1-32)")
 verity_uuid=$(uuid "$(echo "$roothash" | cut -c33-64)")
 
 echo "==> The unified kernel image"
-cmdline="roothash=$roothash root=/dev/mapper/root rootfstype=erofs ro systemd.gpt_auto=0 lockdown=integrity console=tty0 console=ttyS0,115200 quiet"
+# rd.emergency=reboot, rd.shell=0 and panic=10: a start that fails (a damaged slot after an
+# update) restarts instead of waiting at a shell, so systemd-boot counts the try and falls back.
+cmdline="roothash=$roothash root=/dev/mapper/root rootfstype=erofs ro systemd.gpt_auto=0 lockdown=integrity rd.shell=0 rd.emergency=reboot panic=10 console=tty0 console=ttyS0,115200 quiet"
 uki=$out/restow-node_${version}_amd64.efi
 ukify build --linux="$work/vmlinuz" --initrd="$work/initrd" --cmdline="$cmdline" \
   --os-release=@"$root/usr/lib/os-release" --uname="$kver" \
@@ -182,4 +185,8 @@ systemd-repart --empty=create --size=auto --dry-run=no --definitions="$defs" \
   --seed="$root_uuid" \
   --no-pager "$image" >/dev/null
 echo "$roothash" > "$out/restow-node_${version}_amd64.roothash"
+# The parts of an update (docs/STORAGE-NODE.md 9): the node writes the root and its hash tree
+# into its other slot and puts the UKI (with the root hash) into its boot menu.
+cp "$work/root.erofs" "$out/restow-node-root_${version}_amd64.erofs"
+cp "$work/root.verity" "$out/restow-node-verity_${version}_amd64.img"
 (cd "$out" && sha256sum "$(basename "$image")" "$(basename "$uki")")

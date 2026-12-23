@@ -1024,11 +1024,13 @@ jobs:
     # (docs/STORAGE-NODE.md 7 and 8); test/secureboot.sh: under Secure Boot with Microsoft's
     # keys, the UKI signed with a key enrolled as MOK starts and the unsigned one is refused.
     # test/install.sh: the installer ISO under Secure Boot, with the key enrolled (the node
-    # starts from its disk afterwards) and without (MokManager asks to enrol it). A throwaway
-    # key stands in for the release's Secure Boot key. Skipped when neither the appliance nor
-    # the agent changed.
+    # starts from its disk afterwards) and without (MokManager asks to enrol it).
+    # test/update.sh: the node updates itself from a mirror to a second build, and falls back
+    # from a broken third one (docs/STORAGE-NODE.md 9). Throwaway keys stand in for the
+    # release's Secure Boot key and release key. Skipped when neither the appliance nor the
+    # agent changed.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
@@ -1072,15 +1074,23 @@ jobs:
           openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 30 \
             -subj "/CN=Restow storage node CI test key/" \
             -keyout "$RUNNER_TEMP/testkey/test.key" -out "$RUNNER_TEMP/testkey/test.crt" 2>/dev/null
+          # A test release key for test/update.sh: its public half replaces the release key in
+          # this checkout (never committed), so the programs of both builds accept the
+          # checksums the test signs.
+          ssh-keygen -q -t ed25519 -N "" -C restow-agent-release -f "$RUNNER_TEMP/testkey/release"
+          cp "$RUNNER_TEMP/testkey/release.pub" agent/release-signing.pub
           sh integrations/storage-node/build.sh --version "$version" --out "$RUNNER_TEMP/node" \
             --cert "$RUNNER_TEMP/testkey/test.crt" --sign-key "$RUNNER_TEMP/testkey/test.key"
+          # The version an update brings (only its parts, no installer).
+          sh integrations/storage-node/build.sh --version "$version.2" --out "$RUNNER_TEMP/node2" \
+            --cert "$RUNNER_TEMP/testkey/test.crt" --sign-key "$RUNNER_TEMP/testkey/test.key" --no-iso
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          ls -l "$RUNNER_TEMP/node"
+          ls -l "$RUNNER_TEMP/node" "$RUNNER_TEMP/node2"
 
       - name: QEMU, OVMF and the Secure Boot tools
         if: steps.diff.outputs.changed == 'true'
         run: |
-          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf sbsigntool osslsigncode mtools imagemagick
+          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf sbsigntool osslsigncode mtools imagemagick netcat-openbsd
           python3 -m pip install --user --disable-pip-version-check virt-firmware==26.9
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -1109,6 +1119,12 @@ jobs:
           sh integrations/storage-node/test/install.sh "$RUNNER_TEMP/node/restow-node-installer_${VERSION}_amd64.iso" \
             "$RUNNER_TEMP/testkey/test.crt" "$RUNNER_TEMP/node-install"
 
+      - name: Update checks (test/update.sh)
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          sh integrations/storage-node/test/update.sh "$RUNNER_TEMP/node" "$VERSION" \
+            "$RUNNER_TEMP/node2" "$VERSION.2" "$RUNNER_TEMP/testkey/release" "$RUNNER_TEMP/node-update"
+
       - name: Serial consoles of the boot checks
         if: failure() && steps.diff.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1121,6 +1137,8 @@ jobs:
             ${{ runner.temp }}/node-secureboot/*.ppm
             ${{ runner.temp }}/node-install/*.log
             ${{ runner.temp }}/node-install/*.png
+            ${{ runner.temp }}/node-update/*.log
+            ${{ runner.temp }}/node-update/*.png
           retention-days: 14
 
   recovery-paths:

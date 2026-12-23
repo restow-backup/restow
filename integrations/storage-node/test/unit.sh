@@ -21,7 +21,8 @@ out=$(systemd-analyze verify --man=no "$UNITS"/* 2>&1 |
 if [ -n "$out" ]; then fail "systemd-analyze verify:"; echo "$out"; else ok "units verify"; fi
 
 # 2. The sandbox of the service and of the care of the disks (exposure, lower is tighter).
-for spec in restow-store.service:1.5 restow-node-maintain.service:4.0; do
+for spec in restow-store.service:1.5 restow-node-maintain.service:4.0 restow-node-update.service:5.0 \
+  restow-node-bless.service:4.0 restow-node-restart.service:4.5; do
   unit=${spec%%:*} limit=${spec#*:}
   level=$(systemd-analyze security --offline=yes "$UNITS/$unit" 2>/dev/null |
     sed -n 's/.*Overall exposure level for [^:]*: \([0-9.]*\).*/\1/p')
@@ -42,6 +43,11 @@ for line in 'User=restow-store' 'NoNewPrivileges=yes' 'CapabilityBoundingSet=' '
 done
 [ "$(grep -c '^ReadWritePaths=' "$store")" = 1 ] || fail "restow-store.service has more than one ReadWritePaths"
 grep -qx 'PrivateNetwork=yes' "$UNITS/restow-node-maintain.service" || fail "the care of the disks has network"
+# Of the updater's units only the one that fetches has network; the restart has no devices.
+for unit in restow-node-bless.service restow-node-restart.service; do
+  grep -qx 'PrivateNetwork=yes' "$UNITS/$unit" || fail "$unit has network"
+done
+grep -qx 'PrivateDevices=yes' "$UNITS/restow-node-restart.service" || fail "the restart sees the devices"
 ok "service and care lines"
 
 # 4. No way around the console: logins, rescue and debug shells are masked.

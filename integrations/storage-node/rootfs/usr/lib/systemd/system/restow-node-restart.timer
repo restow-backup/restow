@@ -1,0 +1,9 @@
+[Unit]
+Description=Restow storage node: look for the restart window every five minutes
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

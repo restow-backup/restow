@@ -1,0 +1,13 @@
+# Look for an update an hour after the start and then once a day, at a random time so that not
+# every node asks at once.
+[Unit]
+Description=Restow storage node: look for an update daily
+
+[Timer]
+OnBootSec=1h
+OnUnitActiveSec=1d
+RandomizedDelaySec=4h
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

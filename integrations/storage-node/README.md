@@ -40,8 +40,30 @@ the pool from two disks, a restart through shim, systemd-boot and the UKI, a res
 disk missing. `test/secureboot.sh` starts it under Secure Boot with Microsoft's keys: the UKI
 signed with a throwaway key enrolled as MOK starts, the unsigned one is refused.
 `test/install.sh` installs from the ISO under Secure Boot: with the key enrolled, the node then
-starts from its disk; without, MokManager comes up to enrol it. The CI job `storage-node-image`
-runs all of them.
+starts from its disk; without, MokManager comes up to enrol it. `test/update.sh` updates a node
+in QEMU from a mirror on the host to a second build, with checksums signed by a throwaway release
+key the CI build carries instead of the real one; then a broken third version fails three times
+and the node falls back to the second. The CI job `storage-node-image` runs all of them.
+
+## Updates
+
+The node fetches its updates itself (docs/STORAGE-NODE.md 9; `agent/internal/appliance/nodeupdate`,
+run as `restow-node-console update ...`):
+
+- `restow-node-update.timer` looks an hour after the start and then daily at a random time:
+  the release page's `agent-SHA256SUMS`, checked against the release key compiled into the
+  programs, names the parts of the newest version (root, verity hash tree, root hash, signed
+  UKI). A newer one is written into the slot that is not running, read back, and its partitions
+  get the root hash's UUIDs and the label `restow-node_<v>`; its UKI goes onto the ESP as
+  `restow-node_<v>+3.efi`.
+- `restow-node-restart.timer` restarts into it in the restart window (03:30 by default; the
+  console sets another time or off).
+- `restow-node-bless.timer`, three minutes after every start: a version on trial is marked good
+  (renamed to `restow-node_<v>.efi`) once systemd reports a clean start, otherwise the node
+  restarts. After three tries systemd-boot starts the version that ran before; that one records
+  the fallback and does not try the version again.
+- The console's "Updates" menu shows the state, looks now, restarts now, sets the restart window
+  and a mirror of the release page for nodes without internet (checked the same way).
 
 ## The system files
 

@@ -66,7 +66,18 @@ Release-Schlüssel liegt und im selben Durchlauf von `sign-agent.sh` benutzt wir
   erste Quelle.
 
 Wie das bedient wird, steht in docs/STORAGE.md unter "Storage nodes". Offen sind der
-Schlüssel selbst (einmal auf dem Mac anlegen und das Zertifikat einchecken) und Updates A/B.
+Schlüssel selbst (einmal auf dem Mac anlegen und das Zertifikat einchecken) und die Teile von N5,
+die noch fehlen (unten).
+
+Aus N5 umgesetzt: die Updates A/B (Abschnitt 9) in `agent/internal/appliance/nodeupdate`. Der
+Knoten fragt täglich die Release-Seite (oder einen an der Konsole eingetragenen Spiegel), prüft
+`agent-SHA256SUMS` mit dem eingebauten Release-Schlüssel, schreibt eine neuere Version in den
+freien Slot, liest sie zurück und legt ihre UKI mit drei Versuchen ins Startmenü; neu gestartet
+wird im Wartungsfenster (Standard 03:30, an der Konsole änderbar oder aus). Nach einem sauberen
+Start markiert der Knoten die Version als gut, sonst startet er neu; nach drei Fehlversuchen
+startet systemd-boot die vorige Version, die den Rückfall vermerkt und die Version nicht erneut
+versucht. Die CI spielt das in QEMU durch (`test/update.sh`). Offen: die Teile im Release
+(`release.yml`, Prüfung beim Signieren) und der Update-Zustand in Restow.
 
 Entscheidung des Maintainers (November 2026):
 

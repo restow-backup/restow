@@ -19,6 +19,10 @@ type fakeDeps struct {
 	pending          time.Duration
 	confirmed, reset bool
 	paired           []string
+	window, staged   string
+	source           string
+	checked          int
+	restarted        bool
 }
 
 func (f *fakeDeps) Summary(context.Context) []string           { return []string{"Node ok"} }
@@ -43,6 +47,14 @@ func (f *fakeDeps) SetMail(MailSetting) error          { return nil }
 func (f *fakeDeps) TestMail(context.Context) error     { return nil }
 func (f *fakeDeps) SetStatusPage(string, string) error { return nil }
 func (f *fakeDeps) Reset(context.Context) error        { f.reset = true; return nil }
+func (f *fakeDeps) UpdateStatus() []string             { return []string{"Running 0.7.0"} }
+func (f *fakeDeps) UpdateWindow() string               { return f.window }
+func (f *fakeDeps) UpdateSource() string               { return f.source }
+func (f *fakeDeps) SetUpdateSource(s string) error     { f.source = s; return nil }
+func (f *fakeDeps) SetUpdateWindow(w string) error     { f.window = w; return nil }
+func (f *fakeDeps) CheckUpdate(context.Context) error  { f.checked++; f.staged = "0.7.1"; return nil }
+func (f *fakeDeps) StagedUpdate() string               { return f.staged }
+func (f *fakeDeps) Restart(context.Context) error      { f.restarted = true; return nil }
 
 func runConsole(t *testing.T, dir string, deps *fakeDeps, now time.Time, input ...string) (string, []time.Duration) {
 	t.Helper()
@@ -186,5 +198,23 @@ func TestNoFreeDiskIsSaid(t *testing.T) {
 	out, _ := runConsole(t, dir, &fakeDeps{}, time.Now(), "correct horse battery", "correct horse battery", "4", "q")
 	if !strings.Contains(out, "No free disk") {
 		t.Fatalf("%s", out)
+	}
+}
+
+func TestUpdatesAtTheConsole(t *testing.T) {
+	dir := t.TempDir()
+	_ = SetPassword(dir, "correct horse battery")
+	deps := &fakeDeps{window: "03:30"}
+	out, _ := runConsole(t, dir, deps, time.Now(), "correct horse battery", "u", "w", "25:00", "u", "w", "off", "q")
+	if deps.window != "off" || !strings.Contains(out, "daily at 03:30") || !strings.Contains(out, "Give a time like 03:30") {
+		t.Fatalf("window %q:\n%s", deps.window, out)
+	}
+	out, _ = runConsole(t, dir, deps, time.Now(), "correct horse battery", "u", "c", "u", "r", "no", "u", "r", "RESTART", "q")
+	runConsole(t, dir, deps, time.Now(), "correct horse battery", "u", "s", "https://mirror.example/o/r", "q")
+	if deps.source != "https://mirror.example/o/r" {
+		t.Fatalf("source %q", deps.source)
+	}
+	if deps.checked != 1 || !deps.restarted || !strings.Contains(out, "restart into 0.7.1 now") || !strings.Contains(out, "only from here") {
+		t.Fatalf("checked %d, restarted %v:\n%s", deps.checked, deps.restarted, out)
 	}
 }

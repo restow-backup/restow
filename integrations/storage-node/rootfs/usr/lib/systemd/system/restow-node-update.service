@@ -1,0 +1,41 @@
+# The node fetches its updates itself (docs/STORAGE-NODE.md 9): the newest release from the
+# project's release page, its checksums checked against the release key compiled into the node,
+# written into the slot that is not running and put into the boot menu on trial. Restow cannot
+# install anything here. Root for the partitions and the EFI system partition; HTTPS out only.
+[Unit]
+Description=Restow storage node: fetch an update
+After=network-online.target restow-node-firewall.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Also on the serial console: an update and a fallback show where the machine is watched.
+StandardOutput=journal+console
+ExecStart=/usr/lib/restow-node/restow-node-console update check
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=idle
+UMask=0022
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
+ProtectSystem=strict
+# The appliance state (made by systemd if the console has not made it yet) and /run for the
+# mount of the EFI system partition. /sys stays writable: udev reads the new partition names.
+StateDirectory=restow-node
+StateDirectoryMode=0700
+ReadWritePaths=/run
+ProtectHome=yes
+PrivateTmp=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

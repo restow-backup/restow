@@ -13,6 +13,7 @@ dracut-core
 cryptsetup-bin
 systemd-cryptsetup
 btrfs-progs
+fdisk
 e2fsprogs
 dosfstools
 smartmontools

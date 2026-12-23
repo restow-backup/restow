@@ -23,6 +23,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -47,6 +48,19 @@ type Deps interface {
 	TestMail(ctx context.Context) error
 	SetStatusPage(listen, password string) error
 	Reset(ctx context.Context) error
+	// UpdateStatus: the running and the staged version, the last check, a fallback.
+	UpdateStatus() []string
+	// UpdateWindow is the restart time (HH:MM) or "off".
+	UpdateWindow() string
+	SetUpdateWindow(window string) error
+	// UpdateSource is a mirror of the release page ("" = the project's own).
+	UpdateSource() string
+	SetUpdateSource(source string) error
+	// CheckUpdate looks for an update now (and stages it); StagedUpdate is the version waiting.
+	CheckUpdate(ctx context.Context) error
+	StagedUpdate() string
+	// Restart restarts the node (into a staged update).
+	Restart(ctx context.Context) error
 }
 
 // Network is a static address or DHCP.
@@ -284,6 +298,7 @@ func (c *Console) Run(ctx context.Context) error {
 		{"7", "Mail of the node", c.mail},
 		{"8", "Status page", c.statusPage},
 		{"9", "Reset the node (erase everything)", c.reset},
+		{"u", "Updates", c.updates},
 	}
 	for {
 		c.say("")
@@ -471,6 +486,86 @@ func (c *Console) disks(ctx context.Context) error {
 		return err
 	}
 	c.say("Done.")
+	return nil
+}
+
+var windowRe = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
+
+// updates: the node fetches its updates itself and restarts into one in its window (default
+// 03:30); here the owner sees the state, changes the window, looks now or restarts now.
+func (c *Console) updates(ctx context.Context) error {
+	for _, line := range c.Deps.UpdateStatus() {
+		c.say("%s", line)
+	}
+	window := c.Deps.UpdateWindow()
+	if window == "off" {
+		c.say("Restart into an update: only from here.")
+	} else {
+		c.say("Restart into an update: daily at %s.", window)
+	}
+	staged := c.Deps.StagedUpdate()
+	if source := c.Deps.UpdateSource(); source != "" {
+		c.say("Updates come from the mirror %s.", source)
+	}
+	prompt := "c = look for an update now, w = restart time, s = update source, Enter = back"
+	if staged != "" {
+		prompt = "r = restart into " + staged + " now, " + prompt
+	}
+	choice, err := c.ask(prompt + ": ")
+	if err != nil || choice == "" {
+		return err
+	}
+	switch choice {
+	case "c":
+		c.say("Looking for an update; a new version takes a few minutes to download.")
+		if err := c.Deps.CheckUpdate(ctx); err != nil {
+			return err
+		}
+		for _, line := range c.Deps.UpdateStatus() {
+			c.say("%s", line)
+		}
+	case "w":
+		answer, err := c.ask("Restart time HH:MM, or off (restart only from here): ")
+		if err != nil {
+			return err
+		}
+		answer = strings.TrimSpace(answer)
+		if answer != "off" && !windowRe.MatchString(answer) {
+			c.say("Give a time like 03:30, or off.")
+			return nil
+		}
+		if err := c.Deps.SetUpdateWindow(answer); err != nil {
+			return err
+		}
+		c.say("Saved.")
+	case "s":
+		c.say("Nodes without internet can take updates from a mirror of the release page. Every")
+		c.say("update is checked against the release key all the same.")
+		answer, err := c.ask("Mirror address (https://...), or - for the project's release page: ")
+		if err != nil || answer == "" {
+			return err
+		}
+		if answer == "-" {
+			answer = ""
+		}
+		if err := c.Deps.SetUpdateSource(strings.TrimSpace(answer)); err != nil {
+			return err
+		}
+		c.say("Saved.")
+	case "r":
+		if staged == "" {
+			c.say("No update is waiting.")
+			return nil
+		}
+		answer, err := c.ask("Backups to this node pause during the restart. Type RESTART: ")
+		if err != nil || answer != "RESTART" {
+			c.say("Nothing changed.")
+			return err
+		}
+		return c.Deps.Restart(ctx)
+	default:
+		c.say("Nothing changed.")
+	}
 	return nil
 }
 

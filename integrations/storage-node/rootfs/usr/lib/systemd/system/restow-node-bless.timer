@@ -1,0 +1,11 @@
+# Three minutes after the start: the check waits for the start to finish, which a unit of the
+# start itself could not.
+[Unit]
+Description=Restow storage node: confirm the started version after the start
+
+[Timer]
+OnBootSec=3min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

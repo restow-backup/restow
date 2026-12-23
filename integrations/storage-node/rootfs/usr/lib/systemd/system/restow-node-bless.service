@@ -1,0 +1,38 @@
+# After every start: a system on trial (a new version) is marked good once systemd reports a
+# clean start; otherwise the node restarts, systemd-boot counts the try, and after the third it
+# starts the version that ran before. A version whose tries were used up is recorded and not
+# tried again. Started by its timer, after the start has finished.
+[Unit]
+Description=Restow storage node: confirm the started version
+
+[Service]
+Type=oneshot
+# Also on the serial console: an update and a fallback show where the machine is watched.
+StandardOutput=journal+console
+ExecStart=/usr/lib/restow-node/restow-node-console update bless
+TimeoutStartSec=15min
+UMask=0022
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
+ProtectSystem=strict
+# The appliance state (made by systemd if the console has not made it yet) and /run for the
+# mount of the EFI system partition. /sys stays writable: udev reads the new partition names.
+StateDirectory=restow-node
+StateDirectoryMode=0700
+ReadWritePaths=/run
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

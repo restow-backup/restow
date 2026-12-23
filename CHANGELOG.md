@@ -108,6 +108,15 @@ private repository.
     `/data/node-iso`) and keeps it only with the SHA-256 of the release's signed checksums; the
     page shows the progress and offers the checked copy. Without internet, the ISO goes into the
     store's `import/` folder.
+  - Updates A/B of the appliance: the node fetches the newest release itself (never from
+    Restow), checks the release's signed checksums with the release key compiled into it, writes
+    the new system into its other slot and reads it back, and adds its kernel image to the boot
+    menu with three tries. It restarts into it in a restart window (03:30 by default; another
+    time or off at the console), marks it good after a clean start, and otherwise falls back to
+    the version that ran before after three tries and does not try that version again. The
+    console's "Updates" menu shows the state, looks and restarts now, and takes a mirror of the
+    release page for nodes without internet. A start that fails in the initrd now restarts
+    (`rd.emergency=reboot`) instead of waiting.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
 
