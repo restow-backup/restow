@@ -95,6 +95,13 @@ private repository.
       `rebuild-iso.sh`, and the release builds the installer ISO with the detached signature
       twice, installs it under Secure Boot and lists it in `agent-SHA256SUMS`. A release has a
       storage node once `integrations/storage-node/secureboot.crt` is committed.
+  - "How to set up a node" in the pairing dialog: the appliance's installer ISO of this release
+    (Business and up, gate `storageNode.appliance`) with the SHA-256 from the release's signed
+    checksums, which the server checks against its release key, the links to the GitHub release
+    and the commands to check it; and the container's compose file pinned to the release's image
+    and its digest, as a download. Both say to compare the release key's fingerprint outside the
+    instance (`GET /api/v1/storage/node-installer`). The release notes publish the storage node
+    image's digest as a `restow-store:` line, which the update feed now reads.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
 

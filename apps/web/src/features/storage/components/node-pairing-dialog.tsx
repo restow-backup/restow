@@ -21,6 +21,7 @@ import { formatBytes, formatDateTime } from "@/lib/format";
 import { fetchNodePairing, revokeNodePairing, startNodePairing } from "../api";
 import type { AssignableRole, MigrationMode, NodePairing, StorageTargetDto } from "../types";
 import { useCreateTarget, useStorageScope, useTestTarget, useUpdateTarget } from "../use-storage";
+import { NodeSetupDialog } from "./node-setup-dialog";
 import { RoleField, targetDialogClass } from "./target-dialog";
 
 /** How often the dialog asks whether the node has paired. */
@@ -95,6 +96,7 @@ function NodePairingFlow({
   const { t, i18n } = useTranslation("storage");
   const { tenantId } = useStorageScope();
   const [address, setAddress] = React.useState("");
+  const [setupOpen, setSetupOpen] = React.useState(false);
   const saved = React.useRef(false);
   const start = useMutation({
     mutationFn: () => startNodePairing(window.location.origin),
@@ -171,7 +173,18 @@ function NodePairingFlow({
   return (
     <div className="space-y-4" data-slot="node-pairing-code">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>{t("node.step1")}</li>
+        <li>
+          {t("node.step1")}{" "}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 align-baseline"
+            onClick={() => setSetupOpen(true)}
+            data-action="node-setup"
+          >
+            {t("node.setupLink")}
+          </Button>
+        </li>
         <li>{t("node.step2")}</li>
         <li>{t("node.step3")}</li>
       </ol>
@@ -200,6 +213,7 @@ function NodePairingFlow({
           until: formatDateTime(pairing.expiresAt, i18n.language) ?? pairing.expiresAt,
         })}
       </p>
+      <NodeSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
     </div>
   );
 }

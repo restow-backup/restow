@@ -51,6 +51,7 @@ describe("requiredEditionOf", () => {
     expect(requiredEditionOf("branding.provider")).toBe("business");
     expect(requiredEditionOf("branding.tenant")).toBe("service_provider");
     expect(requiredEditionOf("reports.customer")).toBe("service_provider");
+    expect(requiredEditionOf("storageNode.appliance")).toBe("business");
   });
 
   it("ignores anything else", () => {

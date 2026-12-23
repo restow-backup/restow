@@ -604,3 +604,35 @@ export interface RepositoryRepairs {
   scan: RepositoryRepairRun<RepositoryScanEntry> | null;
   repair: RepositoryRepairRun<RepositoryRepairEntry> | null;
 }
+
+/** Why the installer ISO of this release cannot be offered (GET /storage/node-installer). */
+export type NodeInstallerProblem =
+  | "no_signed_release"
+  | "no_key"
+  | "signature_invalid"
+  | "no_iso_line";
+
+/** What a storage node is set up from (docs/STORAGE-NODE.md 9.1). */
+export interface NodeInstaller {
+  version: string | null;
+  releaseKeyFingerprint: string | null;
+  iso: {
+    /** The licence includes the appliance; off: nothing else is filled. */
+    enabled: boolean;
+    verified: boolean;
+    problem: NodeInstallerProblem | null;
+    fileName: string | null;
+    sha256: string | null;
+    githubUrl: string | null;
+    releaseUrl: string | null;
+    sumsUrl: string | null;
+    signatureUrl: string | null;
+    commands: { linux: string[]; macos: string[]; windows: string[] };
+  };
+  image: {
+    repository: string;
+    tag: string | null;
+    digest: string | null;
+    reference: string | null;
+  };
+}

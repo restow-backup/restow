@@ -477,6 +477,7 @@ export type ProviderRole = "owner" | "administrator" | "technician" | "read_only
  * - `branding.provider`    the provider's branding of mails and chat webhooks (0.5.0)
  * - `branding.tenant`      a tenant's own branding, instead of the provider's (0.5.0)
  * - `reports.customer`     the customer monthly report to a tenant's contacts (0.5.0)
+ * - `storageNode.appliance` the storage node's installer ISO (0.7.0); the container image is free
  */
 export const GATED_FEATURES = [
   "tenants.additional",
@@ -490,6 +491,7 @@ export const GATED_FEATURES = [
   "branding.provider",
   "branding.tenant",
   "reports.customer",
+  "storageNode.appliance",
 ] as const;
 
 export type GatedFeature = (typeof GATED_FEATURES)[number];

@@ -197,6 +197,14 @@ describe("published image digests", () => {
       expect(digestsOf(`restow-labs: ${D5}\nrestow-lab-community: ${D5}`)).toEqual({});
     });
 
+    it("reads the storage node's line for both builds", () => {
+      const D6 = `sha256:${"f".repeat(64)}`;
+      const withStore = `${notes}\nrestow-store: ${D6}`;
+      expect(digestsOf(withStore)).toEqual({ app: D1, web: D2, store: D6 });
+      expect(digestsOf(withStore, "community")).toEqual({ app: D3, web: D4, store: D6 });
+      expect(digestsOf(`restow-stores: ${D6}`)).toEqual({});
+    });
+
     it("parses the Community digests onto the release and through the feed", async () => {
       const entry = { tag_name: "v0.2.0", body: notes };
       expect(toRelease(entry, "community")?.digests).toEqual({ app: D3, web: D4 });

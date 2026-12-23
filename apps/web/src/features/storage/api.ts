@@ -4,6 +4,7 @@ import type {
   CreateTargetInput,
   DefaultTestResult,
   ImmutabilityDto,
+  NodeInstaller,
   NodePairing,
   ProbeInput,
   ProbeOutcome,
@@ -62,6 +63,11 @@ export function startNodePairing(instanceUrl: string): Promise<StartedNodePairin
     method: "POST",
     body: { instanceUrl },
   });
+}
+
+/** What a storage node is set up from: the appliance's ISO and the pinned image. */
+export function fetchNodeInstaller(): Promise<NodeInstaller> {
+  return apiFetch<NodeInstaller>("/storage/node-installer");
 }
 
 export function fetchNodePairing(id: string): Promise<NodePairing> {

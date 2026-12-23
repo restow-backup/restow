@@ -667,6 +667,8 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "POST /api/v1/storage/node-pairings": configure(),
   "GET /api/v1/storage/node-pairings/:id": configure(),
   "DELETE /api/v1/storage/node-pairings/:id": configure(),
+  // What a storage node is set up from (docs/STORAGE-NODE.md 9.1).
+  "GET /api/v1/storage/node-installer": configure(),
   "POST /api/v1/storage/targets/:id/test": operate(),
   "POST /api/v1/storage/targets/:id/completeness": operate(),
   // Whether a copy can become the primary, and "Catch up now" (a storage check and the copies).

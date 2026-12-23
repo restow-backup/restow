@@ -97,6 +97,7 @@ export const FEATURE_CAPABILITIES: Readonly<Record<GatedFeature, Capability>> = 
   "branding.provider": "branding.provider",
   "branding.tenant": "branding.tenant",
   "reports.customer": "reports.customer",
+  "storageNode.appliance": "storage.nodeAppliance",
 };
 
 /** The core's feature gate, decided by the installed license. */

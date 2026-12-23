@@ -46,4 +46,8 @@ describe("minEditionFor", () => {
     expect(minEditionFor("branding.tenant")).toBe("service_provider");
     expect(minEditionFor("reports.customer")).toBe("service_provider");
   });
+
+  it("places the storage node's appliance in Business (0.7.0)", () => {
+    expect(minEditionFor("storage.nodeAppliance")).toBe("business");
+  });
 });

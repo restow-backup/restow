@@ -14,6 +14,7 @@ import { assertNotInRestoreMode } from "../restore-mode/service.js";
 import { backupDestination } from "./destination.js";
 import { locationOf } from "./dto.js";
 import { setImmutability, verifyImmutabilityNow } from "./immutability.js";
+import { nodeInstallerState } from "./node-installer.js";
 import { getPairing, instanceOrigin, revokePairing, startPairing } from "./node-pairing.js";
 import { objectCopyStatus, repositoryCopyStatus } from "./repository-copies.js";
 import {
@@ -72,6 +73,8 @@ import { primaryWriteOnce } from "./write-once.js";
  *   POST   /node-pairings                    start pairing a storage node: a one-time code
  *   GET    /node-pairings/:id                whether the node paired, and what it said about itself
  *   DELETE /node-pairings/:id                withdraw a pairing that did not become a target
+ *   GET    /node-installer                   what a storage node is set up from: the appliance's
+ *                                            installer ISO (Business) and the pinned image
  *   POST   /installation-default/test        test the installation default (not recorded; it has no row)
  *   GET    /targets/:id                      detail
  *   PATCH  /targets/:id                      name, addressing, credentials
@@ -244,6 +247,11 @@ export function buildStorageRoutes(deps: StorageRoutesDeps): Hono<TenantEnv> {
       }),
       201,
     );
+  });
+
+  routes.get("/node-installer", deps.requireAdmin, async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await nodeInstallerState());
   });
 
   routes.get("/node-pairings/:id", deps.requireAdmin, async (c) => {

@@ -46,6 +46,9 @@ export const CAPABILITIES = [
   /** The customer monthly report (HTML mail and PDF with the provider's branding) to the
    *  tenant's contacts (Service Provider). */
   "reports.customer",
+  /** The storage node as an immutable appliance: its installer ISO (Business+). The node in a
+   *  container ("separate storage") is in every edition. */
+  "storage.nodeAppliance",
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -72,6 +75,7 @@ export const CAPABILITY_MIN_EDITION: Readonly<Record<Capability, LicenseEdition>
   "branding.provider": "business",
   "branding.tenant": "service_provider",
   "reports.customer": "service_provider",
+  "storage.nodeAppliance": "business",
 };
 
 /** Whether `edition` includes `capability`. Editions are cumulative: a later

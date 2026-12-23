@@ -1357,6 +1357,7 @@ jobs:
           COMMUNITY_APP_INDEX: ${{ steps.tag.outputs.community_app_index }}
           COMMUNITY_WEB_INDEX: ${{ steps.tag.outputs.community_web_index }}
           LAB_INDEX: ${{ steps.tag.outputs.lab_index }}
+          STORE_INDEX: ${{ steps.tag.outputs.store_index }}
         run: |
           set -euo pipefail
           cp reports/smoke-report-amd64/smoke-report-amd64.md assets/smoke-report.md
@@ -1393,7 +1394,7 @@ jobs:
             echo "$COMMUNITY_WEB_IMAGE:$VERSION"
             echo "\`\`\`"
             echo
-            echo "The digests of the manifests (the opt-in updater verifies the pulled images against the two lines of its build, and the recovery lab's against the restow-lab line where an installation runs the lab):"
+            echo "The digests of the manifests (the opt-in updater verifies the pulled images against the two lines of its build, and the recovery lab's against the restow-lab line where an installation runs the lab; the storage node page pins its compose file to the restow-store line):"
             echo
             echo "\`\`\`"
             echo "restow: $APP_INDEX"
@@ -1401,6 +1402,7 @@ jobs:
             echo "restow-community: $COMMUNITY_APP_INDEX"
             echo "restow-web-community: $COMMUNITY_WEB_INDEX"
             echo "restow-lab: $LAB_INDEX"
+            echo "restow-store: $STORE_INDEX"
             echo "\`\`\`"
             echo
             echo "The release date the images carry (RESTOW_RELEASED_AT, the commit date of the tag). Licence keys with an update period cover the releases made up to its end; the updater reads this line to offer only those (docs/LICENSING.md):"

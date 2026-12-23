@@ -53,6 +53,12 @@ COMPLIANCE, as immutable in the strict sense.
 
 ## Setting up a node in a container
 
+The pairing dialog in Restow links to **How to set up a node**. Its **Container** tab offers the
+same compose file with the image pinned to Restow's release and its digest, as a download; its
+**Appliance** tab (Business and up) offers the installer ISO of the release with its checksum and
+the commands to check it. Compare the release key's fingerprint the page shows with the README
+and the release notes on GitHub: a Restow server that was taken over could show other links.
+
 1. Copy `deploy/storage-node/docker-compose.yml` to the node's host.
 2. Set `RESTOW_STORE_ADDRESS` to the address Restow reaches the node at, for example
    `https://10.0.0.5:8443`.

@@ -64,6 +64,7 @@ const FEATURE_EDITION: Readonly<Record<GatedFeature, LicensedEdition>> = {
   "branding.provider": "business",
   "branding.tenant": "service_provider",
   "reports.customer": "service_provider",
+  "storageNode.appliance": "business",
 };
 
 /**

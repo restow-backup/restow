@@ -717,6 +717,7 @@
     "starting": "Code zum Anbinden wird erstellt …",
     "startFailed": "Das Anbinden konnte nicht gestartet werden",
     "step1": "Starten Sie restow-store auf dem Knoten.",
+    "setupLink": "So richten Sie einen Knoten ein",
     "step2": "Tragen Sie die Adresse ein, unter der {appName} den Knoten erreicht, und führen Sie den Befehl unten auf dem Knoten aus. Der Code gilt eine Stunde und nur einmal.",
     "step3": "{appName} verbindet sich dann mit dem Knoten und zeigt ihn hier zum Speichern an.",
     "address": "Adresse des Knotens",
@@ -760,6 +761,61 @@
       "mailFailed": "Der Knoten konnte seine letzte Mail nicht senden: {error}",
       "statusPage": "Statusseite des Knotens öffnen",
       "pool": "Datenverbund {profile}, {disks, plural, one {# Platte} other {# Platten}}: {state, select, ok {in Ordnung} degraded {{missing, plural, one {# Platte fehlt} other {# Platten fehlen}}, an der Konsole tauschen} unmirrored {noch nicht alle Daten gespiegelt} errors {eine Platte zählt Fehler} missing {nicht eingehängt} other {{state}}}"
+    }
+  },
+  "nodeSetup": {
+    "title": "Speicherknoten einrichten",
+    "description": "Der Knoten läuft auf einer eigenen Maschine. Als Appliance hält er seine Sperren auch gegen seinen eigenen Host; im Container gegen {appName}, nicht aber gegen den Host des Containers.",
+    "loading": "Wird geladen…",
+    "loadFailed": "Die Angaben zum Einrichten eines Knotens konnten nicht geladen werden",
+    "version": "Version",
+    "copy": "Kopieren",
+    "tabs": {
+      "appliance": "Appliance (ISO)",
+      "container": "Container (Docker)"
+    },
+    "system": {
+      "linux": "Prüfen unter Linux",
+      "macos": "Prüfen unter macOS",
+      "windows": "Prüfen unter Windows (nur Prüfsumme)"
+    },
+    "trust": {
+      "title": "Außerhalb dieser Instanz vergleichen",
+      "body": "Der Knoten soll Ihre Sicherungen auch vor einem übernommenen {appName}-Server schützen, und ein solcher Server könnte hier andere Links und Prüfsummen anzeigen. Vergleichen Sie den Fingerabdruck des Release-Schlüssels mit der README und den Release-Notes auf GitHub. Am sichersten laden Sie das ISO direkt vom GitHub-Release.",
+      "fingerprint": "Fingerabdruck des Release-Schlüssels:"
+    },
+    "appliance": {
+      "intro": "Das Installer-ISO dieses Release. Schreiben Sie es auf einen USB-Stick und starten Sie die Maschine des Knotens davon; der Installer löscht die gewählte Platte und richtet einen Knoten ein, der nur sein eigenes signiertes System startet.",
+      "lockedHint": "Die Appliance, unveränderbar auch gegen ihren eigenen Host, gehört zur Business-Edition. Der Knoten im Container ist in jeder Edition enthalten.",
+      "missing": "Kein Installer-ISO für dieses Release",
+      "problem": {
+        "no_signed_release": "Dieser Server kennt kein signiertes Release (ein Entwicklungs-Build). Laden Sie das ISO vom GitHub-Release.",
+        "no_key": "Dieser Server hat keinen Release-Schlüssel, um die Prüfsummen zu prüfen.",
+        "signature_invalid": "Die Prüfsummen dieses Release tragen keine gültige Signatur des Release-Schlüssels. Verwenden Sie kein ISO, das dieser Server anbietet; laden und prüfen Sie es auf dem GitHub-Release.",
+        "no_iso_line": "Dieses Release enthält kein Installer-ISO für den Speicherknoten. Nutzen Sie den Knoten im Container oder ein Release, dessen Prüfsummen das ISO aufführen."
+      },
+      "file": "Datei",
+      "download": "ISO von GitHub laden",
+      "releasePage": "Release-Seite",
+      "checksums": "Signierte Prüfsummen",
+      "signature": "Signatur der Prüfsummen",
+      "verify": "Prüfen Sie die Datei, bevor Sie sie verwenden",
+      "verifyHint": "Die Befehle brauchen verify-agent-signature.sh (scripts/release) und release-signing.pub (agent) aus dem Repository zum Tag des Release, neben den geladenen Dateien.",
+      "step1": "Schreiben Sie das ISO unverändert, Bit für Bit, auf einen USB-Stick (unter Linux zum Beispiel mit dd).",
+      "step2": "Starten Sie die Maschine des Knotens mit eingeschaltetem Secure Boot vom Stick. Der Installer zeigt den Fingerabdruck des Signierschlüssels des Knotens: Vergleichen Sie ihn mit den Release-Notes, bevor Sie bestätigen.",
+      "step3": "Nach der Installation fragt die Maschine einmal, ob dieser Schlüssel eingetragen werden soll (MokManager); geben Sie das Einmalpasswort ein, das der Installer angezeigt hat.",
+      "step4": "Richten Sie an der Konsole des Knotens Platten und Netzwerk ein und koppeln Sie ihn dann hier mit dem Code."
+    },
+    "container": {
+      "intro": "Das Image des Knotens im Container, mit seinen Daten auf einem Volume. Die Sperren halten gegen {appName}, nicht gegen den Host des Containers.",
+      "image": "Image",
+      "noDigest": "Die Release-Notes nennen für dieses Image keinen Digest, die Datei nagelt deshalb nur den Tag fest. Vergleichen Sie die Zeile restow-store in den Release-Notes auf GitHub und ergänzen Sie sie als @sha256:… am Image.",
+      "noRelease": "Dieser Server läuft mit keinem Release; setzen Sie die Version des Images selbst.",
+      "step1": "Kopieren Sie die Datei auf den Host des Knotens, in einen eigenen Ordner.",
+      "step2": "Setzen Sie RESTOW_STORE_ADDRESS auf die Adresse, unter der {appName} den Knoten erreicht, und starten Sie ihn mit docker compose up -d.",
+      "step3": "Koppeln Sie den Knoten hier mit dem Code; die Kommentare in der Datei nennen die übrigen Einstellungen.",
+      "download": "docker-compose.yml herunterladen",
+      "compose": "Compose-Datei des Speicherknotens"
     }
   }
 }

@@ -985,7 +985,9 @@ Für Betreiber beschrieben in [NOTIFICATIONS.md](NOTIFICATIONS.md); hier, wie es
   Logo als Inline-Anhang (`cid:`); `GET /api/v1/public/branding/:token.(png|jpg)` und
   `/accent/:hex.png` liefern ohne Sitzung nur das Bild, für Discord und Teams.
 - **Neue Gates**: `branding.provider` (Business), `branding.tenant` und `reports.customer`
-  (Service Provider); im Worker `branding.provider` und `branding.tenant`.
+  (Service Provider); im Worker `branding.provider` und `branding.tenant`. Ab 0.7.0
+  `storageNode.appliance` (Business): das Installer-ISO des Speicherknotens; der Knoten im
+  Container bleibt in jeder Edition.
 
 ## Setup und Betriebsmodi
 

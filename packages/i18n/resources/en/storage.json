@@ -717,6 +717,7 @@
     "starting": "Creating a pairing code…",
     "startFailed": "The pairing could not be started",
     "step1": "Start restow-store on the node.",
+    "setupLink": "How to set up a node",
     "step2": "Enter the address {appName} reaches the node at, then run the command below on the node. The code is valid for one hour and can be used once.",
     "step3": "{appName} then connects to the node and shows it here for saving.",
     "address": "Address of the node",
@@ -760,6 +761,61 @@
       "mailFailed": "The node could not send its last mail: {error}",
       "statusPage": "Open the node's status page",
       "pool": "Data pool {profile}, {disks, plural, one {# disk} other {# disks}}: {state, select, ok {healthy} degraded {{missing, plural, one {# disk} other {# disks}} missing, replace at the console} unmirrored {some data not mirrored yet} errors {a disk counts errors} missing {not mounted} other {{state}}}"
+    }
+  },
+  "nodeSetup": {
+    "title": "Set up a storage node",
+    "description": "The node runs on a machine of its own. As an appliance it holds its locks even against its own host; in a container, against {appName} but not against the host of the container.",
+    "loading": "Loading…",
+    "loadFailed": "What a node is set up from could not be loaded",
+    "version": "Version",
+    "copy": "Copy",
+    "tabs": {
+      "appliance": "Appliance (ISO)",
+      "container": "Container (Docker)"
+    },
+    "system": {
+      "linux": "Check on Linux",
+      "macos": "Check on macOS",
+      "windows": "Check on Windows (checksum only)"
+    },
+    "trust": {
+      "title": "Compare outside this instance",
+      "body": "The node is meant to protect your backups even from a {appName} server that has been taken over, and such a server could show other links and checksums here. Compare the fingerprint of the release key with the README and the release notes on GitHub. The safest way is to download the ISO straight from the GitHub release.",
+      "fingerprint": "Release key fingerprint:"
+    },
+    "appliance": {
+      "intro": "The installer ISO of this release. Write it to a USB stick and start the node's machine from it; the installer wipes the disk you choose and sets up a node that starts only its own signed system.",
+      "lockedHint": "The appliance, immutable even against its own host, is part of the Business edition. The node in a container is in every edition.",
+      "missing": "No installer ISO for this release",
+      "problem": {
+        "no_signed_release": "This server knows no signed release (a development build). Take the ISO from the GitHub release.",
+        "no_key": "This server has no release key to check the checksums with.",
+        "signature_invalid": "The checksums of this release do not carry a valid signature of the release key. Do not use an ISO this server offers; take it from the GitHub release and check it there.",
+        "no_iso_line": "This release has no installer ISO for the storage node. Use the node in a container, or a release that lists the ISO in its checksums."
+      },
+      "file": "File",
+      "download": "Download ISO from GitHub",
+      "releasePage": "Release page",
+      "checksums": "Signed checksums",
+      "signature": "Signature of the checksums",
+      "verify": "Check the file before you use it",
+      "verifyHint": "The commands need verify-agent-signature.sh (scripts/release) and release-signing.pub (agent) from the repository at the release's tag, next to the downloaded files.",
+      "step1": "Write the ISO to a USB stick as it is, bit for bit (for example with dd on Linux).",
+      "step2": "Start the node's machine from the stick with Secure Boot on. The installer shows the fingerprint of the node's signing key: compare it with the release notes before you confirm.",
+      "step3": "After the installation the machine asks once to enrol that key (MokManager); enter the one-time password the installer showed.",
+      "step4": "At the node's console, set up the disks and the network, then pair the node here with the code."
+    },
+    "container": {
+      "intro": "The node's image in a container, with its data on a volume. Locks hold against {appName}, not against the host of the container.",
+      "image": "Image",
+      "noDigest": "The release notes name no digest for this image, so the file pins the tag only. Compare the restow-store line of the release notes on GitHub and add it as @sha256:… to the image.",
+      "noRelease": "This server runs no release; set the version of the image yourself.",
+      "step1": "Copy the file to the node's host, into a folder of its own.",
+      "step2": "Set RESTOW_STORE_ADDRESS to the address {appName} reaches the node at, then start it with docker compose up -d.",
+      "step3": "Pair the node here with the code; the comments in the file name the remaining settings.",
+      "download": "Download docker-compose.yml",
+      "compose": "Compose file of the storage node"
     }
   }
 }

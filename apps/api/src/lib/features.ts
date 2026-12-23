@@ -34,6 +34,9 @@ import type { DbExecutor } from "./tenant-context.js";
  *   reports.customer      the customer monthly report to a tenant's contacts
  *                         (features/reports customer-report.ts; the content comes
  *                         from the `reportCustomer` hook)
+ *   storageNode.appliance the storage node's installer ISO, the immutable appliance
+ *                         (features/storage node-installer.ts); the container
+ *                         image stays in every build
  *
  * The gates decide on installation-level state (in the full build the
  * installed license), which only the installation role may read
@@ -54,6 +57,7 @@ export const GATED_FEATURES = [
   "branding.provider",
   "branding.tenant",
   "reports.customer",
+  "storageNode.appliance",
 ] as const;
 
 export type GatedFeature = (typeof GATED_FEATURES)[number];

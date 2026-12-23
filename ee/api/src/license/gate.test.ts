@@ -145,6 +145,13 @@ describe("licenseFeatureGate", () => {
     }
   });
 
+  it("opens the storage node's installer ISO from Business on", async () => {
+    expect(await licenseFeatureGate.isEnabled(fakeDb(), "storageNode.appliance")).toBe(false);
+    expect(await licenseFeatureGate.isEnabled(fakeDb("business"), "storageNode.appliance")).toBe(
+      true,
+    );
+  });
+
   it("opens archive capture from the mailbox and by SMTP from Business on", async () => {
     for (const feature of ["archive.mailboxCapture", "archive.smtpCapture"] as const) {
       expect(await licenseFeatureGate.isEnabled(fakeDb(), feature)).toBe(false);
