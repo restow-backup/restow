@@ -902,9 +902,12 @@ passphrase) only when it equals the rebuilt one, checks the signature against th
 certificate, uploads it detached (`restow-node_<v>_amd64.efi.sig`) and lets the workflow go
 on. The workflow builds the installer ISO with the signature twice, starts it under Secure
 Boot with the committed certificate as MOK, and lists it in `agent-SHA256SUMS` as
-`node/restow-node-installer_<v>_amd64.iso`. `rebuild-iso.sh` meanwhile builds it a third time
-with the same signature and, with the recovery ISO, prints the command for the agent
-signature with `--node-iso-sha256` added.
+`node/restow-node-installer_<v>_amd64.iso`, together with the parts of an update that installed
+nodes fetch (`node/restow-node-root_<v>_amd64.erofs`, `-verity_<v>_amd64.img`, `_<v>_amd64.roothash`,
+`_<v>_amd64.efi`; docs/STORAGE-NODE.md 9), only when both builds made the same five files.
+`rebuild-iso.sh` meanwhile builds them a third time with the same signature and, with the
+recovery ISO, prints the command for the agent signature with `--node-sha256` added: one hash
+over the five `node/` lines, which `sign-agent.sh` computes again from the list it signs.
 
 **Windows preview: Defender submission.** `restow-agent.exe` and `restic.exe` carry no
 Authenticode signature. Before signing every prerelease and release, submit both files

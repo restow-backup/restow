@@ -60,4 +60,37 @@ describe("the lines of a storage node's status", () => {
       }),
     ).toEqual(["node.status.unreachable:destructive"]);
   });
+
+  it("says when an update waits, fell back or could not be looked for", () => {
+    const update = {
+      running: "0.7.1",
+      staged: "0.7.2",
+      latest: "0.7.2",
+      lastCheck: "2026-12-22T08:00:00.000Z",
+      lastError: null,
+      lastFallback: null,
+      window: "03:30",
+      mirror: false,
+    };
+    expect(keys({ ...BASE, delivery: "iso", update })).toContain(
+      "node.status.updateStaged:neutral",
+    );
+    expect(keys({ ...BASE, delivery: "iso", update: { ...update, window: "off" } })).toContain(
+      "node.status.updateStagedManual:neutral",
+    );
+    const fallen = keys({
+      ...BASE,
+      delivery: "iso",
+      update: {
+        ...update,
+        staged: null,
+        lastError: "HTTP 503",
+        lastFallback: { version: "0.7.2", at: "2026-12-21T03:40:00.000Z" },
+      },
+      findings: ["update_fallback"],
+    });
+    expect(fallen).toContain("node.status.updateFallback:destructive");
+    expect(fallen).toContain("node.status.updateFailed:warning");
+    expect(fallen.some((line) => line.startsWith("node.status.updateStaged"))).toBe(false);
+  });
 });

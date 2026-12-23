@@ -11,7 +11,7 @@
 #                                                        sign the storage node's kernel image
 #                                                        (first, when the release has one)
 #   scripts/release/sign-agent.sh <tag> --key <path> [--iso <path> | --iso-sha256 <hex>]
-#                                 [--node-iso-sha256 <hex>] [--repo <owner/name>] [--yes]
+#                                 [--node-sha256 <hex>] [--repo <owner/name>] [--yes]
 #                                                        sign the agent of a release
 #   scripts/release/sign-agent.sh recovery-v<v>.<n> --key <path> --iso <path> | --iso-sha256 <hex> [--repo <owner/name>] [--yes]
 #                                                        sign a rebuild of the recovery ISO of
@@ -28,9 +28,9 @@
 #   --repo <owner/name> the GitHub repository that holds the release (default:
 #                       the repository of the clone this script lives in, as
 #                       `gh repo view` reports it, else restow-backup/restow)
-#   --node-iso-sha256 <hex>  the SHA-256 of the storage node's installer ISO rebuilt on
-#                       another machine (scripts/release/rebuild-iso.sh prints it). Needed
-#                       when agent-SHA256SUMS lists node/restow-node-installer_<version>_amd64.iso
+#   --node-sha256 <hex>  one SHA-256 over the storage node's files (installer ISO and update
+#                       parts) rebuilt on another machine, as scripts/release/rebuild-iso.sh
+#                       prints it. Needed when agent-SHA256SUMS lists node/ files
 #   --uki               sign the storage node's kernel image (UKI) for Secure Boot instead:
 #                       the draft holds restow-node_<version>_amd64-unsigned.efi; this signs it
 #                       with osslsigncode and the Secure Boot key, only when its SHA-256 equals
@@ -434,24 +434,26 @@ check_iso() {
 
 # With a storage node installer line in the list, the SHA-256 of the installer ISO rebuilt
 # on the build host (rebuild-iso.sh) must be given and match it.
+# The storage node's files (installer and update parts): one hash over the node/ lines, sorted
+# by name, as rebuild-iso.sh prints it for the files it rebuilt from the tag.
 check_node() {
   sums="$1"
   node_sha="${2:-}"
-  line=$(sed -n 's#^\([0-9a-fA-F]\{64\}\)[ *][ *]*node/\([^/ ]*\.iso\)$#\1 \2#p' "$sums" | head -n 1)
-  if [ -z "$line" ]; then
-    [ -z "$node_sha" ] || die "--node-iso-sha256 was given, but $sums_name lists no storage node installer"
+  lines=$(grep '  node/' "$sums" | LC_ALL=C sort -k 2 || true)
+  if [ -z "$lines" ]; then
+    [ -z "$node_sha" ] || die "--node-sha256 was given, but $sums_name lists no storage node files"
     return 0
   fi
-  want=$(lower "${line%% *}")
-  name=${line#* }
   [ -n "$node_sha" ] ||
-    die "$sums_name lists node/$name; rebuild it from the tag (rebuild-iso.sh) and pass --node-iso-sha256 <hex>"
+    die "$sums_name lists storage node files; rebuild them from the tag (rebuild-iso.sh) and pass --node-sha256 <hex>"
+  want=$(printf '%s\n' "$lines" | sha256sum | cut -d ' ' -f 1)
   have=$(lower "$node_sha")
-  echo "Storage node:   node/$name"
+  echo "Storage node:   $(printf '%s\n' "$lines" | wc -l | tr -d ' ') files (node/)"
+  printf '%s\n' "$lines" | sed 's/^/    /'
   echo "    CI builds:  $want"
-  echo "    rebuilt:    $have (given with --node-iso-sha256)"
+  echo "    rebuilt:    $have (given with --node-sha256)"
   [ "$have" = "$want" ] ||
-    die "the installer ISO rebuilt elsewhere differs from the one the CI built; not signed"
+    die "the storage node files rebuilt elsewhere differ from the ones the CI built; not signed"
 }
 
 sign() {
@@ -588,9 +590,9 @@ case "${1:-}" in
           iso_sha="$2"
           shift
           ;;
-        --node-iso-sha256)
-          [ $# -ge 2 ] || die "--node-iso-sha256 needs the SHA-256 of the rebuilt installer ISO"
-          printf '%s' "$2" | grep -Eqx '[0-9a-fA-F]{64}' || die "--node-iso-sha256 takes 64 hex digits, not '$2'"
+        --node-sha256)
+          [ $# -ge 2 ] || die "--node-sha256 needs the hash rebuild-iso.sh printed"
+          printf '%s' "$2" | grep -Eqx '[0-9a-fA-F]{64}' || die "--node-sha256 takes 64 hex digits, not '$2'"
           node_sha="$2"
           shift
           ;;

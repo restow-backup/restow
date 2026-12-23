@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/restow-backup/restow/agent/internal/appliance/nodeupdate"
 )
 
 func TestTheStatusPageOnlyReadsWithItsPassword(t *testing.T) {
@@ -93,5 +95,25 @@ func readAll(t *testing.T, res *http.Response) string {
 		if err != nil {
 			return b.String()
 		}
+	}
+}
+
+func TestTheStatusPageShowsTheUpdates(t *testing.T) {
+	now := time.Date(2027, 1, 10, 12, 0, 0, 0, time.UTC)
+	page := renderStatusPage(Status{Version: "0.7.0", Update: &nodeupdate.Public{
+		Running: "0.7.0", Staged: "0.7.2", Latest: "0.7.2", LastCheck: now, Window: "03:30",
+		LastFallback: &nodeupdate.Fallback{Version: "0.7.1", At: now.Add(-time.Hour)},
+		LastError: "release <page> unreachable",
+	}}, now)
+	for _, want := range []string{
+		"<h2>Updates</h2>", "Waiting for the restart</th><td>0.7.2", "daily at 03:30",
+		"version 0.7.1 did not start cleanly", "release &lt;page&gt; unreachable", "the project&#39;s release page",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	if strings.Contains(renderStatusPage(Status{Version: "0.7.0"}, now), "<h2>Updates</h2>") {
+		t.Error("a node without the appliance's updates shows none")
 	}
 }

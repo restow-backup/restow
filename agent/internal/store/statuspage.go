@@ -388,6 +388,31 @@ func renderStatusPage(s Status, now time.Time) string {
 		b.WriteString(`</table>`)
 	}
 
+	if u := s.Update; u != nil {
+		b.WriteString(`<h2>Updates</h2><table>`)
+		row("Running", e(u.Running), "")
+		if u.Staged != "" {
+			row("Waiting for the restart", e(u.Staged), "")
+		}
+		window := "daily at " + u.Window
+		if u.Window == "off" {
+			window = "only from the console"
+		}
+		row("Restart into an update", e(window), "")
+		source := "the project's release page"
+		if u.Mirror {
+			source = "a mirror set at the console"
+		}
+		row("Last look", e(timeText(u.LastCheck)+", newest "+orDash(u.Latest)+", from "+source), "")
+		if u.LastError != "" {
+			row("Last look failed", e(u.LastError), "warn")
+		}
+		if f := u.LastFallback; f != nil {
+			row("Fell back", e(fmt.Sprintf("version %s did not start cleanly (%s); not tried again", f.Version, timeText(f.At))), "bad")
+		}
+		b.WriteString(`</table>`)
+	}
+
 	b.WriteString(`<h2>Interface</h2><table>`)
 	row("Last contact of Restow", e(timeText(s.Interface.LastServerContact)), "")
 	row("Last backup data written", e(timeText(s.Interface.LastWrite)), "")
@@ -463,4 +488,11 @@ func renderMetrics(s Status) string {
 func StatusPasswordMissing(root string) bool {
 	_, err := os.Stat(filepath.Join(root, statusPasswordFile))
 	return err != nil
+}
+
+func orDash(v string) string {
+	if v == "" {
+		return "-"
+	}
+	return v
 }

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/restow-backup/restow/agent/internal/appliance/nodeupdate"
 	"github.com/restow-backup/restow/agent/internal/appliance/pool"
 	"net/http"
 	"sort"
@@ -226,6 +227,9 @@ type Status struct {
 	// them; absent for a node in a container or as a program.
 	Appliance         *pool.Status   `json:"appliance,omitempty"`
 	ApplianceFindings []pool.Finding `json:"applianceFindings,omitempty"`
+	// Update is the appliance's own updates (docs/STORAGE-NODE.md 9): a version waiting for the
+	// restart, the last check and its error, the last fallback; absent outside the appliance.
+	Update *nodeupdate.Public `json:"update,omitempty"`
 	// StatusPort is the port of the read-only status page, 0 when it is off.
 	StatusPort int            `json:"statusPort,omitempty"`
 	Extra      map[string]any `json:"extra,omitempty"`

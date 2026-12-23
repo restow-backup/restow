@@ -26,6 +26,7 @@ AmbientCapabilities=
 ProtectSystem=strict
 ReadWritePaths=/srv/restow/data
 ReadOnlyPaths=-/run/restow-node
+ReadOnlyPaths=-/run/restow-node-update
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

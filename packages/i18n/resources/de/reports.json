@@ -905,7 +905,8 @@
       "node_alert_disk_errors": "Speicherknoten {object}: eine Platte zählt Fehler",
       "node_alert_scrub_uncorrectable": "Speicherknoten {object}: Prüflauf fand nicht reparierbare Fehler",
       "node_alert_scrub_overdue": "Speicherknoten {object}: Prüflauf überfällig",
-      "node_alert_disk_smart": "Speicherknoten {object}: eine Platte fällt aus (SMART)"
+      "node_alert_disk_smart": "Speicherknoten {object}: eine Platte fällt aus (SMART)",
+      "node_alert_update_fallback": "Speicherknoten {object}: Update auf {version} zurückgefallen"
     }
   },
   "toasts": {

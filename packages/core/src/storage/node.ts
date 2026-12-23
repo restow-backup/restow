@@ -126,6 +126,20 @@ export interface NodeStatus {
   }[];
   /** The port of the node's read-only status page, when it is on. */
   readonly statusPort?: number;
+  /**
+   * The appliance's own updates (docs/STORAGE-NODE.md 9): a version waiting for the restart, the
+   * last look for one and its error, and the last version that did not start and fell back.
+   */
+  readonly update?: {
+    readonly running: string;
+    readonly staged?: string;
+    readonly latest?: string;
+    readonly lastCheck?: string;
+    readonly lastError?: string;
+    readonly lastFallback?: { readonly version: string; readonly at: string };
+    readonly window: string;
+    readonly mirror?: boolean;
+  };
   readonly mail?: {
     readonly configured: boolean;
     readonly recipients: number;

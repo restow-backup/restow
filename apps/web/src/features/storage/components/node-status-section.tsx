@@ -107,6 +107,31 @@ export function nodeStatusLines(status: NodeStatusDto, language: string): NodeSt
   if (status.findings.includes("full_soon")) {
     lines.push({ key: "node.status.fullSoon", tone: "warning" });
   }
+  const update = status.update;
+  if (update?.lastFallback && status.findings.includes("update_fallback")) {
+    lines.push({
+      key: "node.status.updateFallback",
+      tone: "destructive",
+      values: {
+        version: update.lastFallback.version,
+        when: formatDateTime(update.lastFallback.at, language) ?? update.lastFallback.at,
+      },
+    });
+  }
+  if (update?.staged) {
+    lines.push({
+      key: update.window === "off" ? "node.status.updateStagedManual" : "node.status.updateStaged",
+      tone: "neutral",
+      values: { version: update.staged, window: update.window ?? "" },
+    });
+  }
+  if (update?.lastError) {
+    lines.push({
+      key: "node.status.updateFailed",
+      tone: "warning",
+      values: { error: update.lastError },
+    });
+  }
   if (status.mail && !status.mail.configured) {
     lines.push({ key: "node.status.mailOff", tone: "neutral" });
   } else if (status.mail?.lastError) {

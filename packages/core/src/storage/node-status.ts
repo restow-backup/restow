@@ -15,6 +15,8 @@ export const NODE_SPACE_WARNING = 0.8;
 export const NODE_SPACE_ERROR = 0.9;
 export const NODE_FULL_SOON_DAYS = 14;
 export const NODE_CLOCK_OFFSET_SECONDS = 10 * 60;
+/** A fallback after an update is reported for this long after it happened. */
+export const NODE_FALLBACK_DAYS = 14;
 
 export type NodeFindingCode =
   | "unreachable"
@@ -34,7 +36,9 @@ export type NodeFindingCode =
   | "disk_errors"
   | "scrub_uncorrectable"
   | "scrub_overdue"
-  | "disk_smart";
+  | "disk_smart"
+  // The appliance's updates (agent/internal/appliance/nodeupdate): a version fell back.
+  | "update_fallback";
 
 const APPLIANCE_CODES: ReadonlySet<string> = new Set([
   "pool_missing",
@@ -165,6 +169,22 @@ export function nodeFindings(input: NodeFindingInput): NodeFinding[] {
       code: finding.code as NodeFindingCode,
       level: finding.level === "error" ? "error" : "warning",
       values: { text: finding.text.slice(0, 300) },
+    });
+  }
+  const fallback = status.update?.lastFallback;
+  const fallbackAt = fallback ? Date.parse(fallback.at) : Number.NaN;
+  if (
+    fallback &&
+    Number.isFinite(fallbackAt) &&
+    input.now.getTime() - fallbackAt < NODE_FALLBACK_DAYS * 86_400_000
+  ) {
+    findings.push({
+      code: "update_fallback",
+      level: "warning",
+      values: {
+        version: fallback.version.slice(0, 64),
+        running: (status.update?.running ?? status.version).slice(0, 64),
+      },
     });
   }
   if (status.occupancyError) {

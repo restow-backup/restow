@@ -489,6 +489,17 @@ export interface NodeStatusDto {
   refusedLocked: number;
   refusedCertificates: number;
   mail?: { configured: boolean; lastError: string | null } | null;
+  /** The appliance's own updates (docs/STORAGE-NODE.md 9); absent for older servers. */
+  update?: {
+    running: string | null;
+    staged: string | null;
+    latest: string | null;
+    lastCheck: string | null;
+    lastError: string | null;
+    lastFallback: { version: string; at: string } | null;
+    window: string | null;
+    mirror: boolean;
+  } | null;
   statusPort?: number | null;
   appliance?: { poolState: string; profile: string | null; disks: number; missing: number } | null;
   findings: string[];

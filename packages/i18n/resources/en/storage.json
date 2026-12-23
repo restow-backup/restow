@@ -760,7 +760,11 @@
       "mailOff": "The node sends no mail of its own. Set it up so that it can warn you when {appName} goes silent (docs/STORAGE.md \"Storage nodes\").",
       "mailFailed": "The node could not send its last mail: {error}",
       "statusPage": "Open the node's status page",
-      "pool": "Data pool {profile}, {disks, plural, one {# disk} other {# disks}}: {state, select, ok {healthy} degraded {{missing, plural, one {# disk} other {# disks}} missing, replace at the console} unmirrored {some data not mirrored yet} errors {a disk counts errors} missing {not mounted} other {{state}}}"
+      "pool": "Data pool {profile}, {disks, plural, one {# disk} other {# disks}}: {state, select, ok {healthy} degraded {{missing, plural, one {# disk} other {# disks}} missing, replace at the console} unmirrored {some data not mirrored yet} errors {a disk counts errors} missing {not mounted} other {{state}}}",
+      "updateStaged": "Version {version} is ready and starts at the node's next restart window ({window}).",
+      "updateStagedManual": "Version {version} is ready; the node restarts into it only from its console.",
+      "updateFailed": "The node's last look for an update failed: {error}",
+      "updateFallback": "Version {version} did not start cleanly on the node ({when}); it runs the version before again and does not try that one again."
     }
   },
   "nodeSetup": {

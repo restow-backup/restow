@@ -560,10 +560,16 @@ jobs:
           sh integrations/storage-node/build.sh --version "$VERSION" --out "$RUNNER_TEMP/node" \
             --cert integrations/storage-node/secureboot.crt \
             --uki-signature "$RUNNER_TEMP/sig/restow-node_${VERSION}_amd64.efi.sig"
-          iso="restow-node-installer_${VERSION}_amd64.iso"
+          # The installer and the parts of an update (docs/STORAGE-NODE.md 9), with their hashes.
           mkdir -p "$RUNNER_TEMP/node-iso"
-          cp "$RUNNER_TEMP/node/$iso" "$RUNNER_TEMP/node-iso/"
-          (cd "$RUNNER_TEMP/node-iso" && sha256sum "$iso" > "$iso.sha256" && cat "$iso.sha256")
+          for f in "restow-node-installer_${VERSION}_amd64.iso" "restow-node-root_${VERSION}_amd64.erofs" \
+            "restow-node-verity_${VERSION}_amd64.img" "restow-node_${VERSION}_amd64.roothash" \
+            "restow-node_${VERSION}_amd64.efi"; do
+            cp "$RUNNER_TEMP/node/$f" "$RUNNER_TEMP/node-iso/"
+          done
+          (cd "$RUNNER_TEMP/node-iso" && sha256sum -- restow-node* | LC_ALL=C sort -k 2 > "$RUNNER_TEMP/node.sha256")
+          mv "$RUNNER_TEMP/node.sha256" "$RUNNER_TEMP/node-iso/node.sha256"
+          cat "$RUNNER_TEMP/node-iso/node.sha256"
 
       - name: QEMU, OVMF and the test tools
         run: |
@@ -634,15 +640,18 @@ jobs:
           sh integrations/storage-node/build.sh --version "$VERSION" --out "$RUNNER_TEMP/node" \
             --cert integrations/storage-node/secureboot.crt \
             --uki-signature "$RUNNER_TEMP/sig/restow-node_${VERSION}_amd64.efi.sig"
-          iso="restow-node-installer_${VERSION}_amd64.iso"
           mkdir -p "$RUNNER_TEMP/node-iso"
-          (cd "$RUNNER_TEMP/node" && sha256sum "$iso" > "$RUNNER_TEMP/node-iso/$iso.sha256")
+          (cd "$RUNNER_TEMP/node" && sha256sum -- "restow-node-installer_${VERSION}_amd64.iso" \
+            "restow-node-root_${VERSION}_amd64.erofs" "restow-node-verity_${VERSION}_amd64.img" \
+            "restow-node_${VERSION}_amd64.roothash" "restow-node_${VERSION}_amd64.efi" |
+            LC_ALL=C sort -k 2 > "$RUNNER_TEMP/node-iso/node.sha256")
+          cat "$RUNNER_TEMP/node-iso/node.sha256"
 
       - name: Keep the hash
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-node-iso-rebuild
-          path: ${{ runner.temp }}/node-iso/*.sha256
+          path: ${{ runner.temp }}/node-iso/node.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -697,20 +706,25 @@ jobs:
           pattern: release-node-iso*
           path: ${{ runner.temp }}/node
 
-      - name: Add the storage node installer to the checksums when both builds agree
+      - name: Add the storage node's files to the checksums when both builds agree
         if: needs.verify.outputs.node == 'true'
         run: |
           set -euo pipefail
-          name="restow-node-installer_${VERSION}_amd64.iso"
-          first="$(cut -d ' ' -f 1 "$RUNNER_TEMP/node/release-node-iso/$name.sha256")"
-          second="$(cut -d ' ' -f 1 "$RUNNER_TEMP/node/release-node-iso-rebuild/$name.sha256")"
-          have="$(sha256sum "$RUNNER_TEMP/node/release-node-iso/$name" | cut -d ' ' -f 1)"
-          if [ "$first" != "$second" ] || [ "$first" != "$have" ]; then
-            echo "::error::the two builds of the storage node installer differ ($first, $second); it is not listed or released."
+          # The installer and the parts of an update: both builds must have made the same five
+          # files, and these files must be the ones the first build hands over.
+          first="$RUNNER_TEMP/node/release-node-iso/node.sha256"
+          second="$RUNNER_TEMP/node/release-node-iso-rebuild/node.sha256"
+          [ "$(wc -l < "$first")" = 5 ] || { echo "::error::the storage node build lists $(wc -l < "$first") files, not 5."; exit 1; }
+          if ! cmp -s "$first" "$second"; then
+            echo "::error::the two builds of the storage node differ; nothing of it is listed or released."
+            diff "$first" "$second" || true
             exit 1
           fi
-          printf '%s  node/%s\n' "$first" "$name" >> "$RUNNER_TEMP/agent-dist/SHA256SUMS"
-          echo "::notice::node/$name SHA-256 $first (both builds)"
+          (cd "$RUNNER_TEMP/node/release-node-iso" && sha256sum -c --quiet node.sha256)
+          while read -r sum name; do
+            printf '%s  node/%s\n' "$sum" "$name" >> "$RUNNER_TEMP/agent-dist/SHA256SUMS"
+            echo "::notice::node/$name SHA-256 $sum (both builds)"
+          done < "$first"
 
       - name: Hand the checksums with the ISO line to the signature job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -748,7 +762,7 @@ jobs:
             done < "$sums"
             echo "::notice::Before signing: submit windows-amd64/restow-agent.exe and restic.exe of this build to Microsoft (https://www.microsoft.com/wdsi/filesubmission, Software developer) unless they were submitted for this prerelease already (docs/WINDOWS-AGENT.md, section 15)."
           fi
-          echo "::notice::Rebuild the recovery ISO (and the storage node installer) from the tag on your own Docker host (scripts/release/rebuild-iso.sh $GITHUB_REF_NAME prints the command), then sign: scripts/release/sign-agent.sh $GITHUB_REF_NAME --key <private key> --iso-sha256 <hex> [--node-iso-sha256 <hex>]"
+          echo "::notice::Rebuild the recovery ISO (and the storage node installer) from the tag on your own Docker host (scripts/release/rebuild-iso.sh $GITHUB_REF_NAME prints the command), then sign: scripts/release/sign-agent.sh $GITHUB_REF_NAME --key <private key> --iso-sha256 <hex> [--node-sha256 <hex>]"
 
   agent-signature:
     name: Agent signature (maintainer, offline)
@@ -1461,6 +1475,8 @@ jobs:
               echo
               echo "restow-node_${VERSION}_amd64-unsigned.efi and restow-node_${VERSION}_amd64.efi.sig are its kernel image as built and the detached signature: a rebuild from the tag (integrations/storage-node/build.sh --uki-signature) gives the same installer ISO."
               echo
+              echo "restow-node-root_${VERSION}_amd64.erofs, restow-node-verity_${VERSION}_amd64.img, restow-node_${VERSION}_amd64.roothash and restow-node_${VERSION}_amd64.efi are the parts of an update: installed nodes fetch them themselves, check them against the node/ lines of the signed agent-SHA256SUMS with the release key built into them and write them into their other slot (docs/STORAGE-NODE.md 9)."
+              echo
             fi
             echo "restow-db-clients_${VERSION}_sources.tar and restow-db-clients_${VERSION}_sources.txt are the source code of the MySQL and MariaDB client programs in the application images (GPL-2.0), of exactly the versions in them; restow-lab_${VERSION}_sources.tar and restow-lab_${VERSION}_sources.txt those of the Debian packages in the recovery lab image."
             echo
@@ -1528,17 +1544,25 @@ jobs:
           name: release-node-iso
           path: node-assets
 
-      - name: The installer is the one the signed checksums name
+      - name: The storage node's files are the ones the signed checksums name
         if: needs.verify.outputs.node == 'true'
         run: |
           set -euo pipefail
-          name="restow-node-installer_${VERSION}_amd64.iso"
-          sum="$(sha256sum "node-assets/$name" | cut -d ' ' -f 1)"
-          grep -qx "$sum  node/$name" agent-signed/agent-SHA256SUMS || {
-            echo "::error::node-assets/$name is not the installer of the signed agent-SHA256SUMS."
+          rm -f node-assets/node.sha256
+          count=0
+          for path in node-assets/*; do
+            name="$(basename "$path")"
+            sum="$(sha256sum "$path" | cut -d ' ' -f 1)"
+            grep -qx "$sum  node/$name" agent-signed/agent-SHA256SUMS || {
+              echo "::error::node-assets/$name is not the file of the signed agent-SHA256SUMS."
+              exit 1
+            }
+            count=$((count + 1))
+          done
+          [ "$(grep -c '  node/' agent-signed/agent-SHA256SUMS)" = "$count" ] || {
+            echo "::error::the signed agent-SHA256SUMS lists other storage node files than the build handed over."
             exit 1
           }
-          rm -f "node-assets/$name.sha256"
 
       - name: Publish the GitHub release
         env:

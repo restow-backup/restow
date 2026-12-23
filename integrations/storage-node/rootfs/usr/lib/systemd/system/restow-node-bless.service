@@ -20,6 +20,10 @@ ProtectSystem=strict
 # mount of the EFI system partition. /sys stays writable: udev reads the new partition names.
 StateDirectory=restow-node
 StateDirectoryMode=0700
+# The update state for the node's service (restow-store reports it to Restow).
+RuntimeDirectory=restow-node-update
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
 ReadWritePaths=/run
 ProtectHome=yes
 PrivateTmp=yes

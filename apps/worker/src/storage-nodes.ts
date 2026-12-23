@@ -127,6 +127,8 @@ export function alertMessage(
       return `The storage node ${target} reports about its disks: ${values.text ?? code}`;
     case "scan_failed":
       return `The storage node ${target} could not count what it holds: ${values.error ?? ""}`;
+    case "update_fallback":
+      return `The storage node ${target} did not start version ${values.version} cleanly and runs ${values.running} again; it does not try that version again.`;
     default:
       return `The storage node ${target} reports: ${code}`;
   }

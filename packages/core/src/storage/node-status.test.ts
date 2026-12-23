@@ -113,4 +113,38 @@ describe("storage node findings", () => {
       ),
     ).toBeNull();
   });
+
+  it("reports an update that fell back for two weeks", () => {
+    const update = (at: string) => ({
+      running: "0.7.1",
+      window: "03:30",
+      lastFallback: { version: "0.7.2", at },
+    });
+    expect(
+      nodeFindings({
+        status: status({ delivery: "iso", update: update("2026-12-20T03:40:00Z") }),
+        error: null,
+        now: NOW,
+      }),
+    ).toEqual([
+      { code: "update_fallback", level: "warning", values: { version: "0.7.2", running: "0.7.1" } },
+    ]);
+    expect(
+      nodeFindings({
+        status: status({ delivery: "iso", update: update("2026-11-01T03:40:00Z") }),
+        error: null,
+        now: NOW,
+      }),
+    ).toEqual([]);
+    expect(
+      nodeFindings({
+        status: status({
+          delivery: "iso",
+          update: { running: "0.7.1", window: "03:30", staged: "0.7.2" },
+        }),
+        error: null,
+        now: NOW,
+      }),
+    ).toEqual([]);
+  });
 });

@@ -45,6 +45,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/restow-backup/restow/agent/internal/appliance/nodeupdate"
 	"github.com/restow-backup/restow/agent/internal/appliance/pool"
 	"github.com/restow-backup/restow/agent/internal/buildinfo"
 	"github.com/restow-backup/restow/agent/internal/cmdrun"
@@ -241,6 +242,7 @@ func serve(args []string, stderr io.Writer) int {
 	flags.Var(&hostNames, "name", "a name Restow reaches the node under (repeatable)")
 	appliance := flags.Bool("appliance", os.Getenv("RESTOW_STORE_APPLIANCE") == "1", "run as the appliance: report the data pool that restow-store maintain looks after")
 	applianceStatus := flags.String("appliance-status", applianceStatusFile, "the status file of restow-store maintain")
+	updateStatus := flags.String("update-status", nodeupdate.PublicFile, "the appliance's update state (restow-node-console update)")
 	statusListen := flags.String("status-listen", os.Getenv("RESTOW_STORE_STATUS_LISTEN"), "address of the read-only status page (off when empty), e.g. :8444")
 	statusAllow := flags.String("status-allow", os.Getenv("RESTOW_STORE_STATUS_ALLOW"), "networks the status page answers, comma separated (all when empty)")
 	pairCode := flags.String("pair-code", os.Getenv("RESTOW_STORE_PAIR_CODE"), "pair once with this code from Restow after starting")
@@ -318,6 +320,8 @@ func serve(args []string, stderr io.Writer) int {
 			status := pool.ReadStatus(statusFile, time.Now())
 			return &status
 		}
+		updateFile := *updateStatus
+		api.Update = func() *nodeupdate.Public { return nodeupdate.ReadPublic(updateFile) }
 		if api.Delivery == "" {
 			api.Delivery = "iso"
 		}

@@ -16,6 +16,8 @@ profile restow-store flags=(enforce) {
   /etc/ssl/certs/** r,
   /usr/share/ca-certificates/** r,
   /run/restow-node/pool.json r,
+  # The update state the updater publishes (docs/STORAGE-NODE.md 9).
+  /run/restow-node-update/update.json r,
   /var/lib/restow-node/status.env r,
   /srv/restow/data/ r,
   /srv/restow/data/** rwkl,

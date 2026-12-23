@@ -117,6 +117,11 @@ private repository.
     console's "Updates" menu shows the state, looks and restarts now, and takes a mirror of the
     release page for nodes without internet. A start that fails in the initrd now restarts
     (`rd.emergency=reboot`) instead of waiting.
+    Releases list the parts of an update next to the installer ISO under `node/` in
+    `agent-SHA256SUMS`, only when both builds made the same five files; `sign-agent.sh` takes
+    `--node-sha256` (one hash over these lines, printed by `rebuild-iso.sh`) instead of
+    `--node-iso-sha256`. The node reports its update state in its signed status: the repository
+    card shows a waiting version, a failed look and a fallback, and a fallback raises an alert.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
 

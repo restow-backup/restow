@@ -544,6 +544,32 @@ func TestHTTPSourceChecksTheSignature(t *testing.T) {
 	}
 }
 
+func TestThePublicState(t *testing.T) {
+	v0, v1 := newFakeRelease("0.7.0"), newFakeRelease("0.7.1")
+	sys := newFakeSystem(t, v0)
+	state := t.TempDir()
+	public := filepath.Join(t.TempDir(), "run", "update.json")
+	if ReadPublic(public) != nil {
+		t.Fatal("nothing published yet")
+	}
+	u := updater(sys, &memSource{latest: v1}, "0.7.0", state)
+	u.PublicFile = public
+	if _, err := u.Check(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	p := ReadPublic(public)
+	if p == nil || p.Running != "0.7.0" || p.Staged != "0.7.1" || p.Window != DefaultWindow || p.Mirror || p.LastCheck.IsZero() {
+		t.Fatalf("public %+v", p)
+	}
+	info, _ := os.Stat(public)
+	if info.Mode().Perm() != 0o644 {
+		t.Fatalf("mode %v", info.Mode())
+	}
+	if PublicOf(State{Running: "0.7.1", Staged: "0.7.1"}, Settings{Window: "off", Source: "https://m/x"}).Staged != "" {
+		t.Fatal("a staged version that runs is no longer staged")
+	}
+}
+
 func TestParseLayout(t *testing.T) {
 	v0 := newFakeRelease("0.7.0")
 	sys := newFakeSystem(t, v0)

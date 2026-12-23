@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/restow-backup/restow/agent/internal/appliance/nodeupdate"
 	"github.com/restow-backup/restow/agent/internal/appliance/pool"
 	"io"
 	"log/slog"
@@ -131,6 +132,8 @@ type Server struct {
 	StatusPort int
 	// Appliance reports the appliance's disks (nil for a container or program).
 	Appliance func() *pool.Status
+	// Update reports the appliance's updates (nil for a container or program).
+	Update func() *nodeupdate.Public
 	// MaxObjectBytes bounds one upload (restic packs and chunk packs stay far below it).
 	MaxObjectBytes int64
 }
@@ -344,6 +347,9 @@ func (s *Server) Snapshot() Status {
 			status.Appliance = appliance
 			status.ApplianceFindings = appliance.Findings(time.Now(), ScrubOverdue)
 		}
+	}
+	if s.Update != nil {
+		status.Update = s.Update()
 	}
 	return status
 }

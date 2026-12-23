@@ -37,6 +37,17 @@ export interface NodeStatusDto {
   statusPort: number | null;
   /** The node's own mail (docs/STORAGE-NODE.md 11): set up, and its last error. */
   mail: { configured: boolean; lastError: string | null } | null;
+  /** The appliance's own updates (docs/STORAGE-NODE.md 9). */
+  update: {
+    running: string | null;
+    staged: string | null;
+    latest: string | null;
+    lastCheck: string | null;
+    lastError: string | null;
+    lastFallback: { version: string; at: string } | null;
+    window: string | null;
+    mirror: boolean;
+  } | null;
   findings: string[];
 }
 
@@ -60,6 +71,26 @@ function applianceOf(appliance: Json | null): NodeStatusDto["appliance"] {
     profile: Array.isArray(data) && typeof data[0] === "string" ? data.join("/") : null,
     disks: devices.length,
     missing: devices.filter((device) => device?.missing === true).length,
+  };
+}
+
+function updateOf(update: Json | null): NodeStatusDto["update"] {
+  if (!update) {
+    return null;
+  }
+  const fallback = obj(update.lastFallback);
+  const fallbackVersion = str(fallback?.version);
+  const fallbackAt = str(fallback?.at);
+  return {
+    running: str(update.running),
+    staged: str(update.staged),
+    latest: str(update.latest),
+    lastCheck: str(update.lastCheck),
+    lastError: str(update.lastError)?.slice(0, 300) ?? null,
+    lastFallback:
+      fallbackVersion && fallbackAt ? { version: fallbackVersion, at: fallbackAt } : null,
+    window: str(update.window),
+    mirror: update.mirror === true,
   };
 }
 
@@ -98,6 +129,7 @@ export function toNodeStatusDto(row: typeof storageNodeSamples.$inferSelect): No
     refusedCertificates: num(iface.refusedCertificates) ?? 0,
     statusPort: num(status.statusPort),
     appliance: applianceOf(obj(status.appliance)),
+    update: row.ok ? updateOf(obj(status.update)) : null,
     mail: row.ok
       ? {
           configured: obj(status.mail)?.configured === true,

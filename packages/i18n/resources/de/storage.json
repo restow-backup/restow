@@ -760,7 +760,11 @@
       "mailOff": "Der Knoten verschickt keine eigenen Mails. Richten Sie sie ein, damit er warnt, wenn {appName} verstummt (docs/STORAGE.md \"Storage nodes\").",
       "mailFailed": "Der Knoten konnte seine letzte Mail nicht senden: {error}",
       "statusPage": "Statusseite des Knotens öffnen",
-      "pool": "Datenverbund {profile}, {disks, plural, one {# Platte} other {# Platten}}: {state, select, ok {in Ordnung} degraded {{missing, plural, one {# Platte fehlt} other {# Platten fehlen}}, an der Konsole tauschen} unmirrored {noch nicht alle Daten gespiegelt} errors {eine Platte zählt Fehler} missing {nicht eingehängt} other {{state}}}"
+      "pool": "Datenverbund {profile}, {disks, plural, one {# Platte} other {# Platten}}: {state, select, ok {in Ordnung} degraded {{missing, plural, one {# Platte fehlt} other {# Platten fehlen}}, an der Konsole tauschen} unmirrored {noch nicht alle Daten gespiegelt} errors {eine Platte zählt Fehler} missing {nicht eingehängt} other {{state}}}",
+      "updateStaged": "Version {version} ist bereit und startet im nächsten Neustartfenster des Knotens ({window}).",
+      "updateStagedManual": "Version {version} ist bereit; der Knoten startet sie nur über seine Konsole neu.",
+      "updateFailed": "Die letzte Update-Suche des Knotens ist fehlgeschlagen: {error}",
+      "updateFallback": "Version {version} ist auf dem Knoten nicht sauber gestartet ({when}); er läuft wieder mit der vorigen Version und versucht diese nicht erneut."
     }
   },
   "nodeSetup": {

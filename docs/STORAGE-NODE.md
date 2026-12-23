@@ -76,8 +76,14 @@ freien Slot, liest sie zurück und legt ihre UKI mit drei Versuchen ins Startmen
 wird im Wartungsfenster (Standard 03:30, an der Konsole änderbar oder aus). Nach einem sauberen
 Start markiert der Knoten die Version als gut, sonst startet er neu; nach drei Fehlversuchen
 startet systemd-boot die vorige Version, die den Rückfall vermerkt und die Version nicht erneut
-versucht. Die CI spielt das in QEMU durch (`test/update.sh`). Offen: die Teile im Release
-(`release.yml`, Prüfung beim Signieren) und der Update-Zustand in Restow.
+versucht. Die CI spielt das in QEMU durch (`test/update.sh`). Das Release führt die vier Teile
+eines Updates (Root, Verity-Baum, Root-Hash, signierte UKI) neben dem Installer-ISO in
+`agent-SHA256SUMS` unter `node/`, nur wenn beide Builds dieselben fünf Dateien gemacht haben;
+`rebuild-iso.sh` baut sie ein drittes Mal, und `sign-agent.sh --node-sha256` signiert nur, wenn
+der Hash über die fünf `node/`-Zeilen gleich ist. Der Knoten meldet seinen Update-Zustand im
+signierten Status (`update`); Restow zeigt ein bereitstehendes Update, einen Fehler der letzten
+Suche und einen Rückfall an der Repository-Karte und alarmiert bei einem Rückfall
+(`update_fallback`, 14 Tage lang). Offen in N5: Tests auf echter Hardware.
 
 Entscheidung des Maintainers (November 2026):
 

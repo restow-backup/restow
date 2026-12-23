@@ -21,7 +21,8 @@
 #   3. waits for agent-SHA256SUMS on the DRAFT release, downloads the run's agent build
 #      (artifact agent-dist), and checks the linux-amd64 files against the list;
 #   4. builds the recovery ISO with integrations/recovery/build.sh from this clone;
-#   5. compares both ISOs with the list's recovery/ and node/ lines and prints the command
+#   5. compares the recovery ISO with the list's recovery/ line and the storage node's files
+#      (installer and update parts) with its node/ lines, and prints the command
 #      that signs the release.
 # On a difference the ISO stays in <dir>/iso (or <dir>/node) for a comparison
 # (integrations/recovery/README.md). Start it once the draft has the unsigned UKI (some
@@ -155,7 +156,11 @@ if [ -f "$ROOT/integrations/storage-node/secureboot.crt" ]; then
   echo "Storage node: building the installer ISO with the signature"
   sh "$ROOT/integrations/storage-node/build.sh" --version "$version" --out "$out/node" \
     --cert "$ROOT/integrations/storage-node/secureboot.crt" --uki-signature "$out/$uki.efi.sig"
-  node_have=$(sha256sum "$out/node/restow-node-installer_${version}_amd64.iso" | cut -d ' ' -f 1)
+  # The installer and the parts of an update, as agent-SHA256SUMS lists them (node/...).
+  node_have=$(cd "$out/node" && sha256sum -- "restow-node-installer_${version}_amd64.iso" \
+    "restow-node-root_${version}_amd64.erofs" "restow-node-verity_${version}_amd64.img" \
+    "restow-node_${version}_amd64.roothash" "restow-node_${version}_amd64.efi" |
+    sed 's#  #  node/#' | LC_ALL=C sort -k 2)
 fi
 
 wait_asset agent-SHA256SUMS
@@ -189,19 +194,21 @@ if [ "$have" != "$want" ]; then
 fi
 node_flag=''
 if [ -n "$node_have" ]; then
-  node_name="restow-node-installer_${version}_amd64.iso"
-  node_want=$(sed -n "s#^\\([0-9a-f]\\{64\\}\\)  node/$node_name\$#\\1#p" "$out/agent-SHA256SUMS")
-  [ -n "$node_want" ] || die "agent-SHA256SUMS of $tag lists no node/$node_name"
+  node_want=$(grep '  node/' "$out/agent-SHA256SUMS" | LC_ALL=C sort -k 2 || true)
+  [ -n "$node_want" ] || die "agent-SHA256SUMS of $tag lists no node/ files"
   echo
-  echo "Storage node installer: node/$node_name"
-  echo "  CI builds:  $node_want"
-  echo "  rebuilt:    $node_have"
+  echo "Storage node (installer and update parts):"
+  echo "  CI builds:"
+  printf '%s\n' "$node_want" | sed 's/^/    /'
+  echo "  rebuilt:"
+  printf '%s\n' "$node_have" | sed 's/^/    /'
   if [ "$node_have" != "$node_want" ]; then
     echo
-    echo "DIFFERENT: do not sign. The ISO built here is $out/node/$node_name."
+    echo "DIFFERENT: do not sign. The files built here are in $out/node."
     exit 1
   fi
-  node_flag=" --node-iso-sha256 $node_have"
+  # One hash over the node/ lines: sign-agent.sh computes it from the list it signs.
+  node_flag=" --node-sha256 $(printf '%s\n' "$node_have" | sha256sum | cut -d ' ' -f 1)"
 fi
 echo
 echo "EQUAL. Sign on the signing machine (with --key, unless RESTOW_AGENT_SIGNING_KEY is set):"

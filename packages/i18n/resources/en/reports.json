@@ -905,7 +905,8 @@
       "node_alert_disk_errors": "Storage node {object}: a disk counts errors",
       "node_alert_scrub_uncorrectable": "Storage node {object}: scrub found errors it could not repair",
       "node_alert_scrub_overdue": "Storage node {object}: scrub overdue",
-      "node_alert_disk_smart": "Storage node {object}: a disk is failing (SMART)"
+      "node_alert_disk_smart": "Storage node {object}: a disk is failing (SMART)",
+      "node_alert_update_fallback": "Storage node {object}: update to {version} fell back"
     }
   },
   "toasts": {

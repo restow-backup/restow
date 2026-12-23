@@ -52,6 +52,21 @@ type Updater struct {
 	Now     func() time.Time
 	// Log gets one line per step (the journal).
 	Log io.Writer
+	// PublicFile: where the state is published for the node's service ("" = nowhere).
+	PublicFile string
+}
+
+// save writes the state and publishes it.
+func (u *Updater) save(st State) error {
+	if err := SaveState(u.StateDir, st); err != nil {
+		return err
+	}
+	if u.PublicFile != "" {
+		if err := WritePublic(u.PublicFile, st, LoadSettings(u.StateDir)); err != nil {
+			u.logf("publishing the update state: %v", err)
+		}
+	}
+	return nil
 }
 
 func (u *Updater) now() time.Time {
@@ -108,7 +123,7 @@ func (u *Updater) Check(ctx context.Context) (Outcome, error) {
 	} else {
 		st.LastError = ""
 	}
-	if saveErr := SaveState(u.StateDir, st); saveErr != nil && err == nil {
+	if saveErr := u.save(st); saveErr != nil && err == nil {
 		err = saveErr
 	}
 	return outcome, err
@@ -489,7 +504,7 @@ func (u *Updater) Bless(ctx context.Context) (BlessResult, error) {
 	if trial != nil {
 		state, err := u.Sys.SystemState(ctx)
 		if err != nil || state != "running" {
-			_ = SaveState(u.StateDir, st)
+			_ = u.save(st)
 			if err == nil {
 				reason := ErrUnhealthy
 				if !fallback {
@@ -508,7 +523,7 @@ func (u *Updater) Bless(ctx context.Context) (BlessResult, error) {
 		result.Blessed = true
 		u.logf("version %s started cleanly and is marked good", u.Running)
 	}
-	return result, SaveState(u.StateDir, st)
+	return result, u.save(st)
 }
 
 // RestartIfDue restarts the node when a staged version waits and now lies in the restart window.

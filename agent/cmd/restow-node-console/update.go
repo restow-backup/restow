@@ -115,11 +115,12 @@ func newUpdater(state string) *nodeupdate.Updater {
 	// A mirror set at the console, else the project's release page.
 	base := nodeupdate.LoadSettings(state).Source
 	return &nodeupdate.Updater{
-		Sys:      nodeSystem{runner: cmdrun.ExecRunner{Timeout: 5 * time.Minute}},
-		Src:      &nodeupdate.HTTPSource{Client: &http.Client{Transport: transport}, Base: base, Key: key},
-		StateDir: state,
-		Running:  buildinfo.Version,
-		Log:      os.Stdout,
+		Sys:        nodeSystem{runner: cmdrun.ExecRunner{Timeout: 5 * time.Minute}},
+		Src:        &nodeupdate.HTTPSource{Client: &http.Client{Transport: transport}, Base: base, Key: key},
+		StateDir:   state,
+		Running:    buildinfo.Version,
+		Log:        os.Stdout,
+		PublicFile: nodeupdate.PublicFile,
 	}
 }
 
@@ -217,7 +218,19 @@ func (d *deps) UpdateWindow() string { return nodeupdate.LoadSettings(d.state).W
 func (d *deps) SetUpdateWindow(window string) error {
 	s := nodeupdate.LoadSettings(d.state)
 	s.Window = window
-	return nodeupdate.SaveSettings(d.state, s)
+	if err := nodeupdate.SaveSettings(d.state, s); err != nil {
+		return err
+	}
+	d.publishUpdate()
+	return nil
+}
+
+// publishUpdate refreshes what the service reports after a change at the console.
+func (d *deps) publishUpdate() {
+	if st, err := nodeupdate.LoadState(d.state); err == nil {
+		st.Running = buildinfo.Version
+		_ = nodeupdate.WritePublic(nodeupdate.PublicFile, st, nodeupdate.LoadSettings(d.state))
+	}
 }
 
 func (d *deps) UpdateSource() string { return nodeupdate.LoadSettings(d.state).Source }
@@ -225,7 +238,11 @@ func (d *deps) UpdateSource() string { return nodeupdate.LoadSettings(d.state).S
 func (d *deps) SetUpdateSource(source string) error {
 	s := nodeupdate.LoadSettings(d.state)
 	s.Source = source
-	return nodeupdate.SaveSettings(d.state, s)
+	if err := nodeupdate.SaveSettings(d.state, s); err != nil {
+		return err
+	}
+	d.publishUpdate()
+	return nil
 }
 
 // CheckUpdate runs the update unit (in its own sandbox) and waits for it.
