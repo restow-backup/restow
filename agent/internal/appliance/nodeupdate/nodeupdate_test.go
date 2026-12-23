@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -561,8 +562,8 @@ func TestThePublicState(t *testing.T) {
 	if p == nil || p.Running != "0.7.0" || p.Staged != "0.7.1" || p.Window != DefaultWindow || p.Mirror || p.LastCheck.IsZero() {
 		t.Fatalf("public %+v", p)
 	}
-	info, _ := os.Stat(public)
-	if info.Mode().Perm() != 0o644 {
+	// Windows has no Unix modes; the node runs Linux.
+	if info, _ := os.Stat(public); runtime.GOOS != "windows" && info.Mode().Perm() != 0o644 {
 		t.Fatalf("mode %v", info.Mode())
 	}
 	if PublicOf(State{Running: "0.7.1", Staged: "0.7.1"}, Settings{Window: "off", Source: "https://m/x"}).Staged != "" {

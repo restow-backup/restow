@@ -87,8 +87,10 @@ chroot "$root" systemctl enable restow-store.service restow-node-maintain.servic
   restow-node-lockdown.service restow-node-pool.service restow-node-update.timer \
   restow-node-bless.timer restow-node-restart.timer systemd-networkd.service \
   systemd-resolved.service systemd-timesyncd.service apparmor.service
+# systemd-networkd-persistent-storage only keeps leases and the like on /var; the node does not
+# need them, and in the boot checks it failed now and then on a restart.
 chroot "$root" systemctl mask apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
-  e2scrub_reap.service
+  e2scrub_reap.service systemd-networkd-persistent-storage.service
 
 echo "==> The initrd (systemd, dm-verity, erofs)"
 kver=$(basename "$(ls -d "$root"/usr/lib/modules/*)")
