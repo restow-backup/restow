@@ -87,14 +87,14 @@ export function NodeSetupTabs({ installer }: { installer: NodeInstaller }) {
         <TabsTrigger value="appliance" data-slot="node-setup-tab-appliance">
           {t("nodeSetup.tabs.appliance")}
         </TabsTrigger>
-        <TabsTrigger value="container" data-slot="node-setup-tab-container">
+        <TabsTrigger value="image" data-slot="node-setup-tab-container">
           {t("nodeSetup.tabs.container")}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="appliance" className="space-y-4 pt-2">
         <ApplianceSetup installer={installer} />
       </TabsContent>
-      <TabsContent value="container" className="space-y-4 pt-2">
+      <TabsContent value="image" className="space-y-4 pt-2">
         <ContainerSetup installer={installer} />
       </TabsContent>
       <TrustNote fingerprint={installer.releaseKeyFingerprint} />
