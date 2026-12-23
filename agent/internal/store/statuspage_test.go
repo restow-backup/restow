@@ -103,7 +103,7 @@ func TestTheStatusPageShowsTheUpdates(t *testing.T) {
 	page := renderStatusPage(Status{Version: "0.7.0", Update: &nodeupdate.Public{
 		Running: "0.7.0", Staged: "0.7.2", Latest: "0.7.2", LastCheck: now, Window: "03:30",
 		LastFallback: &nodeupdate.Fallback{Version: "0.7.1", At: now.Add(-time.Hour)},
-		LastError: "release <page> unreachable",
+		LastError:    "release <page> unreachable",
 	}}, now)
 	for _, want := range []string{
 		"<h2>Updates</h2>", "Waiting for the restart</th><td>0.7.2", "daily at 03:30",
