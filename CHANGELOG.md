@@ -131,8 +131,9 @@ private repository.
     belongs to and reads with it. The node knows such a reader by its public key only. Before,
     the appliance's console showed the access file (about 2 KB of certificates and a key) on the
     screen, which could not be copied by hand. The console now also writes the access file onto
-    a USB stick with FAT on request (it loads the USB storage drivers at boot for that, mounts
-    the stick without running anything from it, and unmounts it right after), and withdraws
+    a USB stick with FAT on request (the hardening no longer blocks the USB storage drivers, which
+    the node now loads at boot; nothing is mounted by itself, the console mounts the stick without
+    running anything from it and unmounts it right after), and withdraws
     every emergency access with `REVOKE`.
 
 ### Changed

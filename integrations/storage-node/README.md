@@ -82,7 +82,7 @@ The files under `rootfs/` that the build copies into the image as they are:
 | `usr/lib/modules-load.d/restow-node.conf` | btrfs, nftables and keyboard modules, loaded before the module lockdown |
 | `etc/systemd/system/*` | Masks: no getty, no serial or container login, no rescue, emergency or debug shell, no Ctrl+Alt+Del, no SSH |
 | `usr/lib/sysctl.d/90-restow-node.conf` | Kernel settings of section 8 |
-| `usr/lib/modprobe.d/restow-node.conf` | No FireWire, Thunderbolt, USB storage or Bluetooth |
+| `usr/lib/modprobe.d/restow-node.conf` | No FireWire, Thunderbolt or Bluetooth; USB storage only for the emergency access file the console writes on request |
 | `etc/apparmor.d/*` | Profiles of the service and of the care |
 
 `test/unit.sh` checks them without building anything: systemd verifies the units and scores the

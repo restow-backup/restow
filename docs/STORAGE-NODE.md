@@ -382,7 +382,9 @@ Ist der Restow-Server verloren, hat niemand mehr sein Client-Zertifikat. Zwei We
   Knotenzertifikats und eine Prüfsumme; die Adresse steht nicht darin. Der Knoten kennt den
   Leser nur am SHA-256 seines öffentlichen Schlüssels und nimmt jedes Zertifikat mit diesem
   Schlüssel an, so dass `restow-restore` sich sein Zertifikat selbst ausstellt
-  (`agent/internal/store/accesscode.go`, `packages/core/src/storage/node-access-code.ts`).
+  (`agent/internal/store/accesscode.go`, `packages/core/src/storage/node-access-code.ts`). Für
+  den USB-Stick sperrt die Härtung (Abschnitt 8) die USB-Speichertreiber nicht mehr; der Knoten
+  hängt nichts selbst ein, die Konsole nur FAT auf Wunsch, ohne etwas davon auszuführen.
 - **Neue Instanz anbinden** (Abschnitt 5): Der neue Server übernimmt die vorhandenen Daten wie
   heute beim Wiederherstellungsmodus; die Sperren laufen weiter.
 
