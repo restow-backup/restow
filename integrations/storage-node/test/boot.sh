@@ -32,8 +32,9 @@ fail() {
   if python3 "$HERE/vmkeys.py" "$work/mon.sock" "<shot:$work/screen.ppm>" 2>/dev/null; then
     convert "$work/screen.ppm" "$work/screen-failed.png" 2>/dev/null || true
   fi
-  # And the console's status (the service's state and its last log lines), when the menu is up.
-  if python3 "$HERE/vmkeys.py" "$work/mon.sock" "1<ret><wait:5><shot:$work/status.ppm>" 2>/dev/null; then
+  # And the console's status (the service's state and its last log lines): the password first
+  # (at the menu it is only a wrong choice), then item 1.
+  if python3 "$HERE/vmkeys.py" "$work/mon.sock" "correct-horse-battery<ret><wait:3>1<ret><wait:5><shot:$work/status.ppm>" 2>/dev/null; then
     convert "$work/status.ppm" "$work/screen-status.png" 2>/dev/null || true
   fi
   for log in "$work"/serial-*.log; do echo "== $log"; tail -40 "$log"; done
