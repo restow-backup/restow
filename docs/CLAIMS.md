@@ -1323,6 +1323,161 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Belegt gegen: Logik (Einheitentest ohne Fremdsystem, Job test in ci.yml)
 - Stand: belegt
 
+## Speicherknoten (NODE)
+
+Was ein Speicherknoten verspricht: Sperren, die er selbst durchsetzt, die eigene Uhr, das Anbinden, der Notfall-Lesezugang, die Appliance mit Installer und Updates.
+
+### NODE-001
+- Aussage: Unter seiner Sperre lässt sich eine Sicherung auf einem Speicherknoten weder überschreiben noch löschen, und eine Sperre lässt sich nur verlängern, auch mit dem vollen Zugang des Restow-Servers. Restow behandelt die Ablehnung als „noch nicht“ und löscht erst nach dem Ende der Sperre.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitte „What a node protects against“ und „Locks“), packages/i18n/resources/en/storage.json (`node.description`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/store_test.go, agent/internal/store/server_test.go, packages/core/src/storage/node.store.test.ts
+- Belegt gegen: Logik (der Dienst restow-store selbst, Job agent in ci.yml; node.store.test.ts spricht über HTTPS mit dem gebauten Programm, Job test in ci.yml)
+- Stand: belegt
+- Hinweis: Gegen Root auf dem Wirt eines Knotens im Container hilft das nicht (der Leitfaden sagt es); das leistet nur die Appliance.
+
+### NODE-002
+- Aussage: Alle Sicherungsdaten bekommen auf dem Knoten mindestens seine Mindestsperre (30 Tage, wenn nichts anderes eingestellt ist), auch wenn Restow keine Sperre mitschickt; ein späteres Sperrdatum von Restow gilt.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „What a node protects against“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/store_test.go, agent/internal/store/server_test.go
+- Belegt gegen: Logik (Job agent in ci.yml)
+- Stand: belegt
+
+### NODE-003
+- Aussage: Der Knoten läuft nach seiner eigenen Uhr: Sie folgt der Systemuhr vorwärts um höchstens eine Stunde am Tag, ein größerer Sprung wartet auf eine Bestätigung am Knoten, und bis dahin hält jede Sperre. Eine zurückgestellte Systemuhr ändert nichts.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „The node's own clock“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/clock_test.go
+- Belegt gegen: Logik (Job agent in ci.yml)
+- Stand: belegt
+
+### NODE-004
+- Aussage: Sperren überstehen einen Neustart des Knotens und eine abgerissene Zeile im Journal.
+- Fundstelle: docs/STORAGE-NODE.md (Abschnitt 15, „Abbruch“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/store_test.go
+- Belegt gegen: Logik (Job agent in ci.yml)
+- Stand: belegt
+- Hinweis: Ein Stromausfall mitten in einem Schreibvorgang ist als abgerissene Journalzeile nachgestellt, nicht an einem echten Dateisystem.
+
+### NODE-005
+- Aussage: Beim Anbinden nimmt der Knoten nur den Schlüssel an, dessen Fingerabdruck im Code steht; ein abgelehntes Anbinden nimmt nichts an. Restow spricht danach nur mit dem gekoppelten Knoten und nur mit dem dabei signierten Zertifikat.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „How pairing works“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/pair_test.go, apps/api/src/features/storage/node-pairing.store.test.ts, apps/api/src/features/storage/node-pairing.pg.test.ts, packages/core/src/storage/node.store.test.ts
+- Belegt gegen: Logik (restow-store und die API, Job agent in ci.yml und Job test in ci.yml mit PostgreSQL)
+- Stand: belegt
+
+### NODE-006
+- Aussage: Ein Notfall-Lesezugang darf lesen und auflisten, sonst nichts: Der Knoten lehnt jeden Schreibversuch damit ab.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „When the Restow server is lost“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/pair_test.go
+- Belegt gegen: Logik (Job agent in ci.yml)
+- Stand: belegt
+- Hinweis: Die Wiederherstellung mit restow-restore vom Knoten ist hier nicht belegt, nur die Rechte des Zugangs.
+
+### NODE-007
+- Aussage: Restow fragt den Zustand jedes Knotens ab und prüft die Signatur gegen das beim Anbinden gemerkte Zertifikat; ein nicht signierter Zustand ist ein Fehler und wird von einem nicht erreichbaren Knoten unterschieden.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „How Restow watches a node“), packages/i18n/resources/en/storage.json (`node.status.unsigned`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/metrics_test.go, packages/core/src/storage/node.store.test.ts, packages/core/src/storage/node-status.test.ts
+- Belegt gegen: Logik (Job agent in ci.yml und Job test in ci.yml)
+- Stand: belegt
+
+### NODE-008
+- Aussage: Schweigt Restow länger als die Schwelle, schreibt der Knoten selbst eine Mail, einmal und dann täglich zur Erinnerung; ein nie gekoppelter Knoten schweigt nicht.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „The node's own mail“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/mail_test.go
+- Belegt gegen: Logik (Job agent in ci.yml; der Versand gegen einen echten Mailserver läuft nicht)
+- Stand: belegt
+
+### NODE-009
+- Aussage: Die Statusseite des Knotens liest nur: ohne Passwort keine Antwort, keine Route ändert etwas, und sie zeigt weder Sicherungen noch Schlüssel noch Objektnamen.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „The status page“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/store/statuspage_test.go
+- Belegt gegen: Logik (Job agent in ci.yml)
+- Stand: belegt
+
+### NODE-010
+- Aussage: Die Appliance hat keine Anmeldung, weder über das Netz noch am Bildschirm: Kein Menüpunkt der Konsole und kein Schritt des Installers öffnet eine Shell, Anmeldedienste und Rettungs-Shells sind maskiert, falsche Konsolenpasswörter verlängern die Wartezeit, und das Zurücksetzen wartet sieben Tage und lässt sich abbrechen.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/appliance/console/console_test.go, agent/internal/appliance/install/install_test.go, integrations/storage-node/test/unit.sh
+- Belegt gegen: Logik (Job agent in ci.yml; unit.sh prüft die Einheiten im Job storage-node-hardening in ci.yml)
+- Stand: belegt
+- Hinweis: unit.sh prüft die maskierten Einheiten in den Dateien des Abbilds; dass am laufenden Knoten keine Anmeldung erscheint, zeigen die Startprüfungen nur mittelbar (die Konsole fragt nach ihrem Passwort).
+
+### NODE-011
+- Aussage: Der Installer schreibt nichts, bevor der Fingerabdruck des Secure-Boot-Schlüssels bestätigt und ERASE getippt ist; er liest das geschriebene System zurück und bricht bei einer Abweichung ab.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“, „Installing“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/appliance/install/install_test.go, integrations/storage-node/test/install.sh
+- Belegt gegen: beides (Attrappen der Platten im Job agent in ci.yml; Installation in QEMU/KVM im Job storage-node-image)
+- Stand: belegt
+
+### NODE-012
+- Aussage: Die Appliance startet nur ihr eigenes signiertes System: Unter Secure Boot wird ein nicht signiertes Kernel-Abbild abgewiesen.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“), packages/i18n/resources/en/storage.json (`nodeSetup.appliance.intro`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: integrations/storage-node/test/secureboot.sh, integrations/storage-node/test/install.sh
+- Belegt gegen: Simulator (QEMU/KVM mit OVMF, den Secure-Boot-Schlüsseln von Microsoft und dem shim von Debian, Job storage-node-image in ci.yml; nötig wäre echte Hardware)
+- Stand: belegt
+- Hinweis: Dass ein verändertes System (ein Byte im Abbild) nicht startet, ist nur über die kaputte Version im Update-Test belegt (NODE-014), deren Hash-Baum beschädigt ist.
+
+### NODE-013
+- Aussage: Der Knoten übernimmt ein Update nur aus einem Release, dessen Prüfsummen mit dem Release-Schlüssel signiert sind; ein Teil mit falscher Prüfsumme wird nicht abgelegt.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“, „Updates“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/appliance/nodeupdate/nodeupdate_test.go, integrations/storage-node/test/update.sh
+- Belegt gegen: beides (Attrappe der Partitionen im Job agent in ci.yml; Update in QEMU/KVM von einem Spiegel mit einem Wegwerf-Release-Schlüssel im Job storage-node-image)
+- Stand: belegt
+
+### NODE-014
+- Aussage: Startet eine neue Version dreimal nicht sauber, startet der Knoten wieder die Version davor, versucht die fehlgeschlagene nicht erneut, und Restow zeigt den Rückfall.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“, „Updates“), packages/i18n/resources/en/storage.json (`node.status.updateFallback`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/appliance/nodeupdate/nodeupdate_test.go, integrations/storage-node/test/update.sh, packages/core/src/storage/node-status.test.ts, apps/web/src/features/storage/components/node-status-section.test.ts
+- Belegt gegen: beides (Attrappe im Job agent in ci.yml; drei Fehlstarts in QEMU/KVM im Job storage-node-image)
+- Stand: belegt
+- Hinweis: In QEMU scheitert die kaputte Version an ihrem beschädigten Hash-Baum (dm-verity) beim Start; ein Fehler erst nach dem Start (eine Einheit schlägt fehl) ist nur in der Attrappe belegt.
+
+### NODE-015
+- Aussage: Der Knoten startet für ein Update nur im Neustartfenster neu (03:30, wenn nichts anderes eingestellt ist) oder wenn es jemand an der Konsole verlangt; ist das Fenster abgeschaltet, wartet er.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“, „Updates“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/appliance/nodeupdate/nodeupdate_test.go
+- Belegt gegen: Logik (Job agent in ci.yml)
+- Stand: belegt
+
+### NODE-016
+- Aussage: Die Restow-Instanz liefert ein Installer-ISO des Knotens nur aus, wenn seine Prüfsumme in den mit dem Release-Schlüssel signierten Prüfsummen steht.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up a node in a container“, Absatz zur Seite „How to set up a node“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/release/node-installer.test.ts, packages/core/src/release/node-installer-fetch.test.ts, apps/api/src/features/storage/node-installer.test.ts
+- Belegt gegen: Simulator (die Release-Seite ist nachgebaut, Job test in ci.yml; nötig wäre die echte Release-Seite)
+- Stand: belegt
+
+### NODE-017
+- Aussage: Fällt eine Datenplatte aus, läuft der Verbund auf dem Spiegel weiter, wird beim Start eingehängt, und der Knoten meldet sich als beschädigt; ein Verbund aus einer Platte wird abgelehnt.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Setting up the appliance“, „What it needs“ und „Disks“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: integrations/storage-node/test/boot.sh, agent/internal/appliance/pool/pool_test.go
+- Belegt gegen: beides (Ausgaben der Werkzeuge im Job agent in ci.yml; ein Start mit fehlender Platte in QEMU/KVM im Job storage-node-image)
+- Stand: belegt
+
+### NODE-018
+- Aussage: Die Appliance ist von außen nur an ihren zwei Ports erreichbar (der Dienst und, wenn eingeschaltet, die Statusseite), und der Dienst kann außerhalb seines Datenbereichs nicht schreiben.
+- Fundstelle: docs/STORAGE-NODE.md (Abschnitt 8)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: keine
+- Belegt gegen: nichts
+- Stand: nur behauptet
+- Grund: Kein Test scannt die Ports des laufenden Knotens oder lässt den Dienst außerhalb seines Datenbereichs schreiben. unit.sh prüft nur die Zeilen der Einheit (ProtectSystem=strict, ein ReadWritePaths) und dass AppArmor das Profil annimmt; die Startprüfungen in QEMU schalten die Firewall ein, prüfen sie aber nicht.
+
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System

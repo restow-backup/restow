@@ -71,7 +71,7 @@ describe("storage node findings", () => {
     ]);
   });
 
-  it("tells an unreachable node from a status that does not verify", () => {
+  it("tells an unreachable node from a status that does not verify [NODE-007]", () => {
     expect(
       nodeFindings({
         status: null,
@@ -114,7 +114,7 @@ describe("storage node findings", () => {
     ).toBeNull();
   });
 
-  it("reports an update that fell back for two weeks", () => {
+  it("reports an update that fell back for two weeks [NODE-014]", () => {
     const update = (at: string) => ({
       running: "0.7.1",
       window: "03:30",

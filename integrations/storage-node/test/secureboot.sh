@@ -104,6 +104,7 @@ if plain signed | grep -q 'Security Policy Violation\|Verification failed'; then
 echo "ok: the node started under Secure Boot up to its console"
 stop
 
+# claim: NODE-012
 echo "== 2. unsigned UKI"
 boot unsigned "$work/uki-unsigned.efi"
 wait_for unsigned 'Security Policy Violation\|Security Violation\|Verification failed' 300 ||

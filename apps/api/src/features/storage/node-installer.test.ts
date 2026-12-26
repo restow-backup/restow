@@ -182,7 +182,7 @@ describe("the copy on this instance", () => {
     expect((await servableNodeInstaller(FILE, { root, key: KEY, storeDir }))?.size).toBe(1000);
   });
 
-  it("serves nothing whose hash differs from the signed line, and no other name", async () => {
+  it("serves nothing whose hash differs from the signed line, and no other name [NODE-016]", async () => {
     const root = await rootWith(ISO);
     const storeDir = await store();
     await mkdir(join(storeDir, "import"), { recursive: true });

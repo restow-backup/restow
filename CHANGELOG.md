@@ -132,6 +132,13 @@ private repository.
 - docs/SIZING.md and docs/ARCHITECTURE.md no longer call failover to a second server "in
   development": there is none yet, only a design draft; after losing the main host the way back
   is the restore of the database backup onto a new host.
+- docs/STORAGE-NODE-GUIDE.md covers the appliance: what the machine needs, installing under
+  Secure Boot, the console menu, disks and updates. The appliance is no longer called planned.
+- The claims register (docs/CLAIMS.md) has a section for storage nodes (NODE): 18 claims, 17 of
+  them with their tests (the locks, the clock, pairing, emergency access, the signed status, the
+  node's mail, the status page, the console and installer without a shell, Secure Boot, signed
+  updates and the fallback, the checked ISO, a degraded pool). That the appliance answers only on
+  its two ports and that the service cannot write outside its data is stated without a test yet.
 
 ### Fixed
 

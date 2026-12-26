@@ -122,7 +122,7 @@ describe.skipIf(!bin)("pairing with the real restow-store", () => {
     });
   }
 
-  it("refuses a code that names another key, and pairs with the right one", async () => {
+  it("refuses a code that names another key, and pairs with the right one [NODE-005]", async () => {
     const wrong = await pair(
       encodePairingCode({ url: restowUrl, token, keyFingerprint: "0".repeat(64) }),
     );

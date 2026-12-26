@@ -143,6 +143,7 @@ func TestPairingAcceptsRestowsKeyAndLetsRestowIn(t *testing.T) {
 	}
 }
 
+// claim: NODE-005
 func TestPairingRefusesAnotherKeyThanTheCodeNames(t *testing.T) {
 	root, address, clients := startPairableNode(t)
 	restow := newFakeRestow(t)
@@ -160,6 +161,7 @@ func TestPairingRefusesAnotherKeyThanTheCodeNames(t *testing.T) {
 	}
 }
 
+// claim: NODE-005
 func TestARefusedPairingAcceptsNothing(t *testing.T) {
 	root, address, clients := startPairableNode(t)
 	restow := newFakeRestow(t)
@@ -198,6 +200,7 @@ func TestPairingCodesAndAddresses(t *testing.T) {
 	}
 }
 
+// claim: NODE-006
 func TestEmergencyAccessReadsButNeverWrites(t *testing.T) {
 	root, address, clients := startPairableNode(t)
 	raw, reader, err := CreateReaderAccess(root, address, time.Now())

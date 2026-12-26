@@ -101,6 +101,7 @@ func fingerprintStart(t *testing.T, out string) string {
 	return m[1] + m[2]
 }
 
+// claim: NODE-011
 func TestNothingIsWrittenWithoutTheFingerprintAndERASE(t *testing.T) {
 	deps := &fakeDeps{disks: disks(), hash: "abc"}
 	out, err := run(t, deps, "zzzz", "q")
@@ -137,6 +138,7 @@ func TestTheInstallationOffersTheRightDisksAndEnrolsTheKey(t *testing.T) {
 	}
 }
 
+// claim: NODE-011
 func TestAWrongReadBackStops(t *testing.T) {
 	probe, _ := run(t, &fakeDeps{disks: disks()}, "q")
 	deps := &fakeDeps{disks: disks(), hash: "def"}
@@ -155,6 +157,7 @@ func TestAnEnrolledKeyIsNotImportedAgain(t *testing.T) {
 	}
 }
 
+// claim: NODE-010
 func TestNoShellInTheInstaller(t *testing.T) {
 	src, err := os.ReadFile("install.go")
 	if err != nil {

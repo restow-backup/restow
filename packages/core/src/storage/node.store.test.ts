@@ -136,7 +136,7 @@ describe.skipIf(!bin)("the storage node as a storage target", () => {
     expect((await backend.state()).minLockSeconds).toBe(30 * 86_400);
   });
 
-  it("refuses to overwrite or delete backup data under its lock, and a lock only grows", async () => {
+  it("refuses to overwrite or delete backup data under its lock, and a lock only grows [NODE-001]", async () => {
     await expect(backend.put(pack, Buffer.from("changed"))).rejects.toBeInstanceOf(
       ObjectLockedError,
     );
@@ -163,13 +163,13 @@ describe.skipIf(!bin)("the storage node as a storage target", () => {
     expect(await backend.retention("tenants/t1/staging/none")).toBeNull();
   });
 
-  it("talks to the paired node only, and only with a paired certificate", async () => {
+  it("talks to the paired node only, and only with a paired certificate [NODE-005]", async () => {
     // A node whose certificate is not the one kept at pairing is refused before any request.
     await expect(wrongPin.state()).rejects.toThrow();
     await expect(stranger.state()).rejects.toThrow();
   });
 
-  it("returns its status signed with the certificate kept at pairing", async () => {
+  it("returns its status signed with the certificate kept at pairing [NODE-007]", async () => {
     const status = await backend.status();
     expect(status).toMatchObject({ protocol: 1, delivery: "binary", minLockSeconds: 30 * 86_400 });
     expect(status.paired.server).toBe(1);

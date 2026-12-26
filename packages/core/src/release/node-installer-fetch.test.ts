@@ -155,7 +155,7 @@ describe("fetchNodeInstaller", () => {
     expect(result.state.status).toBe("verified");
   });
 
-  it("refuses a file with another hash and keeps nothing", async () => {
+  it("refuses a file with another hash and keeps nothing [NODE-016]", async () => {
     releases.put("evil/repo", Buffer.alloc(200_000, 6));
     const opts = await options({ bases: [releases.base("evil/repo")] });
     const result = await fetchNodeInstaller(opts);
@@ -209,7 +209,7 @@ describe("fetchNodeInstaller", () => {
     ).toBe("import");
   });
 
-  it("downloads nothing without a signed line for the ISO", async () => {
+  it("downloads nothing without a signed line for the ISO [NODE-016]", async () => {
     const opts = await options({
       key: releaseKeyLineForTests(generateKeyPairSync("ed25519").privateKey),
     });

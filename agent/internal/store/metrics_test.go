@@ -14,6 +14,7 @@ import (
 	"time"
 )
 
+// claim: NODE-007
 func TestTheSignedStatusCountsAndVerifies(t *testing.T) {
 	root := t.TempDir()
 	f := &fakeTime{wall: time.Now().UTC()}

@@ -75,6 +75,7 @@ func TestLockClassOf(t *testing.T) {
 	}
 }
 
+// claim: NODE-001, NODE-002
 func TestBackupDataGetsTheMinimumLockAndCannotBeOverwrittenOrDeleted(t *testing.T) {
 	c := &clock{now: time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)}
 	s := openStore(t, t.TempDir(), c)
@@ -116,6 +117,7 @@ func TestBackupDataGetsTheMinimumLockAndCannotBeOverwrittenOrDeleted(t *testing.
 	}
 }
 
+// claim: NODE-002
 func TestTheServersLockDateAppliesWhenLater(t *testing.T) {
 	c := &clock{now: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}
 	s := openStore(t, t.TempDir(), c)
@@ -140,6 +142,7 @@ func TestTheServersLockDateAppliesWhenLater(t *testing.T) {
 	}
 }
 
+// claim: NODE-001
 func TestALockCanOnlyGrow(t *testing.T) {
 	c := &clock{now: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}
 	s := openStore(t, t.TempDir(), c)
@@ -165,6 +168,7 @@ func TestALockCanOnlyGrow(t *testing.T) {
 	}
 }
 
+// claim: NODE-004
 func TestLocksSurviveARestartAndATornJournalLine(t *testing.T) {
 	dir := t.TempDir()
 	c := &clock{now: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}

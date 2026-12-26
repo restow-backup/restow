@@ -89,6 +89,7 @@ func do(t *testing.T, client *http.Client, method, url string, body io.Reader, h
 	return res, string(b)
 }
 
+// claim: NODE-001
 func TestTheInterfaceEnforcesTheRulesAndTheRoles(t *testing.T) {
 	n := startNode(t)
 	object := n.url + "/v1/objects/" + pack
@@ -162,6 +163,7 @@ func TestTheInterfaceEnforcesTheRulesAndTheRoles(t *testing.T) {
 	}
 }
 
+// claim: NODE-002
 func TestARequestedLockDateIsKept(t *testing.T) {
 	n := startNode(t)
 	until := time.Now().Add(400 * 24 * time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339)

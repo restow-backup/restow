@@ -121,6 +121,7 @@ fi
 pass "no unit failed"
 stop
 
+# claim: NODE-017
 echo "== 3. restart with one data disk missing"
 start degraded direct 1
 wait_serial degraded 'restow-node: the data pool is mounted degraded' 900 || fail "no degraded mount"

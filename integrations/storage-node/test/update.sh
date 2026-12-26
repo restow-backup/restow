@@ -103,6 +103,7 @@ echo "== 1. $v1 starts and is marked good ($accel)"
 wait_serial "version $v1 started cleanly and is marked good" 900 || fail "$v1 was not marked good"
 pass "$v1 started and is marked good"
 
+# claim: NODE-013
 echo "== 2. update to $v2 from the mirror"
 keys "$pw<ret><wait:2>$pw<ret><wait:5>u<ret><wait:3>s<ret><wait:2>http://10.0.2.100:443/o/r<ret><wait:3>u<ret><wait:3>c<ret>"
 wait_serial "version $v2 is written to" 900 || fail "$v2 was not written"
@@ -111,6 +112,7 @@ keys "<wait:5>u<ret><wait:3>r<ret><wait:2>RESTART<ret>"
 wait_serial "version $v2 started cleanly and is marked good" 900 || fail "$v2 was not marked good"
 pass "$v2 started from the other slot and is marked good"
 
+# claim: NODE-014
 echo "== 3. a broken $v3 falls back to $v2"
 broken=$work/broken
 rm -rf "$broken" && mkdir -p "$broken"

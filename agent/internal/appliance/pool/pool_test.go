@@ -98,6 +98,7 @@ func TestDisksAreFoundWithWhatHoldsThem(t *testing.T) {
 	}
 }
 
+// claim: NODE-017
 func TestPlans(t *testing.T) {
 	p := Default
 	free := func(path string) Disk { return Disk{Path: path, Model: "m", Serial: path} }

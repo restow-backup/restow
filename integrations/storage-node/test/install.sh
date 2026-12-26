@@ -87,6 +87,7 @@ fresh() {
 virt-fw-vars --input "$vars" --output "$work/vars-mok.fd" \
   --add-mok 605dab50-e046-4300-abb6-3dd810dd8b23 "$cert" >/dev/null 2>&1
 
+# claim: NODE-011, NODE-012
 echo "== A. key enrolled already ($accel)"
 fresh
 cp "$work/vars-mok.fd" "$work/vars-a.fd"

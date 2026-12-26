@@ -61,7 +61,7 @@ describe("the lines of a storage node's status", () => {
     ).toEqual(["node.status.unreachable:destructive"]);
   });
 
-  it("says when an update waits, fell back or could not be looked for", () => {
+  it("says when an update waits, fell back or could not be looked for [NODE-014]", () => {
     const update = {
       running: "0.7.1",
       staged: "0.7.2",

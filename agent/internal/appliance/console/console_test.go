@@ -68,6 +68,7 @@ func runConsole(t *testing.T, dir string, deps *fakeDeps, now time.Time, input .
 	return out.String(), slept
 }
 
+// claim: NODE-010
 func TestThePasswordAndItsGrowingWait(t *testing.T) {
 	dir := t.TempDir()
 	deps := &fakeDeps{}
@@ -88,6 +89,7 @@ func TestThePasswordAndItsGrowingWait(t *testing.T) {
 	}
 }
 
+// claim: NODE-010
 func TestNoMenuItemOpensAShell(t *testing.T) {
 	src, err := os.ReadFile("console.go")
 	if err != nil {
@@ -150,6 +152,7 @@ func TestTheClockAndPairing(t *testing.T) {
 	}
 }
 
+// claim: NODE-010
 func TestAResetWaitsSevenDaysAndCanBeCancelled(t *testing.T) {
 	dir := t.TempDir()
 	_ = SetPassword(dir, "correct horse battery")

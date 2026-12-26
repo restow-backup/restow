@@ -50,6 +50,7 @@ done
 grep -qx 'PrivateDevices=yes' "$UNITS/restow-node-restart.service" || fail "the restart sees the devices"
 ok "service and care lines"
 
+# claim: NODE-010
 # 4. No way around the console: logins, rescue and debug shells are masked.
 for unit in getty@.service serial-getty@.service autovt@.service console-getty.service \
   container-getty@.service rescue.service rescue.target emergency.service emergency.target \

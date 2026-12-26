@@ -39,6 +39,7 @@ func TestTheClockFollowsRealTime(t *testing.T) {
 	}
 }
 
+// claim: NODE-003
 func TestAJumpForwardIsCaughtUpAnHourADayOrConfirmed(t *testing.T) {
 	root := t.TempDir()
 	f := &fakeTime{wall: start}
@@ -61,6 +62,7 @@ func TestAJumpForwardIsCaughtUpAnHourADayOrConfirmed(t *testing.T) {
 	}
 }
 
+// claim: NODE-003
 func TestAClockThatGoesBackChangesNothing(t *testing.T) {
 	f := &fakeTime{wall: start}
 	c := f.open(t, t.TempDir())
@@ -117,6 +119,7 @@ func TestARunningServiceTakesTheConfirmationFromTheFile(t *testing.T) {
 	}
 }
 
+// claim: NODE-003
 func TestLocksHoldWhileAJumpIsPending(t *testing.T) {
 	root := t.TempDir()
 	f := &fakeTime{wall: start}

@@ -332,7 +332,7 @@ describe.skipIf(!testDatabaseAdminUrl || !hasOpenssl())(
       ]);
     });
 
-    it("refuses a client certificate the node did not sign, a foreign key and a wrong token", async () => {
+    it("refuses a client certificate the node did not sign, a foreign key and a wrong token [NODE-005]", async () => {
       const pairing = await import("./node-pairing.js");
       const started = await pairing.startPairing(
         appDb,

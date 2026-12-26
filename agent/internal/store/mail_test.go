@@ -25,6 +25,7 @@ func (f *fakeSender) Send(_ context.Context, _ MailConfig, m Mail) error {
 
 var mailConfig = MailConfig{Host: "smtp.example", Port: 587, From: "node@example.com", To: []string{"ops@example.com"}, TLS: "starttls", SilenceHours: 24, NoWriteDays: 3}
 
+// claim: NODE-008
 func TestTheNodeMailsOnceAndRemindsDaily(t *testing.T) {
 	root := t.TempDir()
 	started := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
@@ -90,6 +91,7 @@ func TestTheNodeMailsOnceAndRemindsDaily(t *testing.T) {
 	}
 }
 
+// claim: NODE-008
 func TestANodeNeverPairedIsNotSilent(t *testing.T) {
 	now := time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)
 	status := Status{StartedAt: now.Add(-72 * time.Hour), Paired: map[string]int{"server": 0}}

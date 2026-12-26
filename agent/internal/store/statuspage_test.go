@@ -10,6 +10,7 @@ import (
 	"github.com/restow-backup/restow/agent/internal/appliance/nodeupdate"
 )
 
+// claim: NODE-009
 func TestTheStatusPageOnlyReadsWithItsPassword(t *testing.T) {
 	root := t.TempDir()
 	if err := SetStatusPassword(root, "short"); err == nil {

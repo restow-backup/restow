@@ -83,7 +83,10 @@ eines Updates (Root, Verity-Baum, Root-Hash, signierte UKI) neben dem Installer-
 der Hash über die fünf `node/`-Zeilen gleich ist. Der Knoten meldet seinen Update-Zustand im
 signierten Status (`update`); Restow zeigt ein bereitstehendes Update, einen Fehler der letzten
 Suche und einen Rückfall an der Repository-Karte und alarmiert bei einem Rückfall
-(`update_fallback`, 14 Tage lang). Offen in N5: Tests auf echter Hardware.
+(`update_fallback`, 14 Tage lang). Der Leitfaden für Betreiber (`STORAGE-NODE-GUIDE.md`)
+beschreibt die Appliance, und das Aussagen-Register führt den Bereich NODE (18 Aussagen, eine
+davon noch ohne Test: Ports und Schreiben außerhalb des Datenbereichs). Offen in N5: Tests auf
+echter Hardware.
 
 Entscheidung des Maintainers (November 2026):
 
@@ -474,8 +477,8 @@ Speicherziel; sie können vor 0.7.0 kommen.
 - Der Knoten signiert seinen Zustand und seine Metriken (Auslieferung, Version, Uhr,
   Mindestsperre, Zustand des Verbunds, letzter Scrub, Abschnitt 11). Restow zeigt ihn am
   Repository und prüft die Signatur gegen das gemerkte Zertifikat.
-- Die Aussagen dieses Dokuments kommen in das Aussagen-Register (`docs/CLAIMS.md`), sobald es
-  besteht, jede mit ihrem Test.
+- Die Aussagen dieses Dokuments stehen im Aussagen-Register (`docs/CLAIMS.md`, Bereich NODE),
+  jede mit ihrem Test.
 
 ## 15. Tests
 

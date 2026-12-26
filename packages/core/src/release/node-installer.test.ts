@@ -83,7 +83,7 @@ describe("verifiedNodeInstaller", () => {
     expect(result).toEqual({ ok: false, problem: "no_iso_line", version: "0.7.0" });
   });
 
-  it("refuses checksums signed with another key", async () => {
+  it("refuses checksums signed with another key [NODE-016]", async () => {
     const result = await verifiedNodeInstaller(
       await root([{ version: "0.7.0", node: true, signer: OTHER }]),
       KEY,
@@ -91,7 +91,7 @@ describe("verifiedNodeInstaller", () => {
     expect(result).toEqual({ ok: false, problem: "signature_invalid", version: "0.7.0" });
   });
 
-  it("skips an unsigned build and finds nothing without a signed release", async () => {
+  it("skips an unsigned build and finds nothing without a signed release [NODE-016]", async () => {
     expect(
       await verifiedNodeInstaller(
         await root([{ version: "0.7.0", node: true, signer: null }]),

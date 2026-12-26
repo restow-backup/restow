@@ -23,7 +23,7 @@ lock at all.
 
 How far that holds depends on how the node runs:
 
-| | Container or program ("separate storage") | Appliance ISO ("immutable", planned) |
+| | Container or program ("separate storage") | Appliance ISO ("immutable", Business) |
 |---|---|---|
 | Taken-over Restow server (root, database, all keys) | holds | holds |
 | Stolen admin account, retention shortened on purpose | holds | holds |
@@ -78,6 +78,73 @@ and the release notes on GitHub: a Restow server that was taken over could show 
 The container runs with a read-only root, without capabilities and as its own user. Only its
 data volume is writable.
 
+## Setting up the appliance
+
+The appliance is a machine that does nothing but keep backups. It starts only its own signed,
+read-only system, has no login over the network or at its screen, and is run from a menu on its
+console. Its installer ISO is in **How to set up a node > Appliance** (Business and up), with
+its checksum. Whether a release carries one, that page says.
+
+**What it needs**
+
+- An x86-64 machine with UEFI and Secure Boot (on; the appliance relies on it).
+- A system disk of at least 8 GB. It is wiped.
+- Two or more data disks for the pool, of similar size: two or three are mirrored (RAID1), four
+  and more striped and mirrored (RAID10). One disk is refused: a pool without a mirror cannot
+  repair itself.
+- A network with DHCP, or a fixed address you set at the console.
+
+**Installing**
+
+1. Check the ISO against its checksum on the page (the commands are next to it), write it to a
+   USB stick and start the machine from it.
+2. The installer shows the fingerprint of Restow's Secure Boot key. Compare it with the page and
+   type its first four characters. It then lists the disks; choose the system disk and type
+   `ERASE`. It writes the system, reads it back and compares it.
+3. Unless the key is enrolled already, the installer shows a one-time password. At the next start
+   a blue screen (MokManager) asks to enrol the key: choose **Enroll MOK**, confirm and enter that
+   password. From then on the machine starts Restow's signed system and nothing else.
+
+**At the console**
+
+The first start asks for a **console password** twice; every later visit asks for it, with a
+growing wait after wrong tries. The menu:
+
+| Key | Item |
+|---|---|
+| 1 | Status: version, clock, pool, disks, pairing |
+| 2 | Network: DHCP or a fixed address, gateway and DNS |
+| 3 | Pair with Restow: the code from **Repositories > Add > Storage node** and the address Restow reaches the node at; it shows the fingerprint to compare in Restow |
+| 4 | Disks and data pool: make the pool (type `ERASE`), add a disk, replace a failed one |
+| 5 | Confirm the clock (below) |
+| 6 | Emergency access for restow-restore (below) |
+| 7 | Mail of the node |
+| 8 | Status page |
+| 9 | Reset the node: erases everything, after seven days in which Restow warns daily and the console can cancel |
+| u | Updates (below) |
+
+No item opens a shell, also not when something fails. Set up the pool (4) before pairing (3):
+the service starts only once the pool is there.
+
+**Disks**
+
+The node scrubs the pool, runs the disks' self-tests and keeps snapshots of its own state. When a
+disk fails, the pool keeps running on its mirror ("degraded"), Restow shows it, and the node mails
+if its mail is set up. Replace the disk under **4**; the pool rebuilds onto it.
+
+**Updates**
+
+The node looks for a new release an hour after it started and then once a day. It takes only
+what the release key signed, writes the new version into its second system slot and restarts
+into it in the **restart window**, 03:30 by default. If the new version does not start cleanly
+three times, the node goes back to the one before and does not try that version again; Restow
+shows it. Under **u** you can look now, restart now, set another window or turn automatic
+restarts off (the node then waits for **Restart now**), and give the address of a mirror of the
+release page for a node without internet.
+
+<!-- GRAPHIC appliance-console -->
+![The appliance's console menu](images/storage-node/appliance-console.png)
+
 ## How pairing works
 
 Pairing never sends a secret over the network. A man in the middle cannot slip in a key of their
@@ -121,7 +188,7 @@ Whoever sets the clock forward makes locks run out. So the node keeps a time of 
 - It runs by the **real passage of time** and follows the system clock forward by at most **one
   hour a day**.
 - A **larger jump** waits until someone confirms it at the node:
-  `restow-store clock confirm`. Examples are an empty clock battery, a wrong time after a swap,
+  `restow-store clock confirm`, on the appliance at its console (**5**). Examples are an empty clock battery, a wrong time after a swap,
   or a restart after more than 72 hours. Until then every lock holds; nothing ends early.
 - A system clock that **goes back** changes nothing.
 
@@ -211,7 +278,8 @@ usual text format.
 Nobody has the server's client certificate any more. Prepare for that day **now**:
 
 1. On the node, make a read-only emergency access:
-   `restow-store emergency-access --address https://<node>:8443 --out access.json`.
+   `restow-store emergency-access --address https://<node>:8443 --out access.json`. On the
+   appliance it is item **6** of the console, which shows the access once to copy.
 2. Keep `access.json` **offline, with the master key**. It is shown only once, and the node keeps
    only its fingerprint.
 

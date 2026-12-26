@@ -354,6 +354,7 @@ func TestUpdateStartsAndIsMarkedGood(t *testing.T) {
 	}
 }
 
+// claim: NODE-014
 func TestAFailingUpdateFallsBackAndIsNotTriedAgain(t *testing.T) {
 	v0, v1 := newFakeRelease("0.7.0"), newFakeRelease("0.7.1")
 	sys := newFakeSystem(t, v0)
@@ -392,6 +393,7 @@ func TestAFailingUpdateFallsBackAndIsNotTriedAgain(t *testing.T) {
 	}
 }
 
+// claim: NODE-014
 func TestTheFirstStartIsNeverRestartedInALoop(t *testing.T) {
 	v0 := newFakeRelease("0.7.0")
 	sys := newFakeSystem(t, v0)
@@ -411,6 +413,7 @@ func TestTheFirstStartIsNeverRestartedInALoop(t *testing.T) {
 	}
 }
 
+// claim: NODE-013
 func TestNothingIsStagedFromABadDownload(t *testing.T) {
 	v0, v1 := newFakeRelease("0.7.0"), newFakeRelease("0.7.1")
 	sys := newFakeSystem(t, v0)
@@ -457,6 +460,7 @@ func TestCurrentAndOlderReleasesChangeNothing(t *testing.T) {
 	}
 }
 
+// claim: NODE-015
 func TestRestartOnlyInTheWindow(t *testing.T) {
 	v0, v1 := newFakeRelease("0.7.0"), newFakeRelease("0.7.1")
 	sys := newFakeSystem(t, v0)
@@ -501,6 +505,7 @@ func TestRestartOnlyInTheWindow(t *testing.T) {
 	}
 }
 
+// claim: NODE-013
 func TestHTTPSourceChecksTheSignature(t *testing.T) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	key := release.NewPublicKey(pub, "test")
