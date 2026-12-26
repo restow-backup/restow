@@ -123,7 +123,9 @@ private repository.
     `--node-iso-sha256`. The node reports its update state in its signed status: the repository
     card shows a waiting version, a failed look and a fallback, and a fallback raises an alert.
   - The node writes its identity and its list of paired servers so that a power cut right
-    after cannot lose them.
+    after cannot lose them. The appliance's console also flushes the new owner of the files it
+    hands to the service: a power cut within half a minute after pairing or an emergency access
+    left `clients.json` to root, and the service did not start again.
   - The emergency access as a code to write down: 14 groups of four characters
     (`restow-store emergency-code`, item 6 of the appliance's console), with the key to read
     with and a check of the node's certificate. `restow-restore --storage node:https://<node>:8443`

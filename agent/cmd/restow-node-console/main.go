@@ -185,13 +185,33 @@ func (d *deps) handOver() error {
 		return err
 	}
 	for _, e := range entries {
-		if e.Type().IsRegular() {
-			if err := os.Lchown(filepath.Join(d.root, e.Name()), uid, gid); err != nil {
-				return err
-			}
+		if !e.Type().IsRegular() {
+			continue
+		}
+		path := filepath.Join(d.root, e.Name())
+		if err := os.Lchown(path, uid, gid); err != nil {
+			return err
+		}
+		// The new owner must reach the disk with the file: after a power cut, a file of root's
+		// keeps the service from starting ("permission denied" on clients.json).
+		if err := syncPath(path); err != nil {
+			return err
 		}
 	}
-	return nil
+	return syncPath(d.root)
+}
+
+// syncPath flushes a file's or a directory's data and metadata (owner included) to the disk.
+func syncPath(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func (d *deps) Network(ctx context.Context) []string {
