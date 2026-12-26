@@ -267,6 +267,9 @@ func (c *Clients) pairedCounts() map[string]int {
 	for _, client := range c.byPrint {
 		counts[string(client.Role)]++
 	}
+	for _, client := range c.byKey {
+		counts[string(client.Role)]++
+	}
 	return counts
 }
 

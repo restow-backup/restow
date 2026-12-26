@@ -3,6 +3,7 @@ package console
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +24,10 @@ type fakeDeps struct {
 	source           string
 	checked          int
 	restarted        bool
+	codes            int
+	revoked, noStick bool
+	accessFor        string
+	stick            map[string]string
 }
 
 func (f *fakeDeps) Summary(context.Context) []string           { return []string{"Node ok"} }
@@ -40,8 +45,21 @@ func (f *fakeDeps) Pair(_ context.Context, code, address string) (string, error)
 }
 func (f *fakeDeps) ConfirmClock() error         { f.confirmed = true; return nil }
 func (f *fakeDeps) ClockPending() time.Duration { return f.pending }
-func (f *fakeDeps) EmergencyAccess(string) ([]byte, error) {
+func (f *fakeDeps) EmergencyAccess(address string) ([]byte, error) {
+	f.accessFor = address
 	return []byte(`{"kind":"restow-node-access"}`), nil
+}
+func (f *fakeDeps) EmergencyCode() (string, error) {
+	f.codes++
+	return "0400-20G3-0G2G-C1R8-1450-P30D-1R7H-048J-2CA1-A5GQ-30CH-M6RW-3MF1-YJ8H", nil
+}
+func (f *fakeDeps) RevokeEmergency() (int, error) { f.revoked = true; return f.codes, nil }
+func (f *fakeDeps) WriteToStick(name string, data []byte) (string, error) {
+	if f.noStick {
+		return "", errors.New("no USB stick with a FAT file system")
+	}
+	f.stick = map[string]string{name: string(data)}
+	return "/dev/sdx1/" + name, nil
 }
 func (f *fakeDeps) SetMail(MailSetting) error          { return nil }
 func (f *fakeDeps) TestMail(context.Context) error     { return nil }
@@ -149,6 +167,39 @@ func TestTheClockAndPairing(t *testing.T) {
 	out, _ := runConsole(t, dir, deps, time.Now(), "correct horse battery", "5", "CONFIRM", "3", "rsn1.code", "https://10.0.0.5:8443", "q")
 	if !deps.confirmed || len(deps.paired) != 2 || !strings.Contains(out, "ab12") {
 		t.Fatalf("clock %v, paired %v:\n%s", deps.confirmed, deps.paired, out)
+	}
+}
+
+// claim: NODE-019
+func TestTheEmergencyAccessAtTheConsole(t *testing.T) {
+	dir := t.TempDir()
+	_ = SetPassword(dir, "correct horse battery")
+	deps := &fakeDeps{}
+	// Enter makes nothing.
+	runConsole(t, dir, deps, time.Now(), "correct horse battery", "6", "", "q")
+	if deps.codes != 0 {
+		t.Fatal("an access was made without NEW")
+	}
+	// NEW shows the code in two lines; Enter at the stick question writes nothing.
+	out, _ := runConsole(t, dir, deps, time.Now(), "correct horse battery", "6", "NEW", "", "q")
+	if deps.codes != 1 || deps.stick != nil ||
+		!strings.Contains(out, "0400-20G3-0G2G-C1R8-1450-P30D-1R7H") || !strings.Contains(out, "048J-2CA1-A5GQ-30CH-M6RW-3MF1-YJ8H") {
+		t.Fatalf("code:\n%s", out)
+	}
+	// USB writes the access file onto the stick.
+	out, _ = runConsole(t, dir, deps, time.Now(), "correct horse battery", "6", "NEW", "USB", "https://10.0.0.5:8443", "q")
+	if deps.accessFor != "https://10.0.0.5:8443" || len(deps.stick) != 1 || !strings.Contains(out, "Written to /dev/sdx1/restow-node-access-") {
+		t.Fatalf("stick %v:\n%s", deps.stick, out)
+	}
+	// Without a stick the code still stands.
+	deps.noStick = true
+	out, _ = runConsole(t, dir, deps, time.Now(), "correct horse battery", "6", "NEW", "USB", "https://10.0.0.5:8443", "q")
+	if !strings.Contains(out, "Not written: no USB stick") || !strings.Contains(out, "The code above is enough") {
+		t.Fatalf("no stick:\n%s", out)
+	}
+	out, _ = runConsole(t, dir, deps, time.Now(), "correct horse battery", "6", "REVOKE", "q")
+	if !deps.revoked || !strings.Contains(out, "withdrawn") {
+		t.Fatalf("revoke:\n%s", out)
 	}
 }
 

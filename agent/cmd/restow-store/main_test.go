@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/restow-backup/restow/agent/internal/store"
 )
 
 func TestCommands(t *testing.T) {
@@ -19,6 +22,17 @@ func TestCommands(t *testing.T) {
 	}
 	if !regexp.MustCompile(`^[0-9a-f]{64}\n$`).MatchString(out.String()) {
 		t.Fatalf("fingerprint output %q", out.String())
+	}
+	root := t.TempDir()
+	out.Reset()
+	if code := run([]string{"emergency-code", "--root", root}, &out, &errOut); code != 0 {
+		t.Fatalf("emergency-code: %d %s", code, errOut.String())
+	}
+	if _, _, err := store.ParseAccessCode(strings.TrimSpace(out.String())); err != nil {
+		t.Fatalf("emergency-code printed %q: %v", out.String(), err)
+	}
+	if clients, _ := store.LoadClients(filepath.Join(root, "clients.json")); len(clients) != 1 || clients[0].Key == "" {
+		t.Fatalf("clients after the code: %+v", clients)
 	}
 	errOut.Reset()
 	if code := run([]string{"serve", "--root", t.TempDir(), "--min-lock-days", "0"}, &out, &errOut); code != 2 {

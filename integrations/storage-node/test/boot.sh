@@ -48,9 +48,9 @@ rm -f "$work/d1.img" "$work/d2.img"
 truncate -s 16G "$work/d1.img" "$work/d2.img"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$work/vars.fd"
 
-# start <name> <direct|chain> <disks>
+# start <name> <direct|chain> <disks> [stick]
 start() {
-  name=$1 how=$2 disks=$3
+  name=$1 how=$2 disks=$3 stick=${4:-}
   set -- -machine q35 -m 2048 -smp 2 -accel "$accel" -nographic -no-reboot \
     -drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$work/vars.fd" \
     -drive "if=none,id=sys,format=raw,file=$work/sys.img" -device virtio-blk-pci,drive=sys,serial=SYS0001 \
@@ -59,6 +59,10 @@ start() {
   for n in $(seq 1 "$disks"); do
     set -- "$@" -drive "if=none,id=d$n,format=raw,file=$work/d$n.img" -device "virtio-blk-pci,drive=d$n,serial=DATA000$n"
   done
+  if [ -n "$stick" ]; then
+    set -- "$@" -device qemu-xhci,id=xhci -drive "if=none,id=stick,format=raw,file=$work/stick.img" \
+      -device usb-storage,bus=xhci.0,drive=stick,removable=on
+  fi
   if [ "$how" = direct ]; then
     set -- "$@" -kernel "$uki" -append "roothash=$roothash root=/dev/mapper/root rootfstype=erofs ro systemd.gpt_auto=0 console=ttyS0,115200 systemd.show_status=1"
   fi
@@ -98,8 +102,13 @@ wait_service() {
 }
 keys() { python3 "$HERE/vmkeys.py" "$work/mon.sock" "$1"; }
 
+# A USB stick with FAT, without partitions, for the emergency access file.
+rm -f "$work/stick.img"
+truncate -s 64M "$work/stick.img"
+mformat -i "$work/stick.img" -F -v STICK ::
+
 echo "== 1. first start ($accel)"
-start first direct 2
+start first direct 2 stick
 wait_serial first 'Started restow-node-console.service' 900 || fail "the console did not start"
 pass "the console started"
 if plain first | grep -q 'Started restow-store.service'; then
@@ -109,7 +118,13 @@ sleep 5
 keys "correct-horse-battery<ret><wait:2>correct-horse-battery<ret><wait:10>4<ret><wait:10>1 2<ret><wait:5>ERASE<ret>"
 wait_service 600 || fail "no service on 8443 after the pool was made"
 pass "pool made at the console, the service answers with its certificate"
+# claim: NODE-019
+keys "<wait:5>6<ret><wait:3>NEW<ret><wait:5>USB<ret><wait:3>https://10.0.2.15:8443<ret><wait:20>"
 stop
+access=$(mdir -b -i "$work/stick.img" :: 2>/dev/null | grep 'restow-node-access-.*\.json' | head -n 1 || true)
+[ -n "$access" ] || fail "no access file on the USB stick"
+mtype -i "$work/stick.img" "$access" | grep -q '"kind": "restow-node-access"' || fail "the file on the stick is no access"
+pass "the console showed a code and wrote the access file onto the USB stick"
 
 echo "== 2. restart through shim, systemd-boot and the UKI"
 start chain chain 2

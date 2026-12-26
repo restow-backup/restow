@@ -124,6 +124,16 @@ private repository.
     card shows a waiting version, a failed look and a fallback, and a fallback raises an alert.
   - The node writes its identity and its list of paired servers so that a power cut right
     after cannot lose them.
+  - The emergency access as a code to write down: 14 groups of four characters
+    (`restow-store emergency-code`, item 6 of the appliance's console), with the key to read
+    with and a check of the node's certificate. `restow-restore --storage node:https://<node>:8443`
+    asks for it (or reads `RESTOW_NODE_ACCESS_CODE`), checks that the node is the one the code
+    belongs to and reads with it. The node knows such a reader by its public key only. Before,
+    the appliance's console showed the access file (about 2 KB of certificates and a key) on the
+    screen, which could not be copied by hand. The console now also writes the access file onto
+    a USB stick with FAT on request (it loads the USB storage drivers at boot for that, mounts
+    the stick without running anything from it, and unmounts it right after), and withdraws
+    every emergency access with `REVOKE`.
 
 ### Changed
 
@@ -134,10 +144,11 @@ private repository.
   is the restore of the database backup onto a new host.
 - docs/STORAGE-NODE-GUIDE.md covers the appliance: what the machine needs, installing under
   Secure Boot, the console menu, disks and updates. The appliance is no longer called planned.
-- The claims register (docs/CLAIMS.md) has a section for storage nodes (NODE): 18 claims, 17 of
+- The claims register (docs/CLAIMS.md) has a section for storage nodes (NODE): 19 claims, 18 of
   them with their tests (the locks, the clock, pairing, emergency access, the signed status, the
   node's mail, the status page, the console and installer without a shell, Secure Boot, signed
-  updates and the fallback, the checked ISO, a degraded pool). That the appliance answers only on
+  updates and the fallback, the checked ISO, a degraded pool, the emergency access at the
+  appliance's console). That the appliance answers only on
   its two ports and that the service cannot write outside its data is stated without a test yet.
 
 ### Fixed

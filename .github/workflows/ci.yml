@@ -167,8 +167,9 @@ jobs:
           cache: false
 
       - name: Build restow-store for the storage node suite
-        # packages/core src/storage/node.store.test.ts runs the backend against the real service;
-        # without RESTOW_STORE_BIN it skips itself.
+        # packages/core src/storage/node.store.test.ts runs the backend against the real service,
+        # packages/cli src/cli.test.ts restores from it with an access file and with a code;
+        # without RESTOW_STORE_BIN they skip themselves.
         run: |
           (cd agent && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/restow-store" ./cmd/restow-store)
           echo "RESTOW_STORE_BIN=$RUNNER_TEMP/restow-store" >> "$GITHUB_ENV"

@@ -36,9 +36,12 @@ const (
 
 // Client is one certificate the node accepts, by the SHA-256 of its DER encoding.
 type Client struct {
-	Fingerprint string `json:"fingerprint"`
-	Role        Role   `json:"role"`
-	Name        string `json:"name,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
+	// Key, for a reader made from an emergency access code, is the SHA-256 of its public key
+	// (KeyFingerprint); any certificate carrying that key is that reader.
+	Key  string `json:"key,omitempty"`
+	Role Role   `json:"role"`
+	Name string `json:"name,omitempty"`
 }
 
 // Fingerprint is the lowercase hex SHA-256 of a certificate's DER bytes.
@@ -51,6 +54,7 @@ func Fingerprint(cert *x509.Certificate) string {
 type Clients struct {
 	mu      sync.RWMutex
 	byPrint map[string]Client
+	byKey   map[string]Client
 	// refused counts handshakes with a certificate that is not paired.
 	refused atomic.Int64
 }
@@ -65,21 +69,30 @@ func NewClients(clients []Client) *Clients {
 // Replace swaps the accepted set.
 func (c *Clients) Replace(clients []Client) {
 	byPrint := make(map[string]Client, len(clients))
+	byKey := map[string]Client{}
 	for _, client := range clients {
-		if client.Role != RoleServer && client.Role != RoleReader {
-			continue
+		switch {
+		case client.Role != RoleServer && client.Role != RoleReader:
+		case client.Key != "" && client.Role == RoleReader:
+			byKey[strings.ToLower(client.Key)] = client
+		case client.Fingerprint != "":
+			byPrint[strings.ToLower(client.Fingerprint)] = client
 		}
-		byPrint[strings.ToLower(client.Fingerprint)] = client
 	}
 	c.mu.Lock()
-	c.byPrint = byPrint
+	c.byPrint, c.byKey = byPrint, byKey
 	c.mu.Unlock()
 }
 
-func (c *Clients) lookup(fingerprint string) (Client, bool) {
+// lookup finds the client a certificate belongs to: by the certificate itself, or, for a reader
+// made from an access code, by its public key.
+func (c *Clients) lookup(cert *x509.Certificate) (Client, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	client, ok := c.byPrint[fingerprint]
+	if client, ok := c.byPrint[Fingerprint(cert)]; ok {
+		return client, true
+	}
+	client, ok := c.byKey[KeyFingerprint(cert)]
 	return client, ok
 }
 
@@ -99,7 +112,7 @@ func TLSConfig(certificate tls.Certificate, clients *Clients) *tls.Config {
 			if err != nil {
 				return err
 			}
-			if _, ok := clients.lookup(Fingerprint(cert)); !ok {
+			if _, ok := clients.lookup(cert); !ok {
 				clients.refused.Add(1)
 				return errors.New("client certificate not paired with this node")
 			}
@@ -144,7 +157,7 @@ func (s *Server) roleOf(r *http.Request) (Role, bool) {
 	if r.TLS == nil || len(r.TLS.PeerCertificates) == 0 {
 		return "", false
 	}
-	client, ok := s.Clients.lookup(Fingerprint(r.TLS.PeerCertificates[0]))
+	client, ok := s.Clients.lookup(r.TLS.PeerCertificates[0])
 	return client.Role, ok
 }
 

@@ -140,13 +140,14 @@ class Reporter {
  * every given root to find them. A single `--storage` behaves exactly as
  * before (`readOnlyFallbackChain` is a pass-through for one backend).
  */
-function openBackends(storageDirs: readonly string[]): StorageBackend {
-  // `node:<file>`: a storage node read with its emergency access (node-access.ts).
-  return readOnlyFallbackChain(
-    storageDirs.map((dir) =>
-      isNodeStorage(dir) ? openNodeAccess(dir) : new LocalStorageBackend(dir),
-    ),
-  );
+async function openBackends(storageDirs: readonly string[]): Promise<StorageBackend> {
+  // `node:<file>` or `node:https://…`: a storage node read with its emergency access
+  // (node-access.ts).
+  const backends: StorageBackend[] = [];
+  for (const dir of storageDirs) {
+    backends.push(isNodeStorage(dir) ? await openNodeAccess(dir) : new LocalStorageBackend(dir));
+  }
+  return readOnlyFallbackChain(backends);
 }
 
 /**
@@ -160,7 +161,7 @@ async function openStore(
   keyRef: string,
   out: Reporter,
 ) {
-  const backend = openBackends(storageDirs);
+  const backend = await openBackends(storageDirs);
   let loaded: { tenantId: string; keyring: Keyring } | null = null;
   const keyringFor = async (tenantId: string): Promise<Keyring> => {
     if (loaded?.tenantId !== tenantId) {
@@ -194,8 +195,8 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
     .requiredOption("--manifest <path>", "snapshot manifest: a local file, or a key in the store")
     .requiredOption(
       "--storage <dir>",
-      "path to a local storage backend root, or node:<access file> for a storage node read with " +
-        "its emergency access; repeat to also read pack and key material a " +
+      "path to a local storage backend root, or node:<access file> or node:https://<node>:8443 " +
+        "(with its emergency access code) for a storage node; repeat to also read pack and key material a " +
         '"keep" storage-target replacement left on earlier targets, current primary first',
       collectStorageDir,
     )
@@ -225,8 +226,8 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
     .requiredOption("--manifest <path>", "snapshot manifest: a local file, or a key in the store")
     .requiredOption(
       "--storage <dir>",
-      "path to a local storage backend root, or node:<access file> for a storage node read with " +
-        "its emergency access; repeat to also read pack and key material a " +
+      "path to a local storage backend root, or node:<access file> or node:https://<node>:8443 " +
+        "(with its emergency access code) for a storage node; repeat to also read pack and key material a " +
         '"keep" storage-target replacement left on earlier targets, current primary first',
       collectStorageDir,
     )
@@ -269,7 +270,7 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
         throw new Error(`--endpoint "${options.endpoint}" is not an endpoint id`);
       }
       const endpointId = options.endpoint.toLowerCase();
-      const backend = openBackends(options.storage);
+      const backend = await openBackends(options.storage);
       const key = endpointPasswordKey(endpointId);
       let document: Buffer;
       try {

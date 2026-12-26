@@ -77,6 +77,7 @@ export * from "./storage/immutability.js";
 export * from "./storage/installation-default.js";
 export * from "./storage/local.js";
 export * from "./storage/node.js";
+export * from "./storage/node-access-code.js";
 export * from "./storage/node-status.js";
 export * from "./storage/progress-marker.js";
 export * from "./storage/restore-mode-guard.js";

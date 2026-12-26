@@ -44,6 +44,12 @@ type Deps interface {
 	ConfirmClock() error
 	ClockPending() time.Duration
 	EmergencyAccess(address string) ([]byte, error)
+	// EmergencyCode makes an emergency access as a short code (store.CreateReaderCode).
+	EmergencyCode() (string, error)
+	// RevokeEmergency withdraws every emergency access (store.RevokeReaders).
+	RevokeEmergency() (int, error)
+	// WriteToStick writes a file onto the one USB stick with a FAT file system and returns where.
+	WriteToStick(name string, data []byte) (string, error)
 	SetMail(m MailSetting) error
 	TestMail(ctx context.Context) error
 	SetStatusPage(listen, password string) error
@@ -586,6 +592,40 @@ func (c *Console) clock(context.Context) error {
 }
 
 func (c *Console) emergency(context.Context) error {
+	c.say("An emergency access lets restow-restore read every backup on this node, with the master")
+	c.say("key, when the Restow server is lost. It may read, nothing else.")
+	choice, err := c.ask("Type NEW for a new emergency access, REVOKE to withdraw all of them, or press Enter: ")
+	switch {
+	case err != nil:
+		return err
+	case choice == "REVOKE":
+		n, err := c.Deps.RevokeEmergency()
+		if err != nil {
+			return err
+		}
+		c.say("%d emergency access(es) withdrawn. Make a new one and keep it with the master key.", n)
+		return nil
+	case choice != "NEW":
+		return nil
+	}
+	code, err := c.Deps.EmergencyCode()
+	if err != nil {
+		return err
+	}
+	c.say("")
+	c.say("Emergency access code (write it down, keep it offline with the master key; shown only now):")
+	c.say("")
+	groups := strings.Split(code, "-")
+	half := (len(groups) + 1) / 2
+	c.say("    %s", strings.Join(groups[:half], "-"))
+	c.say("    %s", strings.Join(groups[half:], "-"))
+	c.say("")
+	c.say("restow-restore asks for it with: --storage node:https://<this node>:8443")
+	c.say("")
+	answer, err := c.ask("Also write an access file onto a USB stick? Insert it and type USB, or press Enter: ")
+	if err != nil || answer != "USB" {
+		return err
+	}
 	address, err := c.ask("Address restow-restore reaches this node at (https://host:8443): ")
 	if err != nil || address == "" {
 		return err
@@ -594,8 +634,14 @@ func (c *Console) emergency(context.Context) error {
 	if err != nil {
 		return err
 	}
-	c.say("Keep this read-only access offline, with the master key. It is shown only now:")
-	c.say("%s", strings.TrimSpace(string(access)))
+	name := "restow-node-access-" + c.now().UTC().Format("20060102-150405") + ".json"
+	where, err := c.Deps.WriteToStick(name, access)
+	if err != nil {
+		c.say("Not written: %v", err)
+		c.say("The code above is enough; the access file is only a second way.")
+		return nil
+	}
+	c.say("Written to %s. Remove the stick and keep it offline, with the master key.", where)
 	return nil
 }
 

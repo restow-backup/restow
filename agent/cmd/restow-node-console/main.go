@@ -279,6 +279,22 @@ func (d *deps) EmergencyAccess(address string) ([]byte, error) {
 	return raw, d.handOver()
 }
 
+func (d *deps) EmergencyCode() (string, error) {
+	code, _, err := store.CreateReaderCode(d.root, time.Now())
+	if err != nil {
+		return "", err
+	}
+	return code, d.handOver()
+}
+
+func (d *deps) RevokeEmergency() (int, error) {
+	n, err := store.RevokeReaders(d.root)
+	if err != nil {
+		return 0, err
+	}
+	return n, d.handOver()
+}
+
 func (d *deps) SetMail(m console.MailSetting) error {
 	config := store.MailConfig{Host: m.Host, Port: m.Port, TLS: m.TLS, Username: m.User, Password: m.Password, From: m.From, To: m.To}
 	if config.TLS == "" {

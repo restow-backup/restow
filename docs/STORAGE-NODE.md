@@ -84,7 +84,7 @@ der Hash über die fünf `node/`-Zeilen gleich ist. Der Knoten meldet seinen Upd
 signierten Status (`update`); Restow zeigt ein bereitstehendes Update, einen Fehler der letzten
 Suche und einen Rückfall an der Repository-Karte und alarmiert bei einem Rückfall
 (`update_fallback`, 14 Tage lang). Der Leitfaden für Betreiber (`STORAGE-NODE-GUIDE.md`)
-beschreibt die Appliance, und das Aussagen-Register führt den Bereich NODE (18 Aussagen, eine
+beschreibt die Appliance, und das Aussagen-Register führt den Bereich NODE (19 Aussagen, eine
 davon noch ohne Test: Ports und Schreiben außerhalb des Datenbereichs). Offen in N5: Tests auf
 echter Hardware.
 
@@ -374,7 +374,15 @@ Ist der Restow-Server verloren, hat niemand mehr sein Client-Zertifikat. Zwei We
 
 - **Notfall-Lesezugang**: Bei der Einrichtung erzeugt der Knoten einen Zugang, der nur lesen
   und auflisten darf, und zeigt ihn einmal an. Mit ihm und dem Master-Key liest
-  `restow-restore` direkt vom Knoten.
+  `restow-restore` direkt vom Knoten. Umgesetzt in zwei Formen: als Datei
+  (`restow-store emergency-access`, auf der Appliance auf einen USB-Stick mit FAT) und als Code
+  zum Abschreiben (`restow-store emergency-code`, Punkt 6 der Konsole). Der Code (14 Gruppen zu
+  vier Zeichen, Crockford-Base32) enthält einen 128-Bit-Seed, aus dem `restow-restore` den
+  P-256-Schlüssel ableitet (HKDF-SHA256), die ersten 16 Byte des SHA-256 des
+  Knotenzertifikats und eine Prüfsumme; die Adresse steht nicht darin. Der Knoten kennt den
+  Leser nur am SHA-256 seines öffentlichen Schlüssels und nimmt jedes Zertifikat mit diesem
+  Schlüssel an, so dass `restow-restore` sich sein Zertifikat selbst ausstellt
+  (`agent/internal/store/accesscode.go`, `packages/core/src/storage/node-access-code.ts`).
 - **Neue Instanz anbinden** (Abschnitt 5): Der neue Server übernimmt die vorhandenen Daten wie
   heute beim Wiederherstellungsmodus; die Sperren laufen weiter.
 

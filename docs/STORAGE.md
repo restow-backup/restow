@@ -144,7 +144,10 @@ for 15 minutes, and `--status-allow` limits the page to networks. The repository
 **Restore without the server**: `restow-store emergency-access --address https://<node>:8443
 --out access.json` makes a read-only access to the node. Keep it offline with the master key.
 `restow-restore restore --storage node:access.json --key <KEK> ...` then reads backups directly
-from the node. The node refuses every write from that access.
+from the node. `restow-store emergency-code` makes the same access as a code of 14 groups of four
+characters to write down (the appliance's console shows it under item 6); with it,
+`--storage node:https://<node>:8443` asks for the code or reads `RESTOW_NODE_ACCESS_CODE`. The
+node refuses every write from either.
 `restow-store revoke-emergency-access` withdraws all of them.
 
 ## Encrypted transport (HTTPS)

@@ -117,7 +117,7 @@ growing wait after wrong tries. The menu:
 | 3 | Pair with Restow: the code from **Repositories > Add > Storage node** and the address Restow reaches the node at; it shows the fingerprint to compare in Restow |
 | 4 | Disks and data pool: make the pool (type `ERASE`), add a disk, replace a failed one |
 | 5 | Confirm the clock (below) |
-| 6 | Emergency access for restow-restore (below) |
+| 6 | Emergency access for restow-restore: a code to write down, and the access file on a USB stick if you want (below) |
 | 7 | Mail of the node |
 | 8 | Status page |
 | 9 | Reset the node: erases everything, after seven days in which Restow warns daily and the console can cancel |
@@ -275,23 +275,32 @@ usual text format.
 
 ## When the Restow server is lost
 
-Nobody has the server's client certificate any more. Prepare for that day **now**:
+Nobody has the server's client certificate any more. Prepare for that day **now**: make a
+read-only **emergency access** and keep it **offline, with the master key**. It may read and
+list, nothing else; the node refuses every write from it. It comes in two forms:
 
-1. On the node, make a read-only emergency access:
-   `restow-store emergency-access --address https://<node>:8443 --out access.json`. On the
-   appliance it is item **6** of the console, which shows the access once to copy.
-2. Keep `access.json` **offline, with the master key**. It is shown only once, and the node keeps
-   only its fingerprint.
+- **A code** of 14 groups of four characters, short enough to write down or print:
+  `restow-store emergency-code`, or on the appliance item **6** of the console (type `NEW`). The
+  code holds the key to read with and a check of the node's certificate, not the address: note
+  the address next to it. Case does not matter, and a mistyped character is noticed.
+- **An access file**: `restow-store emergency-access --address https://<node>:8443 --out
+  access.json`. The appliance's console writes it onto a USB stick (FAT) after showing the code,
+  when you type `USB`. It mounts the stick only for that, without running anything from it.
 
-To restore, use `restow-restore` with the master key and the access file:
+Each is shown only once; the node keeps only a fingerprint of the key. To restore, use
+`restow-restore` with the master key and either form:
 
 ```
+restow-restore restore --storage node:https://<node>:8443 --key <master key file> \
+  --manifest <manifest> --out <folder>
 restow-restore restore --storage node:access.json --key <master key file> \
   --manifest <manifest> --out <folder>
 ```
 
-The access may read and list, nothing else. The node refuses every write from it.
-`restow-store revoke-emergency-access` withdraws all of them.
+With the address, restow-restore asks for the code (or reads `RESTOW_NODE_ACCESS_CODE`), checks
+that the node at that address is the node the code belongs to, and reads with it.
+`restow-store revoke-emergency-access`, or `REVOKE` under item **6** of the appliance's console,
+withdraws every emergency access.
 
 Alternatively, pair a new Restow instance with the node. The data and its locks stay.
 
@@ -308,7 +317,8 @@ Alternatively, pair a new Restow instance with the node. The data and its locks 
 | `clock confirm` | Takes the system clock as the node's time |
 | `mail test` | Sends a test mail |
 | `status-password` | Sets the read password of the status page (from standard input) |
-| `emergency-access --address … [--out FILE]` | Makes a read-only access for restow-restore |
+| `emergency-access --address … [--out FILE]` | Makes a read-only access file for restow-restore |
+| `emergency-code` | Makes a read-only access as a code to write down |
 | `revoke-emergency-access` | Withdraws every emergency access |
 | `version` | The version |
 

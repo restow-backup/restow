@@ -1370,13 +1370,13 @@ Was ein Speicherknoten verspricht: Sperren, die er selbst durchsetzt, die eigene
 - Stand: belegt
 
 ### NODE-006
-- Aussage: Ein Notfall-Lesezugang darf lesen und auflisten, sonst nichts: Der Knoten lehnt jeden Schreibversuch damit ab.
+- Aussage: Ein Notfall-Lesezugang, als Datei oder als Code zum Abschreiben, darf lesen und auflisten, sonst nichts: Der Knoten lehnt jeden Schreibversuch damit ab. Mit ihm und dem Master-Key stellt restow-restore ohne Restow-Server vom Knoten wieder her; der Code gilt nur für den Knoten, zu dem er gehört, und ein zurückgezogener Zugang liest nicht mehr.
 - Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „When the Restow server is lost“)
 - Öffentliche Seite: nicht abgeglichen
-- Tests: agent/internal/store/pair_test.go
-- Belegt gegen: Logik (Job agent in ci.yml)
+- Tests: agent/internal/store/pair_test.go, agent/internal/store/accesscode_test.go, packages/core/src/storage/node-access-code.test.ts, packages/cli/src/cli.test.ts
+- Belegt gegen: Logik (restow-store im Job agent in ci.yml; cli.test.ts stellt im Job test in ci.yml mit dem gebauten restow-store wieder her)
 - Stand: belegt
-- Hinweis: Die Wiederherstellung mit restow-restore vom Knoten ist hier nicht belegt, nur die Rechte des Zugangs.
+- Hinweis: Go und TypeScript teilen die Testvektoren des Codes (gleicher Code, gleicher Schlüssel).
 
 ### NODE-007
 - Aussage: Restow fragt den Zustand jedes Knotens ab und prüft die Signatur gegen das beim Anbinden gemerkte Zertifikat; ein nicht signierter Zustand ist ein Fehler und wird von einem nicht erreichbaren Knoten unterschieden.
@@ -1477,6 +1477,14 @@ Was ein Speicherknoten verspricht: Sperren, die er selbst durchsetzt, die eigene
 - Belegt gegen: nichts
 - Stand: nur behauptet
 - Grund: Kein Test scannt die Ports des laufenden Knotens oder lässt den Dienst außerhalb seines Datenbereichs schreiben. unit.sh prüft nur die Zeilen der Einheit (ProtectSystem=strict, ein ReadWritePaths) und dass AppArmor das Profil annimmt; die Startprüfungen in QEMU schalten die Firewall ein, prüfen sie aber nicht.
+
+### NODE-019
+- Aussage: Die Konsole der Appliance zeigt den Notfall-Lesezugang als Code zum Abschreiben und schreibt ihn auf Wunsch als Datei auf einen USB-Stick mit FAT; ohne Stick bleibt der Code gültig.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitte „Setting up the appliance“, Punkt 6, und „When the Restow server is lost“)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: agent/internal/appliance/console/console_test.go, agent/cmd/restow-node-console/stick_test.go, integrations/storage-node/test/boot.sh
+- Belegt gegen: beides (Attrappe im Job agent in ci.yml; in QEMU/KVM mit einem USB-Stick am xHCI-Controller im Job storage-node-image)
+- Stand: belegt
 
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 

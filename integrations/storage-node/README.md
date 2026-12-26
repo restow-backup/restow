@@ -36,7 +36,7 @@ The partitions of the image are in `image-repart.d`, the packages in `packages.l
 built from `agent/` with the version. `build-inner.sh` is the part that runs in the container.
 
 `test/boot.sh` starts the image in QEMU with OVMF and walks it through the console: password,
-the pool from two disks, a restart through shim, systemd-boot and the UKI, a restart with one
+the pool from two disks, the emergency access as a code and as a file on a USB stick, a restart through shim, systemd-boot and the UKI, a restart with one
 disk missing. `test/secureboot.sh` starts it under Secure Boot with Microsoft's keys: the UKI
 signed with a throwaway key enrolled as MOK starts, the unsigned one is refused.
 `test/install.sh` installs from the ISO under Secure Boot: with the key enrolled, the node then

@@ -531,7 +531,7 @@ describe.skipIf(!process.env.RESTOW_STORE_BIN)("restow-restore from a storage no
     node?.kill();
   });
 
-  it("restores a snapshot through the emergency access, which cannot write", async () => {
+  it("restores a snapshot through the emergency access, as a file or a code, which cannot write [NODE-006]", async () => {
     const store = await buildStore("node", null);
     const nodeRoot = join(root, "node-root");
     execFileSync(bin, ["fingerprint", "--root", nodeRoot]);
@@ -631,10 +631,66 @@ describe.skipIf(!process.env.RESTOW_STORE_BIN)("restow-restore from a storage no
     expect((await readFile(join(store.outDir, "docs/alpha.txt"))).equals(alpha)).toBe(true);
 
     const { openNodeAccess } = await import("./node-access.js");
-    const reader = openNodeAccess(`node:${accessFile}`) as NodeStorageBackend;
+    const reader = (await openNodeAccess(`node:${accessFile}`)) as NodeStorageBackend;
     await expect(reader.put("tenants/x/probes/p", Buffer.from("x"))).rejects.toMatchObject({
       code: "read_only",
     });
     reader.close();
+
+    // The same with the short code the appliance's console shows.
+    const accessCode = execFileSync(bin, ["emergency-code", "--root", nodeRoot], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    const outByCode = join(root, "out-by-code");
+    const asked: string[] = [];
+    const byCode = (await openNodeAccess(`node:${url}`, async (at) => {
+      asked.push(at);
+      return accessCode.toLowerCase();
+    })) as NodeStorageBackend;
+    expect(asked).toEqual([url]);
+    await expect(byCode.put("tenants/x/probes/p", Buffer.from("x"))).rejects.toMatchObject({
+      code: "read_only",
+    });
+    byCode.close();
+    process.env.RESTOW_NODE_ACCESS_CODE = accessCode;
+    try {
+      const byCodeIo = captureIo();
+      expect(
+        await runCli(
+          [
+            "restore",
+            "--manifest",
+            MANIFEST_KEY,
+            "--storage",
+            `node:${url}`,
+            "--key",
+            store.keyFile,
+            "--out",
+            outByCode,
+          ],
+          byCodeIo,
+        ),
+      ).toBe(0);
+      expect((await readFile(join(outByCode, "docs/alpha.txt"))).equals(alpha)).toBe(true);
+    } finally {
+      delete process.env.RESTOW_NODE_ACCESS_CODE;
+    }
+
+    // A code of another node, and a withdrawn code, are refused.
+    const otherRoot = join(root, "other-node");
+    const otherCode = execFileSync(bin, ["emergency-code", "--root", otherRoot], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    await expect(openNodeAccess(`node:${url}`, async () => otherCode)).rejects.toThrow(
+      /not the node this code belongs to/,
+    );
+    execFileSync(bin, ["revoke-emergency-access", "--root", nodeRoot], { stdio: "ignore" });
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await expect(openNodeAccess(`node:${url}`, async () => accessCode)).rejects.toThrow(
+      /does not accept this code/,
+    );
   }, 60_000);
 });

@@ -59,6 +59,7 @@ Usage:
                      [--pair-code CODE --address URL]
   restow-store pair --code CODE --address URL [--root DIR]
   restow-store emergency-access --address URL [--out FILE] [--root DIR]
+  restow-store emergency-code [--root DIR]
   restow-store revoke-emergency-access [--root DIR]
   restow-store clock confirm [--root DIR]
   restow-store mail test [--root DIR]
@@ -127,6 +128,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "emergency-access":
 		return emergencyAccess(args[1:], stdout, stderr)
+	case "emergency-code":
+		flags := flag.NewFlagSet("emergency-code", flag.ContinueOnError)
+		flags.SetOutput(stderr)
+		root := flags.String("root", defaultRoot(), "data and state folder")
+		if flags.Parse(args[1:]) != nil {
+			return 2
+		}
+		code, _, err := store.CreateReaderCode(*root, time.Now())
+		if err != nil {
+			fmt.Fprintln(stderr, "restow-store:", err)
+			return 1
+		}
+		fmt.Fprintln(stderr, "This code reads every backup on this node together with the master key. Write it down and keep it with the master key, offline; it is shown only now.")
+		fmt.Fprintln(stdout, code)
+		fmt.Fprintln(stderr, "Read with: restow-restore restore --storage node:https://<this node>:8443 ... (it asks for the code)")
+		return 0
 	case "status-password":
 		flags := flag.NewFlagSet("status-password", flag.ContinueOnError)
 		flags.SetOutput(stderr)
