@@ -13,10 +13,10 @@
     "@restow/core": "workspace:*",
     "@restow/db": "workspace:*",
     "@restow/i18n": "workspace:*",
-    "better-auth": "^1.7.26",
+    "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
-    "smtp-server": "^3.21.6",
+    "smtp-server": "^3.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
