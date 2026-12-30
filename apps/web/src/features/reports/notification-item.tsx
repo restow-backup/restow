@@ -67,6 +67,15 @@ export function bellEventKey(item: Pick<BellNotification, "event" | "details">):
   if (item.event === "storage.node_alert" && typeof item.details?.code === "string") {
     return `bellEvents.storage.node_alert_${item.details.code}`;
   }
+  // An emergency drill's alert names the drill and whether it failed or could not be made.
+  if (
+    item.event === "storage.drill_alert" &&
+    typeof item.details?.drill === "string" &&
+    (item.details?.code === "drill_failed" || item.details?.code === "drill_error")
+  ) {
+    const how = item.details.code === "drill_failed" ? "failed" : "error";
+    return `bellEvents.storage.drill_alert_${item.details.drill}_${how}`;
+  }
   // An alert of the archive capture names what stopped (apps/worker archive-capture/alerts.ts).
   const reason = item.details?.reason;
   if (

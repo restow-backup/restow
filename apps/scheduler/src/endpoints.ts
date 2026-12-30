@@ -15,6 +15,9 @@
 //                       first pass right after the start
 //   endpoint-node-installer  not scheduled: the api queues it when an administrator asks for
 //                       the storage node's installer ISO on this instance (docs/STORAGE-NODE.md 9.1)
+//   endpoint-storage-drill  every hour, one for the installation: the reading emergency drills
+//                       that are due (docs/STORAGE-NODE.md 13); the api queues it at once when an
+//                       administrator asks for a drill
 //
 // What is due comes from the endpoint rows themselves (last_retention_at,
 // last_check_at, the reports), so a restart or a second scheduler decides the
@@ -44,6 +47,7 @@ export interface EndpointJobCounts {
   readonly removal: number;
   readonly baremetalCheck: number;
   readonly recoveryIso: number;
+  readonly storageDrill: number;
 }
 
 /** The pg-boss options of an endpoint queue (settings shared with the worker, @restow/core). */
@@ -170,6 +174,7 @@ export class EndpointJobPlanner {
       removal: 0,
       baremetalCheck: 0,
       recoveryIso: 0,
+      storageDrill: 0,
     };
     try {
       const due = await this.due(now);
@@ -208,6 +213,16 @@ export class EndpointJobPlanner {
         },
       );
       if (recoveryIso !== null) counts.recoveryIso++;
+      // The reading emergency drills: one pass an hour runs those that are due.
+      const storageDrill = await this.boss.send(
+        ENDPOINT_QUEUES.storageDrill,
+        {},
+        {
+          singletonKey: ENDPOINT_QUEUES.storageDrill,
+          singletonSeconds: ENDPOINT_JOB_INTERVALS_MS.storageDrill / 1000,
+        },
+      );
+      if (storageDrill !== null) counts.storageDrill++;
     } catch (error) {
       logger.error("planning endpoint jobs failed", { err: errorMessage(error) });
     }

@@ -225,8 +225,6 @@ the bell, in notification rules and in webhooks:
 | Connections with unknown certificates were refused | warning |
 | The status is not signed by the paired node | error |
 | The node did not answer, twice in a row (20 minutes) | error |
-| The weekly delete attempt failed: the node gave in (below) | error |
-| The weekly delete attempt could not be made | warning |
 
 The history is kept for 30 days. Restow does not keep the node's bytes per area, because on a
 node several tenants share, they would name the others.
@@ -239,13 +237,22 @@ two days, then uses its own access to delete it, overwrite it and shorten its lo
 must refuse all three, and the object must stay as it was. The card shows the last run with what
 the node answered and how long it took; every run is kept for two years.
 
-- A **failed** drill (the node gave in) is announced every time, as an error: locked backups on
-  that node may not be safe.
+- A **failed** drill (the node gave in) is announced every time, as an error, as the event
+  "Emergency drill of a storage target failed": locked backups on that node may not be safe.
 - A drill that **could not be made** (the node did not answer) is announced once per episode, as
   a warning.
 
 The drill never touches backup data: its requests go only to keys under `restow-drills/`, and it
 removes its own drill objects once their lock has ended.
+
+### Reading without the server
+
+Two more drills, for every storage target of a tenant, not only nodes (docs/STORAGE.md,
+"Emergency drills"): once a month **server lost** reads a restore point from the primary alone,
+and **copy instead of the primary** from each copy. A node as copy gets the second. Both work
+the way `restow-restore` does when the server is gone: the keys come from the target, opened
+with the master key, and nothing comes from the database. The card shows how much was read and
+how long it took.
 
 ## The node's own mail
 

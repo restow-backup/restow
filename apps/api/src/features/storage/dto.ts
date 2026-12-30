@@ -11,8 +11,8 @@ import {
   writeOnceOfConfig,
 } from "@restow/core";
 import type { StorageMigration, StorageTarget } from "@restow/db";
+import type { StorageDrillsDto } from "./drill-dto.js";
 import { type ImmutabilityDto, toImmutabilityDto } from "./immutability-dto.js";
-import type { NodeDrillDto } from "./node-drill-dto.js";
 import type { NodeStatusDto } from "./node-status-dto.js";
 import { canManageKind } from "./rules.js";
 
@@ -66,8 +66,8 @@ export interface StorageTargetDto {
   node: { url: string; fingerprint: string } | null;
   /** A storage node's latest signed status as Restow verified it (apps/worker storage-nodes.ts). */
   nodeStatus?: NodeStatusDto | null;
-  /** A storage node's emergency drill: the last delete attempt (apps/worker storage-drills.ts). */
-  nodeDrill?: NodeDrillDto | null;
+  /** The emergency drills that apply to the target, each with its last run (apps/worker storage-drills.ts). */
+  drills?: StorageDrillsDto;
   /** False when the stored addressing no longer passes validation (edited outside Restow). */
   configValid: boolean;
   status: StorageTarget["status"];

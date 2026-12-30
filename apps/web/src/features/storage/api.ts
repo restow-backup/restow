@@ -3,8 +3,9 @@ import type {
   CompletenessResult,
   CreateTargetInput,
   DefaultTestResult,
+  DrillKind,
+  DrillStateDto,
   ImmutabilityDto,
-  NodeDrillDto,
   NodeInstaller,
   NodePairing,
   ProbeInput,
@@ -163,9 +164,18 @@ export function setImmutability(
   });
 }
 
-/** "Drill now": queue a delete attempt on a storage node; the worker runs it within minutes. */
-export function requestNodeDrill(targetId: string): Promise<NodeDrillDto> {
-  return apiFetch<NodeDrillDto>(targetPath(targetId, "drills/delete-attempt"), { method: "POST" });
+const DRILL_PATHS: Record<DrillKind, string> = {
+  delete_attempt: "drills/delete-attempt",
+  server_lost: "drills/server-lost",
+  copy_instead: "drills/copy-instead",
+};
+
+/** "Drill now": queue a drill of a storage target; the worker runs it within minutes. */
+export function requestDrill(
+  targetId: string,
+  kind: DrillKind,
+): Promise<Partial<Record<DrillKind, DrillStateDto>>> {
+  return apiFetch(targetPath(targetId, DRILL_PATHS[kind]), { method: "POST" });
 }
 
 /** Ask the storage for the retention of a sample of new objects. */

@@ -486,6 +486,21 @@ Lauf, der nicht stattfinden konnte, einmal je Episode (`drill_error`, Warnung). 
 einem Übungsziel, sondern auf dem Knoten selbst; bewiesen werden soll ja, dass dieser Knoten
 ablehnt.
 
+Umgesetzt (N6): **Server verloren** und **Kopie statt Primärziel**
+(`apps/worker/src/restore-drill.ts`), monatlich und auf Knopfdruck, für jedes Speicherziel eines
+Mandanten (nicht nur Knoten): Der Worker liest einen Wiederherstellungspunkt allein vom
+Primärziel bzw. von einer Kopie, wie `restow-restore` (packages/cli): die Schlüssel aus dem Ziel,
+mit dem Master-Key geöffnet, der Wiederherstellungspunkt durch Auflisten gefunden (der neueste
+von bis zu 40 zufälligen), bis zu 50 Objekte (256 MB) wiederhergestellt und per Hash geprüft,
+nichts aus der Datenbank. Indiziert werden nur die Pakete, die der Wiederherstellungspunkt nennt,
+und von ihnen nur der Index (`ChunkStore.buildFromIndexes`, zwei Bereichsanfragen je Paket). Die
+gelesenen Bytes und die Dauer stehen im Lauf. Eigene Warteschlange `endpoint-storage-drill`
+(stündlich). Alle Übungen melden über `storage.drill_alert`. Abweichungen vom Entwurf: Die
+Übung "Server verloren" nutzt Restows eigenen Zugang zum Ziel, nicht den Notfall-Lesezugang
+(der liegt offline beim Betreiber und ist in NODE-006 belegt); "eine Stichprobe je Mandant"
+heißt hier je Mandant und Ziel. Der Standardspeicher der Installation hat keine Zielzeile und
+wird noch nicht geübt.
+
 Die Seite Wiederherstellbarkeit zeigt je Repository die letzte bestandene Übung jeder Art und
 die gemessene Wiederherstellungszeit. Die Übungen "Server verloren", "Ganzes Objekt" und
 "Kopie statt Primärziel" sind nicht an den Speicherknoten gebunden und gelten für jedes

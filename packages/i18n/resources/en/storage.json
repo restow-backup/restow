@@ -765,27 +765,6 @@
       "updateStagedManual": "Version {version} is ready; the node restarts into it only from its console.",
       "updateFailed": "The node's last look for an update failed: {error}",
       "updateFallback": "Version {version} did not start cleanly on the node ({when}); it runs the version before again and does not try that one again."
-    },
-    "drill": {
-      "title": "Emergency drill",
-      "never": "No delete attempt yet. {appName} tries once a week to delete, overwrite and shorten the lock of a drill object on this node; the node must refuse all three.",
-      "firstQueued": "The first delete attempt is asked for; it runs within five minutes.",
-      "passed": "Delete attempt {when}: the node refused to delete, overwrite and shorten the lock ({seconds} s).",
-      "failed": "Delete attempt {when} failed at: {steps}. Locked backups on this node may not be safe from deletion.",
-      "error": "The delete attempt {when} could not be made: {error}",
-      "lastPassed": "Last passed {when}.",
-      "queued": "A delete attempt is asked for; it runs within five minutes.",
-      "late": "The last delete attempt was {when}; it runs weekly. Check that the worker runs.",
-      "run": "Drill now",
-      "requested": "Delete attempt asked for. It runs within five minutes.",
-      "step": {
-        "write": "writing the drill object",
-        "locked": "locking it",
-        "delete": "refusing the deletion",
-        "overwrite": "refusing the overwrite",
-        "shorten": "refusing a shorter lock",
-        "unchanged": "keeping it unchanged"
-      }
     }
   },
   "nodeSetup": {
@@ -865,6 +844,50 @@
       "step3": "Pair the node here with the code; the comments in the file name the remaining settings.",
       "download": "Download docker-compose.yml",
       "compose": "Compose file of the storage node"
+    }
+  },
+  "drill": {
+    "title": "Emergency drills",
+    "firstQueued": "The first drill is asked for; it runs within a few minutes.",
+    "lastPassed": "Last passed {when}.",
+    "queued": "A drill is asked for; it runs within a few minutes.",
+    "late": "The last drill was {when}; check that the worker runs.",
+    "requested": "Drill asked for. It runs within a few minutes.",
+    "delete_attempt": {
+      "never": "No delete attempt yet. Once a week {appName} tries to delete, overwrite and shorten the lock of a drill object on this node; the node must refuse all three.",
+      "passed": "Delete attempt {when}: the node refused to delete, overwrite and shorten the lock ({seconds} s).",
+      "failed": "Delete attempt {when} failed at: {steps}. Locked backups on this node may not be safe from deletion.",
+      "error": "The delete attempt {when} could not be made: {error}",
+      "skipped": "Delete attempt {when}: nothing to try.",
+      "run": "Delete attempt now"
+    },
+    "server_lost": {
+      "never": "No drill \"server lost\" yet. Once a month {appName} reads a restore point from this repository alone, with the master key and without its database, as restow-restore does when the server is lost.",
+      "passed": "Server lost {when}: a restore point read and hash-checked without the server, {size} in {seconds} s.",
+      "failed": "Server lost {when} failed at: {steps}. Without the server, backups here may not restore.",
+      "error": "The drill \"server lost\" {when} could not be made: {error}",
+      "skipped": "Server lost {when}: no restore point of this tenant here yet.",
+      "run": "Drill \"server lost\" now"
+    },
+    "copy_instead": {
+      "never": "No drill \"copy instead of the primary\" yet. Once a month {appName} reads a restore point from this copy alone, as if the primary could not be reached.",
+      "passed": "Copy instead of the primary {when}: a restore point read and hash-checked from this copy, {size} in {seconds} s.",
+      "failed": "Copy instead of the primary {when} failed at: {steps}. Without the primary, backups may not restore from this copy.",
+      "error": "The drill \"copy instead of the primary\" {when} could not be made: {error}",
+      "skipped": "Copy instead of the primary {when}: no restore point of this tenant on the copy yet.",
+      "run": "Drill \"copy instead\" now"
+    },
+    "step": {
+      "write": "writing the drill object",
+      "locked": "locking it",
+      "delete": "refusing the deletion",
+      "overwrite": "refusing the overwrite",
+      "shorten": "refusing a shorter lock",
+      "unchanged": "keeping it unchanged",
+      "keys": "opening the keys with the master key",
+      "restore_point": "reading the restore point",
+      "index": "indexing the packs",
+      "objects": "reconstructing the objects"
     }
   }
 }

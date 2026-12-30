@@ -17,6 +17,7 @@ import {
 import type PgBoss from "pg-boss";
 import { isUuid } from "../handlers/framework.js";
 import { besidePromotion } from "../repository-copies/promotion-lock.js";
+import { endpointStorageDrill } from "../storage-drills.js";
 import { BaremetalCheckIncompleteError, endpointBaremetalCheck } from "./baremetal-check.js";
 import { endpointCheck } from "./check.js";
 import type { EndpointJobDeps } from "./common.js";
@@ -135,6 +136,7 @@ export async function registerEndpointJobs(
   );
   await work(ENDPOINT_QUEUES.recoveryIso, () => endpointRecoveryIso(deps));
   await work(ENDPOINT_QUEUES.nodeInstaller, () => endpointNodeInstaller(deps));
+  await work(ENDPOINT_QUEUES.storageDrill, () => endpointStorageDrill(deps));
   await work(ENDPOINT_QUEUES.monitor, async () => {
     const summary = await endpointMonitor(deps);
     if (Object.values(summary).some((count) => count > 0)) {

@@ -142,7 +142,7 @@ describe("storage migration endpoints refuse a plain tenant member", () => {
       ["GET", `/storage/targets/${copyTargetId}/promotion`],
       ["POST", `/storage/targets/${copyTargetId}/promotion/check`],
       ["POST", `/storage/targets/${copyTargetId}/catch-up`],
-      ["POST", `/storage/targets/${copyTargetId}/drills/delete-attempt`],
+      ["POST", `/storage/targets/${copyTargetId}/drills/server-lost`],
     ] as const) {
       signedIn(MEMBER_USER);
       const { app: hono, script } = app([

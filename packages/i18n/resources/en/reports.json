@@ -516,7 +516,8 @@
     },
     "storage": {
       "copy_behind": "Repository copy behind",
-      "node_alert": "Storage node reports a problem"
+      "node_alert": "Storage node reports a problem",
+      "drill_alert": "Emergency drill of a storage target failed"
     }
   },
   "eventHints": {
@@ -610,7 +611,8 @@
     },
     "storage": {
       "copy_behind": "A restic repository's copy on a copy target is more than two days behind, or copying it keeps failing.",
-      "node_alert": "A storage node does not answer or its status does not verify, its space runs short, its clock jumped or differs, or it refused unknown certificates."
+      "node_alert": "A storage node does not answer or its status does not verify, its space runs short, its clock jumped or differs, or it refused unknown certificates.",
+      "drill_alert": "A weekly delete attempt was not refused by a storage node, or a monthly drill could not read a restore point from a primary or a copy without the server; or a drill could not be made."
     }
   },
   "sections": {
@@ -907,8 +909,13 @@
       "node_alert_scrub_overdue": "Storage node {object}: scrub overdue",
       "node_alert_disk_smart": "Storage node {object}: a disk is failing (SMART)",
       "node_alert_update_fallback": "Storage node {object}: update to {version} fell back",
-      "node_alert_drill_failed": "Storage node {object}: the emergency drill failed, the node did not refuse a deletion",
-      "node_alert_drill_error": "Storage node {object}: the emergency drill could not be made"
+      "drill_alert": "Storage target {object}: emergency drill failed",
+      "drill_alert_delete_attempt_failed": "Storage target {object}: the delete attempt was not refused",
+      "drill_alert_delete_attempt_error": "Storage target {object}: the delete attempt could not be made",
+      "drill_alert_server_lost_failed": "Storage target {object}: a restore point did not read without the server",
+      "drill_alert_server_lost_error": "Storage target {object}: the drill \"server lost\" could not be made",
+      "drill_alert_copy_instead_failed": "Copy {object}: a restore point did not read from the copy",
+      "drill_alert_copy_instead_error": "Copy {object}: the drill \"copy instead of the primary\" could not be made"
     }
   },
   "toasts": {

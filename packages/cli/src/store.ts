@@ -25,9 +25,13 @@ import {
   isManifestHeaderLine,
   isSealedManifest,
   openManifest,
+  PACK_FOOTER_LENGTH,
   PackReader,
   parseManifestKey,
+  parsePackFooter,
+  parsePackIndex,
   readManifestLines,
+  readRange,
   type SnapshotManifest,
   type StorageBackend,
   sealedManifestKey,
@@ -259,6 +263,57 @@ export class ChunkStore {
     return new ChunkStore(backend, index, unreadable);
   }
 
+  /**
+   * The same index as {@link build}, read from each pack's footer and index only (two range reads
+   * and a head per pack) instead of the whole pack: what the emergency drills use (apps/worker
+   * storage-drills), so a drill does not read a tenant's whole repository. Chunks are still read
+   * from whole packs when an object is reconstructed.
+   */
+  static async buildFromIndexes(
+    backend: StorageBackend,
+    tenantId: string,
+    /** Only these packs (a manifest's `packs`); every pack of the tenant when absent. */
+    only?: readonly string[],
+  ): Promise<ChunkStore> {
+    const prefix = `tenants/${tenantId}/packs/`;
+    const packKeys = only
+      ? [...new Set(only)].filter((key) => key.startsWith(prefix))
+      : await backend.list(prefix);
+    const index = new Map<string, string>();
+    const unreadable: UnreadablePack[] = [];
+    for (const packKey of packKeys) {
+      try {
+        const size = (await backend.head(packKey))?.size ?? 0;
+        if (size < PACK_FOOTER_LENGTH) {
+          throw new Error("pack file is too small");
+        }
+        const footer = parsePackFooter(
+          await readAll(await readRange(backend, packKey, size - PACK_FOOTER_LENGTH, size - 1)),
+        );
+        if (footer.indexOffset + footer.indexLength > size - PACK_FOOTER_LENGTH) {
+          throw new Error("pack index bounds are invalid");
+        }
+        const bytes =
+          footer.indexLength === 0
+            ? Buffer.alloc(0)
+            : await readAll(
+                await readRange(
+                  backend,
+                  packKey,
+                  footer.indexOffset,
+                  footer.indexOffset + footer.indexLength - 1,
+                ),
+              );
+        for (const entry of parsePackIndex(bytes, 0, bytes.length, footer.chunkCount).values()) {
+          index.set(toHex(entry.storedId), packKey);
+        }
+      } catch (error) {
+        unreadable.push({ key: packKey, reason: messageOf(error) });
+      }
+    }
+    return new ChunkStore(backend, index, unreadable);
+  }
+
   /** Number of distinct stored chunks discovered across all readable packs. */
   get chunkCount(): number {
     return this.index.size;
@@ -326,4 +381,12 @@ export function safeJoin(outDir: string, logicalPath: string): string {
     throw new Error(`manifest object path escapes the output directory: ${logicalPath}`);
   }
   return target;
+}
+
+async function readAll(stream: AsyncIterable<Buffer | string>): Promise<Buffer> {
+  const parts: Buffer[] = [];
+  for await (const part of stream) {
+    parts.push(typeof part === "string" ? Buffer.from(part) : part);
+  }
+  return Buffer.concat(parts);
 }

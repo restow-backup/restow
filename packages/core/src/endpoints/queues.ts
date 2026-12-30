@@ -28,6 +28,12 @@ export const ENDPOINT_QUEUES = {
    * asks for the copy on this instance, no payload and no schedule.
    */
   nodeInstaller: "endpoint-node-installer",
+  /**
+   * The reading emergency drills (docs/STORAGE-NODE.md 13): "server lost" and "copy instead of
+   * the primary", one job for the installation, no payload. Hourly, and at once when an
+   * administrator asks for a drill; the job runs what is due (apps/worker storage-drills.ts).
+   */
+  storageDrill: "endpoint-storage-drill",
 } as const;
 
 export type EndpointQueue = (typeof ENDPOINT_QUEUES)[keyof typeof ENDPOINT_QUEUES];
@@ -120,6 +126,16 @@ export const ENDPOINT_QUEUE_SETTINGS: Readonly<Record<EndpointQueue, EndpointQue
     expireInHours: 8,
     retentionDays: 7,
   },
+  [ENDPOINT_QUEUES.storageDrill]: {
+    name: ENDPOINT_QUEUES.storageDrill,
+    policy: "stately",
+    // A drill that could not be made is recorded and announced; the next hour tries again.
+    retryLimit: 0,
+    retryDelay: 600,
+    retryBackoff: false,
+    expireInHours: 8,
+    retentionDays: 7,
+  },
 };
 
 export interface EndpointJobPayload {
@@ -148,6 +164,8 @@ export const ENDPOINT_JOB_INTERVALS_MS = {
   monitor: 5 * 60 * 1000,
   /** A pass of the recovery ISO download: new rebuilds, a failed download again. */
   recoveryIso: 6 * 60 * 60 * 1000,
+  /** A pass of the reading emergency drills: those that are due run. */
+  storageDrill: 60 * 60 * 1000,
 } as const;
 
 /** Default share of the repository the weekly check reads back. */

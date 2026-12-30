@@ -7,6 +7,7 @@ import {
   checkSourceExclusiveObjects,
   classifyStorageError,
   DELETE_ATTEMPT_DRILL,
+  type DrillKind,
   describeStorageError,
   describeStorageLocation,
   type ExclusiveObjectsCheck,
@@ -76,6 +77,14 @@ import { parseOrProblem } from "../../schemas.js";
 import { cancelQueuedJob, sendJob } from "../jobs/queue.js";
 import { locationOnSystemDisk } from "./destination.js";
 import {
+  drillRowsByTarget,
+  drillRowsOf,
+  drillsOf,
+  queueDrill,
+  type StorageDrillsDto,
+  toStorageDrillsDto,
+} from "./drill-dto.js";
+import {
   accessKeyIdHint,
   compareTargets,
   type InstallationDefaultDto,
@@ -96,13 +105,6 @@ import {
   type HostResolver,
 } from "./endpoint-policy.js";
 import { deferredDeletionCounts } from "./immutability.js";
-import {
-  latestNodeDrill,
-  latestNodeDrills,
-  type NodeDrillDto,
-  queueNodeDrill,
-  toNodeDrillDto,
-} from "./node-drill-dto.js";
 import { claimPairing, linkPairingTarget, pairedLocation } from "./node-pairing.js";
 import { latestNodeStatus, latestNodeStatuses } from "./node-status-dto.js";
 import {
@@ -1102,7 +1104,7 @@ export async function listTargets(
         deferred: await deferredDeletionCounts(tx, tenantId),
         switchBlockedBy: await tenantResticRepositories(tx, tenantId),
         nodes: await latestNodeStatuses(tx, tenantId),
-        drills: await latestNodeDrills(tx, tenantId),
+        drills: await drillRowsByTarget(tx, tenantId),
       };
     });
   const defaults = await readInstallationDefault(deps);
@@ -1113,7 +1115,7 @@ export async function listTargets(
       ...toTargetDto(row, actor, migrationsByTarget.get(row.id) ?? null, deferred.get(row.id) ?? 0),
       onSystemDisk: await locationOnSystemDisk(locationOf(row), deps.systemDisk),
       nodeStatus: nodes.get(row.id) ?? null,
-      nodeDrill: row.kind === "node" ? (drills.get(row.id) ?? toNodeDrillDto([])) : null,
+      drills: toStorageDrillsDto(row, drills.get(row.id) ?? []),
     })),
   );
   return {
@@ -1135,7 +1137,7 @@ export async function getTarget(
   id: string,
   actor: Pick<Actor, "isProviderAdmin" | "isProviderOwner">,
 ): Promise<StorageTargetDto> {
-  const { row, migration, deferred, nodeStatus, nodeDrill } = await withTenantTx(
+  const { row, migration, deferred, nodeStatus, drills } = await withTenantTx(
     db,
     tenantId,
     async (tx) => {
@@ -1150,46 +1152,54 @@ export async function getTarget(
         migration: migrationsByTargetId(migrations, eta, jobStatuses).get(id) ?? null,
         deferred: (await deferredDeletionCounts(tx, tenantId)).get(id) ?? 0,
         nodeStatus: row.kind === "node" ? await latestNodeStatus(tx, id) : null,
-        nodeDrill: row.kind === "node" ? await latestNodeDrill(tx, id) : null,
+        drills: toStorageDrillsDto(row, await drillRowsOf(tx, id)),
       };
     },
   );
-  return { ...toTargetDto(row, actor, migration, deferred), nodeStatus, nodeDrill };
+  return { ...toTargetDto(row, actor, migration, deferred), nodeStatus, drills };
 }
 
 /**
- * "Drill now" for a storage node (docs/STORAGE-NODE.md 13): queues a delete attempt that the
- * worker runs at its next pass (apps/worker storage-drills.ts). One waits at most per node.
+ * "Drill now" (docs/STORAGE-NODE.md 13): queues a drill that applies to the target. The worker
+ * runs a delete attempt with its monitor within five minutes, a reading drill as soon as the
+ * drill queue's job runs (`send` queues it at once). One request waits at most per drill.
  */
-export async function requestNodeDrill(
+export async function requestDrill(
   db: Database,
   tenantId: string,
   id: string,
+  kind: DrillKind,
   actor: Pick<Actor, "id" | "email" | "ip">,
-): Promise<NodeDrillDto> {
-  return withTenantTx(db, tenantId, async (tx) => {
+  send: () => Promise<void> = async () => {},
+): Promise<StorageDrillsDto> {
+  const result = await withTenantTx(db, tenantId, async (tx) => {
     const row = await loadTarget(tx, tenantId, id);
-    if (row.kind !== "node") {
-      throw new ProblemError(409, "Not a storage node", {
-        type: `${PROBLEM_PREFIX}not-a-node`,
-        detail: "Only storage nodes have emergency drills.",
-        extensions: { code: "not_a_node" },
+    if (!drillsOf(row).includes(kind)) {
+      throw new ProblemError(409, "No such drill for this repository", {
+        type: `${PROBLEM_PREFIX}drill-not-applicable`,
+        detail:
+          'The delete attempt runs on storage nodes, "server lost" on a primary and "copy instead of the primary" on a copy.',
+        extensions: { code: "drill_not_applicable" },
       });
     }
-    if (await queueNodeDrill(tx, tenantId, id, actor.email)) {
+    if (await queueDrill(tx, tenantId, id, kind, actor.email)) {
       await audit(tx, {
         tenantId,
         actor: actor.email,
         actorUserId: actor.id,
-        action: "storage.node.drill_requested",
+        action: "storage.target.drill_requested",
         target: id,
         targetType: "storage_target",
         ip: actor.ip,
-        details: { drill: DELETE_ATTEMPT_DRILL },
+        details: { drill: kind },
       });
     }
-    return latestNodeDrill(tx, id);
+    return toStorageDrillsDto(row, await drillRowsOf(tx, id));
   });
+  if (kind !== DELETE_ATTEMPT_DRILL) {
+    await send();
+  }
+  return result;
 }
 
 // --- Changes --------------------------------------------------------------------

@@ -765,27 +765,6 @@
       "updateStagedManual": "Version {version} ist bereit; der Knoten startet sie nur über seine Konsole neu.",
       "updateFailed": "Die letzte Update-Suche des Knotens ist fehlgeschlagen: {error}",
       "updateFallback": "Version {version} ist auf dem Knoten nicht sauber gestartet ({when}); er läuft wieder mit der vorigen Version und versucht diese nicht erneut."
-    },
-    "drill": {
-      "title": "Notfall-Übung",
-      "never": "Noch kein Löschversuch. {appName} versucht einmal pro Woche, ein Übungsobjekt auf diesem Knoten zu löschen, zu überschreiben und seine Sperre zu verkürzen; der Knoten muss alle drei Versuche abweisen.",
-      "firstQueued": "Der erste Löschversuch ist angefordert; er läuft innerhalb von fünf Minuten.",
-      "passed": "Löschversuch {when}: Der Knoten hat Löschen, Überschreiben und Verkürzen der Sperre abgewiesen ({seconds} s).",
-      "failed": "Löschversuch {when} fehlgeschlagen bei: {steps}. Gesperrte Sicherungen auf diesem Knoten sind womöglich nicht vor dem Löschen geschützt.",
-      "error": "Der Löschversuch {when} konnte nicht laufen: {error}",
-      "lastPassed": "Zuletzt bestanden {when}.",
-      "queued": "Ein Löschversuch ist angefordert; er läuft innerhalb von fünf Minuten.",
-      "late": "Der letzte Löschversuch war {when}; er läuft wöchentlich. Prüfen Sie, ob der Worker läuft.",
-      "run": "Jetzt üben",
-      "requested": "Löschversuch angefordert. Er läuft innerhalb von fünf Minuten.",
-      "step": {
-        "write": "Übungsobjekt schreiben",
-        "locked": "Sperre setzen",
-        "delete": "Löschen abweisen",
-        "overwrite": "Überschreiben abweisen",
-        "shorten": "Verkürzen abweisen",
-        "unchanged": "Objekt unverändert lassen"
-      }
     }
   },
   "nodeSetup": {
@@ -865,6 +844,50 @@
       "step3": "Koppeln Sie den Knoten hier mit dem Code; die Kommentare in der Datei nennen die übrigen Einstellungen.",
       "download": "docker-compose.yml herunterladen",
       "compose": "Compose-Datei des Speicherknotens"
+    }
+  },
+  "drill": {
+    "title": "Notfall-Übungen",
+    "firstQueued": "Die erste Übung ist angefordert; sie läuft innerhalb weniger Minuten.",
+    "lastPassed": "Zuletzt bestanden {when}.",
+    "queued": "Eine Übung ist angefordert; sie läuft innerhalb weniger Minuten.",
+    "late": "Die letzte Übung war {when}; prüfen Sie, ob der Worker läuft.",
+    "requested": "Übung angefordert. Sie läuft innerhalb weniger Minuten.",
+    "delete_attempt": {
+      "never": "Noch kein Löschversuch. {appName} versucht einmal pro Woche, ein Übungsobjekt auf diesem Knoten zu löschen, zu überschreiben und seine Sperre zu verkürzen; der Knoten muss alle drei Versuche abweisen.",
+      "passed": "Löschversuch {when}: Der Knoten hat Löschen, Überschreiben und Verkürzen der Sperre abgewiesen ({seconds} s).",
+      "failed": "Löschversuch {when} fehlgeschlagen bei: {steps}. Gesperrte Sicherungen auf diesem Knoten sind womöglich nicht vor dem Löschen geschützt.",
+      "error": "Der Löschversuch {when} konnte nicht laufen: {error}",
+      "skipped": "Löschversuch {when}: nichts zu versuchen.",
+      "run": "Löschversuch jetzt"
+    },
+    "server_lost": {
+      "never": "Noch keine Übung „Server verloren“. {appName} liest einmal im Monat einen Wiederherstellungspunkt allein aus diesem Repository, mit dem Master-Key und ohne seine Datenbank, wie restow-restore, wenn der Server verloren ist.",
+      "passed": "Server verloren {when}: Wiederherstellungspunkt ohne Server gelesen und per Hash geprüft, {size} in {seconds} s.",
+      "failed": "Server verloren {when} fehlgeschlagen bei: {steps}. Ohne den Server lassen sich die Sicherungen hier womöglich nicht wiederherstellen.",
+      "error": "Die Übung „Server verloren“ {when} konnte nicht laufen: {error}",
+      "skipped": "Server verloren {when}: Hier liegt noch kein Wiederherstellungspunkt dieses Mandanten.",
+      "run": "„Server verloren“ jetzt üben"
+    },
+    "copy_instead": {
+      "never": "Noch keine Übung „Kopie statt Primärziel“. {appName} liest einmal im Monat einen Wiederherstellungspunkt allein aus dieser Kopie, als wäre das Primärziel nicht erreichbar.",
+      "passed": "Kopie statt Primärziel {when}: Wiederherstellungspunkt aus dieser Kopie gelesen und per Hash geprüft, {size} in {seconds} s.",
+      "failed": "Kopie statt Primärziel {when} fehlgeschlagen bei: {steps}. Ohne das Primärziel lassen sich die Sicherungen aus dieser Kopie womöglich nicht wiederherstellen.",
+      "error": "Die Übung „Kopie statt Primärziel“ {when} konnte nicht laufen: {error}",
+      "skipped": "Kopie statt Primärziel {when}: Auf der Kopie liegt noch kein Wiederherstellungspunkt dieses Mandanten.",
+      "run": "„Kopie statt Primärziel“ jetzt üben"
+    },
+    "step": {
+      "write": "Übungsobjekt schreiben",
+      "locked": "Sperre setzen",
+      "delete": "Löschen abweisen",
+      "overwrite": "Überschreiben abweisen",
+      "shorten": "Verkürzen abweisen",
+      "unchanged": "Objekt unverändert lassen",
+      "keys": "Schlüssel mit dem Master-Key öffnen",
+      "restore_point": "Wiederherstellungspunkt lesen",
+      "index": "Pakete indizieren",
+      "objects": "Objekte wiederherstellen"
     }
   }
 }

@@ -130,16 +130,18 @@ export const storageDrills = pgTable(
     targetId: uuid("target_id")
       .notNull()
       .references(() => storageTargets.id, { onDelete: "cascade" }),
-    /** `delete_attempt` (packages/core node-drill.ts). */
+    /** `delete_attempt` (packages/core node-drill.ts), `server_lost` or `copy_instead`. */
     kind: text("kind").notNull(),
     /** `schedule` or `manual`. */
     trigger: text("trigger").notNull(),
-    /** `queued`, `passed`, `failed` or `error`. */
+    /** `queued`, `passed`, `failed`, `error` or `skipped` (nothing to read on the target). */
     status: text("status").notNull(),
     requestedBy: text("requested_by"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     durationMs: integer("duration_ms"),
+    /** What a reading drill reconstructed and hash-checked, in bytes (its rate with durationMs). */
+    bytes: bigint("bytes", { mode: "number" }),
     /** [{ step, result, answer }] as the drill recorded them. */
     steps: jsonb("steps").$type<{ step: string; result: string; answer: string }[]>(),
     objectKey: text("object_key"),

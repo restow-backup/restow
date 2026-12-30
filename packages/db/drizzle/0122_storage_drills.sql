@@ -9,6 +9,7 @@ CREATE TABLE "storage_drills" (
 	"started_at" timestamp with time zone,
 	"finished_at" timestamp with time zone,
 	"duration_ms" integer,
+	"bytes" bigint,
 	"steps" jsonb,
 	"object_key" text,
 	"error_message" text,

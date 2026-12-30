@@ -14,7 +14,7 @@ import {
   fetchUsage,
   probeSettings,
   promoteTarget,
-  requestNodeDrill,
+  requestDrill,
   retryMigration,
   setImmutability,
   startCatchUp,
@@ -27,6 +27,7 @@ import {
 import { removeTarget, upsertTarget } from "./cache";
 import type {
   CreateTargetInput,
+  DrillKind,
   ProbeInput,
   PromotionReadiness,
   SetImmutabilityInput,
@@ -260,12 +261,13 @@ export function useSetImmutability() {
   });
 }
 
-/** "Drill now": a delete attempt is queued on a storage node; the list is reloaded. */
-export function useRequestNodeDrill() {
+/** "Drill now": a drill of a storage target is queued; the list is reloaded. */
+export function useRequestDrill() {
   const queryClient = useQueryClient();
   const { tenantId } = useStorageScope();
   return useMutation({
-    mutationFn: (targetId: string) => requestNodeDrill(targetId),
+    mutationFn: ({ targetId, kind }: { targetId: string; kind: DrillKind }) =>
+      requestDrill(targetId, kind),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: storageKeys.targets(tenantId) }),
   });
 }

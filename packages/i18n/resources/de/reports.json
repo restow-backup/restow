@@ -516,7 +516,8 @@
     },
     "storage": {
       "copy_behind": "Repository-Kopie im Rückstand",
-      "node_alert": "Speicherknoten meldet ein Problem"
+      "node_alert": "Speicherknoten meldet ein Problem",
+      "drill_alert": "Notfall-Übung eines Speicherziels fehlgeschlagen"
     }
   },
   "eventHints": {
@@ -610,7 +611,8 @@
     },
     "storage": {
       "copy_behind": "Die Kopie eines restic-Repositorys auf einem Kopieziel liegt mehr als zwei Tage zurück, oder das Kopieren schlägt wiederholt fehl.",
-      "node_alert": "Ein Speicherknoten antwortet nicht oder sein Zustand lässt sich nicht prüfen, sein Speicherplatz wird knapp, seine Uhr ist gesprungen oder weicht ab, oder er hat unbekannte Zertifikate abgewiesen."
+      "node_alert": "Ein Speicherknoten antwortet nicht oder sein Zustand lässt sich nicht prüfen, sein Speicherplatz wird knapp, seine Uhr ist gesprungen oder weicht ab, oder er hat unbekannte Zertifikate abgewiesen.",
+      "drill_alert": "Ein Speicherknoten hat den wöchentlichen Löschversuch nicht abgewiesen, oder eine monatliche Übung konnte einen Wiederherstellungspunkt ohne Server nicht vom Primärziel oder einer Kopie lesen; oder eine Übung konnte nicht laufen."
     }
   },
   "sections": {
@@ -907,8 +909,13 @@
       "node_alert_scrub_overdue": "Speicherknoten {object}: Prüflauf überfällig",
       "node_alert_disk_smart": "Speicherknoten {object}: eine Platte fällt aus (SMART)",
       "node_alert_update_fallback": "Speicherknoten {object}: Update auf {version} zurückgefallen",
-      "node_alert_drill_failed": "Speicherknoten {object}: Notfall-Übung fehlgeschlagen, der Knoten hat einen Löschversuch nicht abgewiesen",
-      "node_alert_drill_error": "Speicherknoten {object}: Notfall-Übung konnte nicht laufen"
+      "drill_alert": "Speicherziel {object}: Notfall-Übung fehlgeschlagen",
+      "drill_alert_delete_attempt_failed": "Speicherziel {object}: Löschversuch nicht abgewiesen",
+      "drill_alert_delete_attempt_error": "Speicherziel {object}: Löschversuch konnte nicht laufen",
+      "drill_alert_server_lost_failed": "Speicherziel {object}: Wiederherstellungspunkt ohne Server nicht lesbar",
+      "drill_alert_server_lost_error": "Speicherziel {object}: Übung „Server verloren“ konnte nicht laufen",
+      "drill_alert_copy_instead_failed": "Kopie {object}: Wiederherstellungspunkt von der Kopie nicht lesbar",
+      "drill_alert_copy_instead_error": "Kopie {object}: Übung „Kopie statt Primärziel“ konnte nicht laufen"
     }
   },
   "toasts": {

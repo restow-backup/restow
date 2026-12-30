@@ -1,4 +1,11 @@
-import { validateStorageLocation } from "@restow/core";
+import {
+  COPY_INSTEAD_DRILL,
+  DELETE_ATTEMPT_DRILL,
+  type DrillKind,
+  ENDPOINT_QUEUES,
+  SERVER_LOST_DRILL,
+  validateStorageLocation,
+} from "@restow/core";
 import { type Database, settings, storageTargets } from "@restow/db";
 import { and, eq } from "drizzle-orm";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
@@ -10,6 +17,7 @@ import { withTenantTx } from "../../lib/tenant-context.js";
 import { requireTenant, type TenantEnv } from "../../middleware/session.js";
 import { ProblemError } from "../../problem.js";
 import { parseJsonBody, parseOrProblem } from "../../schemas.js";
+import { isMissingQueueSchema, jobQueue } from "../jobs/queue.js";
 import { assertNotInRestoreMode } from "../restore-mode/service.js";
 import { backupDestination } from "./destination.js";
 import { locationOf } from "./dto.js";
@@ -45,7 +53,7 @@ import {
   probeSettings,
   promoteTarget,
   promotionReadiness,
-  requestNodeDrill,
+  requestDrill,
   retryMigration,
   startCatchUp,
   storageUsage,
@@ -109,6 +117,28 @@ export interface StorageRoutesDeps {
   requireAdmin: MiddlewareHandler<TenantEnv>;
   /** Authenticates and admits every member of the tenant; `requireTenant()` without it. */
   requireMember?: MiddlewareHandler<TenantEnv>;
+}
+
+/** The drills by their path segment. */
+const DRILL_SLUGS: Record<string, DrillKind> = {
+  "delete-attempt": DELETE_ATTEMPT_DRILL,
+  "server-lost": SERVER_LOST_DRILL,
+  "copy-instead": COPY_INSTEAD_DRILL,
+};
+
+/** Queue the reading drills' job at once; the hourly pass runs it anyway if the queue is not up. */
+async function sendDrillJob(database: Database): Promise<void> {
+  try {
+    await jobQueue(database).send(
+      ENDPOINT_QUEUES.storageDrill,
+      {},
+      { singletonKey: `${ENDPOINT_QUEUES.storageDrill}-now`, singletonSeconds: 60 },
+    );
+  } catch (error) {
+    if (!isMissingQueueSchema(error)) {
+      throw error;
+    }
+  }
 }
 
 function actorOf(c: Context<TenantEnv>): Actor {
@@ -379,8 +409,20 @@ export function buildStorageRoutes(deps: StorageRoutesDeps): Hono<TenantEnv> {
     );
   });
 
-  routes.post("/targets/:id/drills/delete-attempt", deps.requireAdmin, async (c) => {
-    return c.json(await requestNodeDrill(deps.db, c.get("tenantId"), targetId(c), actorOf(c)), 202);
+  routes.post("/targets/:id/drills/:drill", deps.requireAdmin, async (c) => {
+    const kind = DRILL_SLUGS[c.req.param("drill")];
+    if (!kind) {
+      throw new ProblemError(404, "No such drill", {
+        type: "urn:restow:problem:storage-no-such-drill",
+        detail: "The drills are delete-attempt, server-lost and copy-instead.",
+      });
+    }
+    return c.json(
+      await requestDrill(deps.db, c.get("tenantId"), targetId(c), kind, actorOf(c), () =>
+        sendDrillJob(deps.db),
+      ),
+      202,
+    );
   });
 
   routes.post("/targets/:id/immutability/verify", deps.requireAdmin, async (c) => {

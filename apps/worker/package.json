@@ -21,6 +21,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@restow/cli": "workspace:*",
     "@restow/core": "workspace:*",
     "@restow/db": "workspace:*",
     "@restow/i18n": "workspace:*",

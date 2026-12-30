@@ -43,6 +43,68 @@ function hex(id: Buffer): string {
   return id.toString("hex");
 }
 
+/** The length of a pack's footer: index offset, index length, chunk count, hash, trailer. */
+export const PACK_FOOTER_LENGTH = FOOTER_LENGTH;
+
+/**
+ * Read a pack's footer (its last {@link PACK_FOOTER_LENGTH} bytes): where the index is and how
+ * many chunks it lists. Lets a reader fetch only the index of a pack (packages/cli ChunkStore).
+ */
+export function parsePackFooter(footer: Buffer): {
+  indexOffset: number;
+  indexLength: number;
+  chunkCount: number;
+} {
+  if (footer.length !== FOOTER_LENGTH) {
+    throw new Error("pack footer has the wrong length");
+  }
+  if (!footer.subarray(FOOTER_LENGTH - PACK_TRAILER_MAGIC.length).equals(PACK_TRAILER_MAGIC)) {
+    throw new Error("pack file has a bad trailer marker");
+  }
+  return {
+    indexOffset: Number(footer.readBigUInt64BE(0)),
+    indexLength: footer.readUInt32BE(8),
+    chunkCount: footer.readUInt32BE(12),
+  };
+}
+
+/**
+ * Parse a pack's index: `length` bytes of `source` from `start`, listing `count` chunks. Packs
+ * written before duplicate ids were refused can name an id twice; the first entry wins, as it
+ * does in the chunk index (the first row recorded for an id is kept).
+ */
+export function parsePackIndex(
+  source: Buffer,
+  start: number,
+  length: number,
+  count: number,
+): Map<string, PackEntry> {
+  const index = new Map<string, PackEntry>();
+  let cursor = start;
+  const indexEnd = start + length;
+  for (let i = 0; i < count; i++) {
+    if (cursor + 1 > indexEnd) {
+      throw new Error("pack index is truncated");
+    }
+    const idLength = source.readUInt8(cursor);
+    cursor += 1;
+    const idEnd = cursor + idLength;
+    const entryEnd = idEnd + 8 + 4;
+    if (entryEnd > indexEnd) {
+      throw new Error("pack index entry is truncated");
+    }
+    const id = Buffer.from(source.subarray(cursor, idEnd));
+    const entryOffset = Number(source.readBigUInt64BE(idEnd));
+    const entryLength = source.readUInt32BE(idEnd + 8);
+    const key = hex(id);
+    if (!index.has(key)) {
+      index.set(key, { storedId: id, offset: entryOffset, length: entryLength });
+    }
+    cursor = entryEnd;
+  }
+  return index;
+}
+
 function buildHeader(tenantId: string, version: number): Buffer {
   const idBytes = Buffer.from(tenantId, "utf8");
   if (idBytes.length > 0xffff) {
@@ -169,9 +231,9 @@ export class PackReader {
 
     const footerHeadStart = file.length - FOOTER_LENGTH;
     const hashStart = footerHeadStart + FOOTER_HEAD_LENGTH;
-    const indexOffset = Number(file.readBigUInt64BE(footerHeadStart));
-    const indexLength = file.readUInt32BE(footerHeadStart + 8);
-    const chunkCount = file.readUInt32BE(footerHeadStart + 12);
+    const { indexOffset, indexLength, chunkCount } = parsePackFooter(
+      file.subarray(footerHeadStart),
+    );
     const storedHash = file.subarray(hashStart, hashStart + HASH_LENGTH);
 
     if (verify) {
@@ -193,32 +255,7 @@ export class PackReader {
     if (indexOffset + indexLength > footerHeadStart) {
       throw new Error("pack index bounds are invalid");
     }
-    const index = new Map<string, PackEntry>();
-    let cursor = indexOffset;
-    const indexEnd = indexOffset + indexLength;
-    for (let i = 0; i < chunkCount; i++) {
-      if (cursor + 1 > indexEnd) {
-        throw new Error("pack index is truncated");
-      }
-      const idLength = file.readUInt8(cursor);
-      cursor += 1;
-      const idEnd = cursor + idLength;
-      const entryEnd = idEnd + 8 + 4;
-      if (entryEnd > indexEnd) {
-        throw new Error("pack index entry is truncated");
-      }
-      const id = Buffer.from(file.subarray(cursor, idEnd));
-      const entryOffset = Number(file.readBigUInt64BE(idEnd));
-      const entryLength = file.readUInt32BE(idEnd + 8);
-      // Packs written before duplicate ids were refused can name an id twice.
-      // The first entry wins, as it does in the chunk index (the first row
-      // recorded for an id is kept).
-      const key = hex(id);
-      if (!index.has(key)) {
-        index.set(key, { storedId: id, offset: entryOffset, length: entryLength });
-      }
-      cursor = entryEnd;
-    }
+    const index = parsePackIndex(file, indexOffset, indexLength, chunkCount);
 
     return new PackReader(file, tenantId, version, index);
   }

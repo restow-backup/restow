@@ -114,6 +114,17 @@ describe("standalone restore", () => {
     expect((await readFile(join(outDir, objectB.path))).equals(objectB.data)).toBe(true);
   });
 
+  it("builds the same index from the packs' indexes alone, and verifies with it", async () => {
+    const whole = await ChunkStore.build(backend, TENANT_ID);
+    const indexed = await ChunkStore.buildFromIndexes(backend, TENANT_ID);
+    expect(indexed.chunkCount).toBe(whole.chunkCount);
+    expect(indexed.unreadablePacks).toEqual(whole.unreadablePacks);
+    const keyring = new Keyring([dek], tenantKey);
+    const report = await verifySnapshot({ manifest, store: indexed, keyring });
+    expect(report.failed).toBe(0);
+    expect(report.total).toBe(2);
+  });
+
   it("verifies end to end with the tenant hmac key", async () => {
     const store = await ChunkStore.build(backend, TENANT_ID);
     const keyring = new Keyring([dek], tenantKey);
@@ -189,6 +200,12 @@ describe("damaged packs", () => {
     expect(store.chunkCount).toBe(1);
     expect(store.unreadablePacks).toEqual([
       { key: `tenants/${DAMAGED_TENANT}/packs/01/pack-truncated`, reason: expect.any(String) },
+    ]);
+    // Read from the indexes only, the truncated pack is skipped the same way.
+    const indexed = await ChunkStore.buildFromIndexes(backend, DAMAGED_TENANT);
+    expect(indexed.chunkCount).toBe(1);
+    expect(indexed.unreadablePacks.map((pack) => pack.key)).toEqual([
+      `tenants/${DAMAGED_TENANT}/packs/01/pack-truncated`,
     ]);
 
     const damagedManifest: SnapshotManifest = {

@@ -260,6 +260,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@restow/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@restow/core':
         specifier: workspace:*
         version: link:../../packages/core

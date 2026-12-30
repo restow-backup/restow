@@ -150,6 +150,29 @@ characters to write down (the appliance's console shows it under item 6); with i
 node refuses every write from either.
 `restow-store revoke-emergency-access` withdraws all of them.
 
+## Emergency drills
+
+Restow practises the emergency on every storage target of a tenant (docs/STORAGE-NODE.md 13,
+apps/worker storage-drills.ts). Each drill runs on its schedule and on **Drill now** on the
+repository card, and each run is kept for two years with what the target answered, how much was
+read and how long it took.
+
+| Drill | On | Every | What must hold |
+|---|---|---|---|
+| Delete attempt | a storage node (primary or copy) | week | The node refuses to delete, overwrite and shorten the lock of a locked drill object under `restow-drills/`. |
+| Server lost | the primary | month | A restore point of the tenant reads from the primary alone: the keys unwrapped from the target with the master key, the restore point found by listing, up to 50 objects (256 MB) reconstructed and hash-checked, nothing from the database. |
+| Copy instead of the primary | each copy | month | The same from the copy alone, as if the primary could not be reached. |
+
+The reading drills index only the packs the restore point names, and only their indexes (two
+range reads per pack), so a drill does not read the whole repository. They run in their own
+queue (`endpoint-storage-drill`, hourly). A target without a restore point of the tenant yet is
+skipped, not failed.
+
+A failed drill is announced every time as `storage.drill_alert` (`details.code` `drill_failed`,
+`details.drill` the drill), as an error; a drill that could not be made (`drill_error`, a
+warning) once per episode. The installation's default storage has no target row and is not
+drilled yet.
+
 ## Encrypted transport (HTTPS)
 
 An S3 target sends its access keys (as signatures) and every pack to the storage

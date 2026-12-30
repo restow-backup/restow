@@ -128,8 +128,8 @@ export interface StorageTargetDto {
   node?: { url: string; fingerprint: string } | null;
   /** A storage node's latest verified status; null before the first, absent for other kinds. */
   nodeStatus?: NodeStatusDto | null;
-  /** A storage node's emergency drill (the weekly delete attempt); absent for other kinds. */
-  nodeDrill?: NodeDrillDto | null;
+  /** The emergency drills that apply to the target; absent from an older server. */
+  drills?: Partial<Record<DrillKind, DrillStateDto>>;
   configValid: boolean;
   status: TargetStatus;
   errorMessage: string | null;
@@ -468,13 +468,17 @@ export type CreateTargetInput =
     };
 
 /** A storage node's latest sample (apps/api storage/node-status-dto.ts). */
-/** The delete attempt of a storage node (docs/STORAGE-NODE.md 13): its last run and the last pass. */
-export interface NodeDrillDto {
+/** The emergency drills (docs/STORAGE-NODE.md 13). */
+export type DrillKind = "delete_attempt" | "server_lost" | "copy_instead";
+
+/** One drill of a storage target: its last run and the last pass. */
+export interface DrillStateDto {
   last: {
-    status: "passed" | "failed" | "error";
+    status: "passed" | "failed" | "error" | "skipped";
     trigger: string;
     startedAt: string | null;
     durationMs: number | null;
+    bytes: number | null;
     steps: { step: string; result: string; answer: string }[];
     errorMessage: string | null;
   } | null;

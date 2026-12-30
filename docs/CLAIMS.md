@@ -298,6 +298,23 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Stand: belegt
 - Hinweis: recovery-e2e läuft nur, wenn sich ISO-, Agent- oder Laborpfade ändern und das ISO gebaut wird (das Paketverzeichnis des ISO hat Einträge); bis dahin belegen P1 und P2 nichts.
 
+### VERIFY-010
+- Aussage: Einmal im Monat und auf Knopfdruck liest Restow je Mandant einen Wiederherstellungspunkt allein vom Primärziel, wie restow-restore ohne Server: die Schlüssel aus dem Speicherziel, mit dem Master-Key geöffnet, der Wiederherstellungspunkt durch Auflisten gefunden, eine Stichprobe wiederhergestellt und per Hash geprüft, nichts aus der Datenbank. Öffnet der Master-Key die Schlüssel nicht oder lässt sich ein Objekt nicht wiederherstellen, ist die Übung fehlgeschlagen und wird jedes Mal gemeldet.
+- Fundstelle: docs/STORAGE.md (Abschnitt „Emergency drills“), packages/i18n/resources/en/storage.json (`drill.server_lost.never`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/worker/src/restore-drill.test.ts, apps/worker/src/storage-drills.pg.test.ts
+- Belegt gegen: Logik (ein Chunk-Speicher auf der Platte mit echten Paketen, versiegelten Chunks und einem mit dem Master-Key verpackten Schlüssel; der Takt und die Meldungen gegen PostgreSQL im Job test in ci.yml)
+- Stand: belegt
+- Hinweis: Die Übung nutzt Restows eigenen Zugang zum Speicherziel, nicht den Notfall-Lesezugang eines Speicherknotens (der liegt offline beim Betreiber; NODE-006). Sie prüft höchstens 50 Objekte oder 256 MB eines Wiederherstellungspunkts. Der Standardspeicher der Installation wird noch nicht geübt.
+
+### VERIFY-011
+- Aussage: Dieselbe Übung läuft monatlich auf jeder Kopie allein, als wäre das Primärziel nicht erreichbar; ein Fehlschlag wird jedes Mal gemeldet.
+- Fundstelle: docs/STORAGE.md (Abschnitt „Emergency drills“), packages/i18n/resources/en/storage.json (`drill.copy_instead.never`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/worker/src/storage-drills.pg.test.ts
+- Belegt gegen: Logik (der Takt und die Meldungen gegen PostgreSQL im Job test in ci.yml; das Lesen selbst ist dasselbe wie in VERIFY-010)
+- Stand: belegt
+
 ## Speicherprüfung (SCRUB)
 
 ### SCRUB-001

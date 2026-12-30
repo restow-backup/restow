@@ -151,7 +151,7 @@ describe.skipIf(!adminUrl)("endpoint jobs of the scheduler", () => {
     }
   });
 
-  it("names the eight queues and creates them with the shared settings", () => {
+  it("names the nine queues and creates them with the shared settings", () => {
     expect(Object.values(ENDPOINT_QUEUES)).toEqual([
       "endpoint-retention",
       "endpoint-check",
@@ -161,6 +161,7 @@ describe.skipIf(!adminUrl)("endpoint jobs of the scheduler", () => {
       "endpoint-baremetal-check",
       "endpoint-recovery-iso",
       "endpoint-node-installer",
+      "endpoint-storage-drill",
     ]);
     expect(Object.keys(ENDPOINT_QUEUE_OPTIONS).sort()).toEqual(
       Object.values(ENDPOINT_QUEUES).sort(),
@@ -347,6 +348,10 @@ describe.skipIf(!adminUrl)("endpoint jobs of the scheduler", () => {
     expect(recoveryIso[0]?.options.singletonKey).toBe("endpoint-recovery-iso");
     expect(recoveryIso[0]?.options.singletonSeconds).toBe(6 * 60 * 60);
     expect(counts?.recoveryIso).toBe(1);
+    const storageDrill = sent.filter((entry) => entry.queue === "endpoint-storage-drill");
+    expect(storageDrill).toHaveLength(1);
+    expect(storageDrill[0]?.options.singletonSeconds).toBe(60 * 60);
+    expect(counts?.storageDrill).toBe(1);
 
     // A second pass within the interval does nothing.
     const before = sent.length;

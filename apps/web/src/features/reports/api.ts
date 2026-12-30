@@ -52,6 +52,7 @@ export const REPORT_EVENTS = [
   "backup.unusually_large_notice",
   "storage.copy_behind",
   "storage.node_alert",
+  "storage.drill_alert",
   "source.app_secret_expiring",
   "update.available",
   "installation.disk_low",

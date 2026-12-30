@@ -1,5 +1,5 @@
 {
-  "id": "9b337c8c-b3ef-4e5f-9b51-dbf7bcc6bd6b",
+  "id": "b1e9e5df-fcc0-4b0e-9697-e442a03a0e35",
   "prevId": "3aa69fcc-030c-4e11-ae72-06c9dad4e74c",
   "version": "7",
   "dialect": "postgresql",
@@ -21660,6 +21660,12 @@
         "duration_ms": {
           "name": "duration_ms",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bytes": {
+          "name": "bytes",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },

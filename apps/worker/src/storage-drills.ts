@@ -1,34 +1,60 @@
 /**
- * The emergency drills of storage nodes (docs/STORAGE-NODE.md, section 13), run with the endpoint
- * monitor every five minutes. For now one drill: the delete attempt (packages/core node-drill.ts),
- * weekly on every storage node that is a primary or a copy, and at once when an admin asked for it
- * ("Drill now" queues a row). Each run is a row of `storage_drills` with what the node answered.
+ * The emergency drills of storage targets (docs/STORAGE-NODE.md, section 13). Each run is a row of
+ * `storage_drills` with what the target answered at each step and how long it took.
  *
- * A failed run (the node gave in) is announced every time as `storage.node_alert` with the code
- * `drill_failed`; a run that could not be made (`drill_error`) is announced once per episode, like
- * the node's other findings. At most {@link MAX_DRILLS_PER_PASS} drills per pass.
+ *   - `delete_attempt` (packages/core node-drill.ts): weekly on every storage node that is a
+ *     primary or a copy, run with the endpoint monitor every five minutes;
+ *   - `server_lost` (./restore-drill.ts): monthly on every primary of a tenant, a restore point
+ *     read from that target alone with the master key, without the database;
+ *   - `copy_instead`: the same monthly on every copy, as if the primary could not be reached.
+ *
+ * The reading drills run in their own queue (`endpoint-storage-drill`, hourly), since one may read
+ * for minutes. Every drill also runs at once when an admin asked for it ("Drill now" queues a
+ * row). They cover the tenants' own storage targets; the installation's default storage has no
+ * target row and is not drilled yet.
+ *
+ * A failed run (the target gave in, or a restore point did not read) is announced every time as
+ * `storage.drill_alert` with the code `drill_failed`; a run that could not be made (`drill_error`)
+ * once per episode.
  */
 import {
+  COPY_INSTEAD_DRILL,
   DELETE_ATTEMPT_DRILL,
+  type DrillKind,
   type DrillResult,
   NodeStorageBackend,
   openStorageTarget,
   runDeleteAttemptDrill,
+  SERVER_LOST_DRILL,
   type SecretReader,
+  type StorageBackend,
 } from "@restow/core";
 import { STORAGE_DRILL_RETENTION_DAYS, storageDrills, storageTargets } from "@restow/db";
 import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import type { EndpointJobDeps } from "./endpoints/common.js";
 import { PgSecretReader, tenantRunner, withTenantTx } from "./handlers/framework.js";
 import { raiseEvents } from "./reporting.js";
-import { NODE_ALERT_EVENT } from "./storage-nodes.js";
+import { runRestoreDrill } from "./restore-drill.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** How often the delete attempt runs on a node. */
-export const DELETE_ATTEMPT_EVERY_MS = 7 * DAY_MS;
+export const DRILL_ALERT_EVENT = "storage.drill_alert";
+/** How often each drill runs on a target. */
+export const DRILL_EVERY_MS: Record<DrillKind, number> = {
+  [DELETE_ATTEMPT_DRILL]: 7 * DAY_MS,
+  [SERVER_LOST_DRILL]: 30 * DAY_MS,
+  [COPY_INSTEAD_DRILL]: 30 * DAY_MS,
+};
+/** Kept for the tests' sake: the delete attempt's cadence. */
+export const DELETE_ATTEMPT_EVERY_MS = DRILL_EVERY_MS[DELETE_ATTEMPT_DRILL];
 export const MAX_DRILLS_PER_PASS = 10;
-/** How long one drill may take before it counts as not made. */
-const DRILL_TIMEOUT_MS = 60_000;
+/** Reading drills per job: each may read for minutes. */
+export const MAX_READING_DRILLS_PER_JOB = 5;
+/** How long a delete attempt may take before it counts as not made. */
+const DELETE_ATTEMPT_TIMEOUT_MS = 60_000;
+/** How long a reading drill may take (building the index of a large repository included). */
+const READING_DRILL_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+/** The master key as restow-restore takes it: the worker's own environment variable. */
+const MASTER_KEY_REF = "RESTOW_MASTER_KEY";
 
 export interface DrillSummary {
   run: number;
@@ -36,107 +62,155 @@ export interface DrillSummary {
   removed: number;
 }
 
-/** Runs the delete attempt on one node; replaced in tests. */
+interface DrillTarget {
+  id: string;
+  kind: string;
+  config: unknown;
+  secretRef: string | null;
+}
+
+/** Runs one drill on one target; replaced in tests. */
 export type DrillRunner = (
-  target: { id: string; kind: string; config: unknown; secretRef: string | null },
+  target: DrillTarget,
   secrets: SecretReader,
   tenantId: string,
+  drill: DrillKind,
 ) => Promise<DrillResult>;
 
-export const runNodeDrill: DrillRunner = async (target, secrets, tenantId) => {
-  const opened = await openStorageTarget(target, secrets);
-  const backend = opened.backend as NodeStorageBackend;
+function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${what} did not finish in time`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+export const runDrill: DrillRunner = async (target, secrets, tenantId, drill) => {
+  const opened = await openStorageTarget(target, secrets);
+  const backend: StorageBackend = opened.backend;
   try {
-    return await Promise.race([
-      runDeleteAttemptDrill(backend, tenantId),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("the drill did not finish in time")),
-          DRILL_TIMEOUT_MS,
-        );
-      }),
-    ]);
+    if (drill === DELETE_ATTEMPT_DRILL) {
+      return await withTimeout(
+        runDeleteAttemptDrill(backend as NodeStorageBackend, tenantId),
+        DELETE_ATTEMPT_TIMEOUT_MS,
+        "the drill",
+      );
+    }
+    return await withTimeout(
+      runRestoreDrill(backend, tenantId, { keyRef: MASTER_KEY_REF }),
+      READING_DRILL_TIMEOUT_MS,
+      "the drill",
+    );
   } finally {
-    clearTimeout(timer);
     if (backend instanceof NodeStorageBackend) {
       backend.close();
     }
   }
 };
 
-/** The English line of a drill alert (the UI shows its own from `details.code`). */
-export function drillAlertMessage(target: string, result: DrillResult): string {
+/** The English line of a drill alert (the UI shows its own from `details.code` and `details.drill`). */
+export function drillAlertMessage(target: string, drill: DrillKind, result: DrillResult): string {
+  const name =
+    drill === DELETE_ATTEMPT_DRILL
+      ? "delete attempt"
+      : drill === SERVER_LOST_DRILL
+        ? 'drill "server lost"'
+        : 'drill "copy instead of the primary"';
   if (result.outcome === "failed") {
-    const gave = result.steps
+    const failed = result.steps
       .filter((step) => step.result === "failed")
       .map((step) => `${step.step} (${step.answer})`)
       .join(", ");
-    return `The emergency drill on the storage node ${target} failed: the node did not refuse ${gave}. Locked backups on it may not be safe from deletion.`;
+    return drill === DELETE_ATTEMPT_DRILL
+      ? `The ${name} on the storage target ${target} failed: it did not refuse ${failed}. Locked backups on it may not be safe from deletion.`
+      : `The ${name} on the storage target ${target} failed at ${failed}. Without the server, backups on it may not restore.`;
   }
-  return `The emergency drill on the storage node ${target} could not be made: ${result.error ?? "no answer"}`;
+  return `The ${name} on the storage target ${target} could not be made: ${result.error ?? "no answer"}`;
 }
 
-interface DueDrill {
-  id: string;
+interface DueDrill extends DrillTarget {
   tenantId: string;
   name: string | null;
-  config: unknown;
-  secretRef: string | null;
+  drill: DrillKind;
   queuedId: string | null;
 }
 
-/** The node targets with a drill due: asked for, or the last run a week ago or never. */
-async function dueDrills(deps: EndpointJobDeps, now: Date, limit: number): Promise<DueDrill[]> {
-  const rows = await deps.providerDb
-    .select({
-      id: storageTargets.id,
-      tenantId: storageTargets.tenantId,
-      name: storageTargets.name,
-      config: storageTargets.config,
-      secretRef: storageTargets.secretRef,
-      // Qualified by hand: inside the subqueries a bare "id" would be the drill's own.
-      queuedId: sql<
-        string | null
-      >`(select d.id from storage_drills d where d.target_id = "storage_targets"."id" and d.kind = ${DELETE_ATTEMPT_DRILL} and d.status = 'queued' order by d.created_at limit 1)`,
-      last: sql<Date | null>`(select max(d.started_at) from storage_drills d where d.target_id = "storage_targets"."id" and d.kind = ${DELETE_ATTEMPT_DRILL} and d.status <> 'queued')`,
-    })
-    .from(storageTargets)
-    .where(and(eq(storageTargets.kind, "node"), inArray(storageTargets.role, ["primary", "copy"])));
-  const cutoff = now.getTime() - DELETE_ATTEMPT_EVERY_MS;
-  return rows
-    .filter(
-      (row) =>
-        row.tenantId !== null &&
-        (row.queuedId !== null || !row.last || new Date(row.last).getTime() <= cutoff),
-    )
-    .sort((a, b) => {
-      // Asked for first, then the longest without a drill.
-      if ((a.queuedId === null) !== (b.queuedId === null)) {
-        return a.queuedId ? -1 : 1;
-      }
-      return (a.last ? new Date(a.last).getTime() : 0) - (b.last ? new Date(b.last).getTime() : 0);
-    })
-    .slice(0, limit)
-    .map((row) => ({
-      id: row.id,
-      tenantId: row.tenantId as string,
-      name: row.name,
-      config: row.config,
-      secretRef: row.secretRef,
-      queuedId: row.queuedId,
-    }));
+/** Which targets a drill applies to. */
+function appliesTo(drill: DrillKind) {
+  if (drill === DELETE_ATTEMPT_DRILL) {
+    return and(eq(storageTargets.kind, "node"), inArray(storageTargets.role, ["primary", "copy"]));
+  }
+  return and(
+    ne(storageTargets.kind, "installation_default"),
+    eq(storageTargets.role, drill === SERVER_LOST_DRILL ? "primary" : "copy"),
+  );
 }
 
-/** Run every drill that is due, record and announce it, remove records past their retention. */
-export async function runStorageDrills(
+/** The targets with a drill of these kinds due: asked for, or the last run too long ago or never. */
+export async function dueDrills(
+  deps: Pick<EndpointJobDeps, "providerDb">,
+  now: Date,
+  drills: readonly DrillKind[],
+  limit: number,
+): Promise<DueDrill[]> {
+  const due: (DueDrill & { last: number })[] = [];
+  for (const drill of drills) {
+    const rows = await deps.providerDb
+      .select({
+        id: storageTargets.id,
+        tenantId: storageTargets.tenantId,
+        name: storageTargets.name,
+        kind: storageTargets.kind,
+        config: storageTargets.config,
+        secretRef: storageTargets.secretRef,
+        // Qualified by hand: inside the subqueries a bare "id" would be the drill's own.
+        queuedId: sql<
+          string | null
+        >`(select d.id from storage_drills d where d.target_id = "storage_targets"."id" and d.kind = ${drill} and d.status = 'queued' order by d.created_at limit 1)`,
+        last: sql<Date | null>`(select max(d.started_at) from storage_drills d where d.target_id = "storage_targets"."id" and d.kind = ${drill} and d.status <> 'queued')`,
+      })
+      .from(storageTargets)
+      .where(appliesTo(drill));
+    const cutoff = now.getTime() - DRILL_EVERY_MS[drill];
+    for (const row of rows) {
+      const last = row.last ? new Date(row.last).getTime() : 0;
+      if (row.tenantId === null || (row.queuedId === null && last > cutoff)) {
+        continue;
+      }
+      due.push({
+        id: row.id,
+        tenantId: row.tenantId,
+        name: row.name,
+        kind: row.kind,
+        config: row.config,
+        secretRef: row.secretRef,
+        drill,
+        queuedId: row.queuedId,
+        last,
+      });
+    }
+  }
+  // Asked for first, then the longest without a drill.
+  return due
+    .sort((a, b) =>
+      (a.queuedId === null) !== (b.queuedId === null) ? (a.queuedId ? -1 : 1) : a.last - b.last,
+    )
+    .slice(0, limit);
+}
+
+/** Run each due drill, record it and announce what failed. */
+async function runDue(
   deps: EndpointJobDeps,
   now: Date,
-  options: { run?: DrillRunner; limit?: number } = {},
+  due: readonly DueDrill[],
+  run: DrillRunner,
 ): Promise<DrillSummary> {
-  const run = options.run ?? runNodeDrill;
   const summary: DrillSummary = { run: 0, alerts: 0, removed: 0 };
-  for (const target of await dueDrills(deps, now, options.limit ?? MAX_DRILLS_PER_PASS)) {
+  // Start times on the pass's clock, which decides what is due (the tests move it).
+  const passStarted = Date.now();
+  for (const target of due) {
     if (deps.runtime.shutdownSignal.aborted) {
       break;
     }
@@ -147,16 +221,17 @@ export async function runStorageDrills(
         target.tenantId,
         keys,
       );
-      const startedAt = new Date();
+      const startedAt = new Date(now.getTime() + (Date.now() - passStarted));
+      const clockStarted = Date.now();
       let result: DrillResult;
       try {
-        result = await run({ ...target, kind: "node" }, secrets, target.tenantId);
+        result = await run(target, secrets, target.tenantId, target.drill);
       } catch (caught) {
         result = {
           outcome: "error",
           key: "",
           steps: [],
-          durationMs: Date.now() - startedAt.getTime(),
+          durationMs: Date.now() - clockStarted,
           removed: 0,
           error: (caught instanceof Error ? caught.message : String(caught)).slice(0, 300),
         };
@@ -168,7 +243,7 @@ export async function runStorageDrills(
           .where(
             and(
               eq(storageDrills.targetId, target.id),
-              eq(storageDrills.kind, DELETE_ATTEMPT_DRILL),
+              eq(storageDrills.kind, target.drill),
               ne(storageDrills.status, "queued"),
             ),
           )
@@ -179,6 +254,7 @@ export async function runStorageDrills(
           startedAt,
           finishedAt: new Date(startedAt.getTime() + result.durationMs),
           durationMs: result.durationMs,
+          bytes: result.bytes ?? null,
           steps: [...result.steps],
           objectKey: result.key || null,
           errorMessage: result.error ?? null,
@@ -189,7 +265,7 @@ export async function runStorageDrills(
           await tx.insert(storageDrills).values({
             tenantId: target.tenantId,
             targetId: target.id,
-            kind: DELETE_ATTEMPT_DRILL,
+            kind: target.drill,
             trigger: "schedule",
             ...record,
           });
@@ -200,21 +276,20 @@ export async function runStorageDrills(
         if (!announce) {
           return 0;
         }
-        const targetName = target.name ?? "storage node";
-        const code = result.outcome === "failed" ? "drill_failed" : "drill_error";
+        const targetName = target.name ?? "storage target";
         await raiseEvents(
           tx,
           [
             {
               tenantId: target.tenantId,
               level: result.outcome === "failed" ? "error" : "warning",
-              event: NODE_ALERT_EVENT,
-              message: drillAlertMessage(targetName, result),
+              event: DRILL_ALERT_EVENT,
+              message: drillAlertMessage(targetName, target.drill, result),
               details: {
-                code,
+                code: result.outcome === "failed" ? "drill_failed" : "drill_error",
+                drill: target.drill,
                 targetId: target.id,
                 objectName: targetName,
-                drill: DELETE_ATTEMPT_DRILL,
                 steps: result.steps
                   .filter((step) => step.result !== "ok")
                   .map((step) => `${step.step}: ${step.answer}`)
@@ -232,10 +307,27 @@ export async function runStorageDrills(
       deps.runtime.logger.warn("a storage drill could not be recorded", {
         targetId: target.id,
         tenantId: target.tenantId,
+        drill: target.drill,
         errorMessage: caught instanceof Error ? caught.message : String(caught),
       });
     }
   }
+  return summary;
+}
+
+/** The delete attempts that are due, with the endpoint monitor; removes records past retention. */
+export async function runStorageDrills(
+  deps: EndpointJobDeps,
+  now: Date,
+  options: { run?: DrillRunner; limit?: number } = {},
+): Promise<DrillSummary> {
+  const due = await dueDrills(
+    deps,
+    now,
+    [DELETE_ATTEMPT_DRILL],
+    options.limit ?? MAX_DRILLS_PER_PASS,
+  );
+  const summary = await runDue(deps, now, due, options.run ?? runDrill);
   const cutoff = new Date(now.getTime() - STORAGE_DRILL_RETENTION_DAYS * DAY_MS);
   const removed = await deps.providerDb
     .delete(storageDrills)
@@ -243,4 +335,24 @@ export async function runStorageDrills(
     .returning({ id: storageDrills.id });
   summary.removed = removed.length;
   return summary;
+}
+
+/** The reading drills that are due: the job of `endpoint-storage-drill`. */
+export async function runReadingDrills(
+  deps: EndpointJobDeps,
+  now: Date,
+  options: { run?: DrillRunner; limit?: number } = {},
+): Promise<DrillSummary> {
+  const due = await dueDrills(
+    deps,
+    now,
+    [SERVER_LOST_DRILL, COPY_INSTEAD_DRILL],
+    options.limit ?? MAX_READING_DRILLS_PER_JOB,
+  );
+  return runDue(deps, now, due, options.run ?? runDrill);
+}
+
+/** The queue's job: no payload. */
+export async function endpointStorageDrill(deps: EndpointJobDeps): Promise<DrillSummary> {
+  return runReadingDrills(deps, deps.runtime.now?.() ?? new Date());
 }

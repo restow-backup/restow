@@ -12,11 +12,28 @@ import { NODE_DRILL_PREFIX } from "./node.js";
  */
 
 export const DELETE_ATTEMPT_DRILL = "delete_attempt";
+/** Read a sample from the primary alone, without the database: as if the server were lost. */
+export const SERVER_LOST_DRILL = "server_lost";
+/** The same from a copy, as if the primary could not be reached. */
+export const COPY_INSTEAD_DRILL = "copy_instead";
+export const DRILL_KINDS = [DELETE_ATTEMPT_DRILL, SERVER_LOST_DRILL, COPY_INSTEAD_DRILL] as const;
+export type DrillKind = (typeof DRILL_KINDS)[number];
 /** How long a drill object stays locked; it is removed at the first run after that. */
 export const DRILL_LOCK_MS = 2 * 24 * 60 * 60 * 1000;
 
-export type DrillStepName = "write" | "locked" | "delete" | "overwrite" | "shorten" | "unchanged";
-export type DrillOutcome = "passed" | "failed" | "error";
+export type DrillStepName =
+  | "write"
+  | "locked"
+  | "delete"
+  | "overwrite"
+  | "shorten"
+  | "unchanged"
+  | "keys"
+  | "restore_point"
+  | "index"
+  | "objects";
+/** `skipped`: nothing to drill on (a target without a restore point of the tenant). */
+export type DrillOutcome = "passed" | "failed" | "error" | "skipped";
 
 export interface DrillStep {
   readonly step: DrillStepName;
@@ -34,6 +51,8 @@ export interface DrillResult {
   /** Drill objects of earlier runs whose lock had ended, removed now. */
   readonly removed: number;
   readonly error?: string;
+  /** What a reading drill reconstructed and hash-checked. */
+  readonly bytes?: number;
 }
 
 /** What the drill needs of a node; NodeStorageBackend is one. */

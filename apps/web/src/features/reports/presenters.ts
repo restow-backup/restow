@@ -153,6 +153,8 @@ export const EVENT_GROUPS: Record<
     "storage.copy_behind",
     // A storage node reports a finding (0.7.0, docs/STORAGE-NODE.md 11).
     "storage.node_alert",
+    // An emergency drill of a storage target failed (0.7.0, docs/STORAGE-NODE.md 13).
+    "storage.drill_alert",
   ],
   // About the installation, not a tenant's data: only provider administrators may pick these,
   // except a failed delivery (0.5.0), which is about the tenant's own channels.

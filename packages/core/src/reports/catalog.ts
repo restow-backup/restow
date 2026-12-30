@@ -53,6 +53,7 @@ export const REPORT_EVENTS = [
   "backup.unusually_large_notice",
   "storage.copy_behind",
   "storage.node_alert",
+  "storage.drill_alert",
   "source.app_secret_expiring",
   "update.available",
   "installation.disk_low",
@@ -215,6 +216,13 @@ export const REPORT_EVENT_INFO: Readonly<Record<ReportEvent, ReportEventInfo>> =
   // clock jumped or differs, certificates were refused. `details.code` names it; once per
   // finding and episode. The level of the row is the finding's (an unreachable node is an error).
   "storage.node_alert": { group: "storage", level: "warning" },
+  // An emergency drill of a storage target failed or could not be made (0.7.0,
+  // docs/STORAGE-NODE.md 13; apps/worker storage-drills.ts): a storage node did not refuse the
+  // weekly delete attempt, or a restore point did not read from a primary or a copy without the
+  // server. `details.code` (`drill_failed`, `drill_error`) and `details.drill` name it; a failure
+  // every time, a drill that could not be made once per episode. The row's level is an error for
+  // a failure.
+  "storage.drill_alert": { group: "storage", level: "warning" },
   // The client secret (or certificate) of a Microsoft 365 source's own app registration ends
   // within 30 days, within 7, or has ended (entra/expiry.ts; apps/worker source-app-expiry.ts):
   // once per stage and date, `details.stage` names it. A tenant event in `jobs`, so the tenant's

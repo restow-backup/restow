@@ -685,7 +685,7 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   // owner with a recent sign-in, docs/STORAGE.md), so the rule admits administrators.
   "PUT /api/v1/storage/targets/:id/immutability": configure(),
   "POST /api/v1/storage/targets/:id/immutability/verify": operate(),
-  "POST /api/v1/storage/targets/:id/drills/delete-attempt": operate(),
+  "POST /api/v1/storage/targets/:id/drills/:drill": operate(),
   "POST /api/v1/storage/installation-default/test": configure(PROVIDER),
 
   // --- Endpoint backup (servers and clients, docs/AGENT.md) ------------------------

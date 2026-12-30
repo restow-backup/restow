@@ -132,10 +132,22 @@ private repository.
     it, overwrite it and shorten its lock; the node must refuse all three and the object must
     stay as it was. These requests go past Restow's own deletion guards, which would otherwise
     stop them before the node is asked, but only for keys under `restow-drills/`. The card shows
-    the last run, what the node answered and how long it took; a failed run is announced every
-    time (`storage.node_alert`, `drill_failed`), a run that could not be made once per episode
-    (`drill_error`). Runs are kept two years (`storage_drills`, migration `0122`); drill objects
-    whose lock ended are removed at the next run.
+    the last run, what the node answered and how long it took. Runs are kept two years
+    (`storage_drills`, migration `0122`); drill objects whose lock ended are removed at the next
+    run.
+  - Two reading emergency drills for every storage target of a tenant (docs/STORAGE.md,
+    "Emergency drills"): once a month, and on "Drill now", **server lost** reads a restore point
+    from the primary alone and **copy instead of the primary** from each copy, the way
+    restow-restore does without the server: the keys unwrapped from the target with the master
+    key, the restore point found by listing, up to 50 objects (256 MB) reconstructed and
+    hash-checked, nothing from the database. They index only the packs the restore point names,
+    from the packs' indexes alone (`ChunkStore.buildFromIndexes`, two range reads per pack), and
+    run in their own queue (`endpoint-storage-drill`, hourly). The card shows how much was read
+    and how long it took.
+  - Every drill announces a failure every time as the new event `storage.drill_alert`
+    ("Emergency drill of a storage target failed", `details.code` `drill_failed` and
+    `details.drill`), as an error; a drill that could not be made (`drill_error`, a warning) once
+    per episode.
   - The emergency access as a code to write down: 14 groups of four characters
     (`restow-store emergency-code`, item 6 of the appliance's console), with the key to read
     with and a check of the node's certificate. `restow-restore --storage node:https://<node>:8443`
