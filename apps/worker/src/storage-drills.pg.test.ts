@@ -17,6 +17,7 @@ import type { EndpointJobDeps } from "./endpoints/common.js";
 import {
   DRILL_ALERT_EVENT,
   type DrillRunner,
+  pickWholeObject,
   runReadingDrills,
   runStorageDrills,
 } from "./storage-drills.js";
@@ -168,7 +169,8 @@ describe.skipIf(!adminUrl)("storage drills against Postgres", () => {
     const before = (await alerts()).length;
 
     // The node is a copy: "copy instead"; the local primary: "server lost".
-    expect(await runReadingDrills(deps, at(40), { run })).toMatchObject({ run: 2, alerts: 0 });
+    // "Whole object" is due on the primary too; without a restore point it is skipped unasked.
+    expect(await runReadingDrills(deps, at(40), { run })).toMatchObject({ run: 3, alerts: 0 });
     expect(asked.sort()).toEqual(["local:server_lost", "node:copy_instead"]);
     const [read] = await q<{ bytes: string; status: string }>(
       "SELECT bytes::text, status FROM storage_drills WHERE target_id = $1 AND kind = 'server_lost'",
@@ -193,5 +195,64 @@ describe.skipIf(!adminUrl)("storage drills against Postgres", () => {
         .map((r) => `${r.drill}:${r.code}`)
         .sort(),
     ).toEqual(["copy_instead:drill_failed", "server_lost:drill_failed"]);
+  });
+
+  it("restores the largest object that fits, quarterly, and skips when none fits [VERIFY-012]", async () => {
+    const [source] = await q<{ id: string }>(
+      "INSERT INTO sources (tenant_id, kind, name, status) VALUES ($1, 'imap', 'IMAP', 'active') RETURNING id",
+      [tenantId],
+    );
+    const object = async (name: string, sizes: number[]) => {
+      const [row] = await q<{ id: string }>(
+        `INSERT INTO protected_objects (tenant_id, source_id, kind, external_id, display_name, status)
+         VALUES ($1, $2, 'imap', $3, $3, 'active') RETURNING id`,
+        [tenantId, source?.id, name],
+      );
+      for (const [i, size] of sizes.entries()) {
+        await q(
+          `INSERT INTO snapshots (tenant_id, protected_object_id, sequence, manifest_path, item_count, byte_size, started_at, completed_at)
+           VALUES ($1, $2, $3, $4, 1, $5, now(), now())`,
+          [tenantId, row?.id, i + 1, `tenants/t/manifests/${name}-${i + 1}.json.zst`, size],
+        );
+      }
+    };
+    // Each object's latest restore point counts: "anna" was large once and is small now.
+    await object("anna", [900, 100]);
+    await object("bert", [400]);
+    await object("carl", [5000]);
+    expect((await pickWholeObject(deps, tenantId, 1000)).pick).toEqual({
+      manifestKey: "tenants/t/manifests/bert-1.json.zst",
+      name: "bert",
+      byteSize: 400,
+    });
+    const none = await pickWholeObject(deps, tenantId, 50);
+    expect(none.pick).toBeNull();
+    expect(none.reason).toMatch(
+      /above the limit of 50 bytes \(the smallest, anna, has 100 bytes\)/,
+    );
+
+    const picks: string[] = [];
+    const run: DrillRunner = async (_target, _secrets, _tenant, drill, pick) => {
+      if (pick) picks.push(`${drill}:${pick.name}`);
+      return result("passed");
+    };
+    const at = (days: number) => new Date(T0.getTime() + days * DAY);
+    process.env.RESTOW_DRILL_MAX_BYTES = "1000";
+    try {
+      await runReadingDrills(deps, at(200), { run });
+      expect(picks).toEqual(["whole_object:bert"]);
+      // A quarter later, not before.
+      await runReadingDrills(deps, at(250), { run });
+      expect(picks).toHaveLength(1);
+      process.env.RESTOW_DRILL_MAX_BYTES = "50";
+      await runReadingDrills(deps, at(300), { run });
+      expect(picks).toHaveLength(1);
+      const [skipped] = await q<{ status: string }>(
+        "SELECT status FROM storage_drills WHERE kind = 'whole_object' ORDER BY started_at DESC LIMIT 1",
+      );
+      expect(skipped?.status).toBe("skipped");
+    } finally {
+      delete process.env.RESTOW_DRILL_MAX_BYTES;
+    }
   });
 });

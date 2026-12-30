@@ -315,6 +315,15 @@ Repository-Secrets eines Entwickler-Mandanten und wurde bisher in jedem Release 
 - Belegt gegen: Logik (der Takt und die Meldungen gegen PostgreSQL im Job test in ci.yml; das Lesen selbst ist dasselbe wie in VERIFY-010)
 - Stand: belegt
 
+### VERIFY-012
+- Aussage: Einmal im Quartal und auf Knopfdruck stellt Restow je Mandant das größte Objekt bis 20 GB (seinen letzten Wiederherstellungspunkt) vollständig aus dem Primärziel in ein Arbeitsverzeichnis wieder her, prüft jede Datei per Hash, löscht die Kopie wieder und hält die Dauer fest. Lässt sich ein Objekt nicht wiederherstellen, ist die Übung fehlgeschlagen und wird jedes Mal gemeldet; ohne den nötigen freien Platz beginnt sie nicht.
+- Fundstelle: docs/STORAGE.md (Abschnitt „Emergency drills“), packages/i18n/resources/en/storage.json (`drill.whole_object.never`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: apps/worker/src/restore-drill.test.ts, apps/worker/src/storage-drills.pg.test.ts
+- Belegt gegen: Logik (ein Chunk-Speicher auf der Platte; die Wahl des Objekts, der Takt und die Meldungen gegen PostgreSQL im Job test in ci.yml)
+- Stand: belegt
+- Hinweis: Nur der Chunk-Speicher (Postfächer, OneDrive, SharePoint, IMAP, Freigaben). Ganze Rechner stellt die Startprobe wieder her (VERIFY-009), Gäste werden noch nicht geübt. Objekte über der Grenze werden übersprungen, nicht geübt.
+
 ## Speicherprüfung (SCRUB)
 
 ### SCRUB-001

@@ -887,7 +887,18 @@
       "keys": "opening the keys with the master key",
       "restore_point": "reading the restore point",
       "index": "indexing the packs",
-      "objects": "reconstructing the objects"
+      "objects": "reconstructing the objects",
+      "space": "checking the free space",
+      "restore": "restoring the objects",
+      "cleanup": "deleting the restored copy"
+    },
+    "whole_object": {
+      "never": "No drill \"whole object\" yet. Once a quarter {appName} restores the largest object of this tenant up to 20 GB from this repository in full, checks every file and deletes the copy again: how long a whole restore takes.",
+      "passed": "Whole object {when}: restored in full and hash-checked, {size} in {seconds} s.",
+      "failed": "Whole object {when} failed at: {steps}. A whole restore point did not restore.",
+      "error": "The drill \"whole object\" {when} could not be made: {error}",
+      "skipped": "Whole object {when}: nothing to restore within the limit.",
+      "run": "Drill \"whole object\" now"
     }
   }
 }

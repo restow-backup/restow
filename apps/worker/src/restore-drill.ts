@@ -8,7 +8,16 @@
  * restore point names are indexed, and only their indexes are read, so a drill does not read the
  * whole repository.
  */
-import { ChunkStore, type Keyring, loadKeyring, readManifest, verifySnapshot } from "@restow/cli";
+import { mkdir, mkdtemp, rm, statfs } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  ChunkStore,
+  type Keyring,
+  loadKeyring,
+  readManifest,
+  restoreSnapshot,
+  verifySnapshot,
+} from "@restow/cli";
 import {
   type DrillResult,
   type DrillStep,
@@ -196,5 +205,134 @@ export async function runRestoreDrill(
     result: "ok",
     answer: `${report.total} of ${manifest.objects.length} objects reconstructed and hash-checked`,
   });
+  return done("passed");
+}
+
+/** What the whole-object drill restores: the latest restore point of one protected object. */
+export interface WholeObjectPick {
+  readonly manifestKey: string;
+  readonly name: string;
+  readonly byteSize: number;
+}
+
+export interface WholeObjectDrillOptions extends RestoreDrillOptions {
+  /** The folder the restore is written into, below which a folder per run is made and removed. */
+  readonly scratchDir: string;
+  /** Free space asked for beyond the object itself. */
+  readonly reserveBytes?: number;
+}
+
+/**
+ * Restore a whole restore point into a scratch folder the way restow-restore does (packages/cli
+ * `restoreSnapshot`, every object written and hash-checked), measure how long it takes, and delete
+ * it. The restore time this measures is the one an operator can expect for an object of this size
+ * from this target. Never throws; a folder without the space for it ends as "error".
+ */
+export async function runWholeObjectDrill(
+  backend: StorageBackend,
+  tenantId: string,
+  pick: WholeObjectPick,
+  options: WholeObjectDrillOptions,
+): Promise<DrillResult> {
+  const now = options.now ?? (() => new Date());
+  const started = now();
+  const steps: DrillStep[] = [];
+  let bytes = 0;
+  const done = (outcome: DrillResult["outcome"], error?: string): DrillResult => ({
+    outcome,
+    key: pick.manifestKey,
+    steps,
+    durationMs: Math.max(0, now().getTime() - started.getTime()),
+    removed: 0,
+    bytes,
+    ...(error ? { error } : {}),
+  });
+
+  const reserve = options.reserveBytes ?? 1024 * 1024 * 1024;
+  try {
+    await mkdir(options.scratchDir, { recursive: true });
+    const space = await statfs(options.scratchDir);
+    const free = space.bavail * space.bsize;
+    if (free < pick.byteSize + reserve) {
+      steps.push({
+        step: "space",
+        result: "error",
+        answer: `${free} bytes free in ${options.scratchDir}, ${pick.byteSize + reserve} needed`,
+      });
+      return done("error", `not enough space in ${options.scratchDir} for ${pick.name}`);
+    }
+    steps.push({ step: "space", result: "ok", answer: `${free} bytes free` });
+  } catch (error) {
+    steps.push({ step: "space", result: "error", answer: messageOf(error) });
+    return done("error", `the scratch folder cannot be used: ${messageOf(error)}`);
+  }
+
+  let keyring: Keyring;
+  try {
+    keyring = await loadKeyring({ keyRef: options.keyRef, backend, tenantId });
+    steps.push({ step: "keys", result: "ok", answer: "opened with the master key" });
+  } catch (error) {
+    steps.push({ step: "keys", result: "failed", answer: messageOf(error) });
+    return done("failed");
+  }
+
+  let manifest: SnapshotManifest;
+  try {
+    manifest = await readManifest(pick.manifestKey, backend, async () => keyring);
+    steps.push({
+      step: "restore_point",
+      result: "ok",
+      answer: `${pick.name}: ${manifest.snapshotId} of ${new Date(manifest.createdAt).toISOString()}, ${manifest.objects.length} objects`,
+    });
+  } catch (error) {
+    steps.push({ step: "restore_point", result: "failed", answer: messageOf(error) });
+    return done("failed");
+  }
+
+  let store: ChunkStore;
+  try {
+    store = await ChunkStore.buildFromIndexes(backend, tenantId, manifest.packs);
+    steps.push({ step: "index", result: "ok", answer: `${store.chunkCount} chunks indexed` });
+  } catch (error) {
+    steps.push({ step: "index", result: "error", answer: messageOf(error) });
+    return done("error", `the packs could not be listed: ${messageOf(error)}`);
+  }
+
+  const outDir = await mkdtemp(join(options.scratchDir, "whole-object-"));
+  try {
+    const report = await restoreSnapshot({ manifest, store, keyring, outDir });
+    bytes = report.results.reduce((sum, result) => sum + (result.ok ? result.bytes : 0), 0);
+    if (report.failed > 0) {
+      steps.push({
+        step: "restore",
+        result: "failed",
+        answer: `${report.failed} of ${report.total} objects did not restore: ${report.failures
+          .slice(0, 3)
+          .map((failure) => `${failure.path}: ${failure.error ?? "failed"}`)
+          .join("; ")}`.slice(0, 600),
+      });
+    } else {
+      steps.push({
+        step: "restore",
+        result: "ok",
+        answer: `${report.restored} objects written and hash-checked, ${bytes} bytes`,
+      });
+    }
+  } catch (error) {
+    steps.push({ step: "restore", result: "error", answer: messageOf(error) });
+  } finally {
+    try {
+      await rm(outDir, { recursive: true, force: true });
+      steps.push({ step: "cleanup", result: "ok", answer: "the restored copy is deleted" });
+    } catch (error) {
+      steps.push({ step: "cleanup", result: "error", answer: messageOf(error) });
+    }
+  }
+  if (steps.some((step) => step.result === "failed")) {
+    return done("failed");
+  }
+  if (steps.some((step) => step.result === "error")) {
+    return done("error", steps.find((step) => step.result === "error")?.answer);
+  }
   return done("passed");
 }

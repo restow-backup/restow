@@ -27,6 +27,8 @@ import { pathToFileURL } from "node:url";
  *   S3_ENDPOINT/S3_REGION/S3_BUCKET/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY/S3_PREFIX
  *   S3_FORCE_PATH_STYLE          "false" for virtual-hosted buckets (default true)
  *   STORAGE_COPY_LOCAL_PATH      optional second target (a mounted NFS share)
+ *   RESTOW_DRILL_DIR             where the drill "whole object" restores into (default <tmp>/restow-drills)
+ *   RESTOW_DRILL_MAX_BYTES       the largest object that drill restores (default 20 GB)
  *   WORKER_CONCURRENCY           parallel jobs per queue in this process (default 2)
  *   WORKER_TENANT_CONCURRENCY    parallel jobs per tenant in this process (default 2)
  *   RESTOW_DB_POOL_MAX           connections of the application pool (default 10); raise it with

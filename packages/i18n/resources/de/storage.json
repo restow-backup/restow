@@ -887,7 +887,18 @@
       "keys": "Schlüssel mit dem Master-Key öffnen",
       "restore_point": "Wiederherstellungspunkt lesen",
       "index": "Pakete indizieren",
-      "objects": "Objekte wiederherstellen"
+      "objects": "Objekte wiederherstellen",
+      "space": "freien Platz prüfen",
+      "restore": "Objekte wiederherstellen",
+      "cleanup": "wiederhergestellte Kopie löschen"
+    },
+    "whole_object": {
+      "never": "Noch keine Übung „Ganzes Objekt“. {appName} stellt einmal im Quartal das größte Objekt dieses Mandanten bis 20 GB vollständig aus diesem Repository wieder her, prüft jede Datei und löscht die Kopie wieder: wie lange eine ganze Wiederherstellung dauert.",
+      "passed": "Ganzes Objekt {when}: vollständig wiederhergestellt und per Hash geprüft, {size} in {seconds} s.",
+      "failed": "Ganzes Objekt {when} fehlgeschlagen bei: {steps}. Ein ganzer Wiederherstellungspunkt ließ sich nicht wiederherstellen.",
+      "error": "Die Übung „Ganzes Objekt“ {when} konnte nicht laufen: {error}",
+      "skipped": "Ganzes Objekt {when}: nichts innerhalb der Grenze wiederherzustellen.",
+      "run": "„Ganzes Objekt“ jetzt üben"
     }
   }
 }

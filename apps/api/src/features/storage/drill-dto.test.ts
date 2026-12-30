@@ -23,8 +23,12 @@ const row = (kind: string, status: string, day: number): typeof storageDrills.$i
 describe("the drills of a storage target", () => {
   it("are the delete attempt on a node, server lost on a primary and copy instead on a copy", () => {
     expect(drillsOf({ kind: "node", role: "copy" })).toEqual(["delete_attempt", "copy_instead"]);
-    expect(drillsOf({ kind: "node", role: "primary" })).toEqual(["delete_attempt", "server_lost"]);
-    expect(drillsOf({ kind: "s3", role: "primary" })).toEqual(["server_lost"]);
+    expect(drillsOf({ kind: "node", role: "primary" })).toEqual([
+      "delete_attempt",
+      "server_lost",
+      "whole_object",
+    ]);
+    expect(drillsOf({ kind: "s3", role: "primary" })).toEqual(["server_lost", "whole_object"]);
     expect(drillsOf({ kind: "local", role: "previous" })).toEqual([]);
     expect(drillsOf({ kind: "installation_default", role: "primary" })).toEqual([]);
   });

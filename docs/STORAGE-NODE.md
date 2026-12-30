@@ -501,6 +501,17 @@ gelesenen Bytes und die Dauer stehen im Lauf. Eigene Warteschlange `endpoint-sto
 heißt hier je Mandant und Ziel. Der Standardspeicher der Installation hat keine Zielzeile und
 wird noch nicht geübt.
 
+Umgesetzt (N6): **Ganzes Objekt** (`runWholeObjectDrill` in `apps/worker/src/restore-drill.ts`),
+vierteljährlich und auf Knopfdruck auf dem Primärziel. Entscheidung des Maintainers (Dezember
+2026): zuerst der Chunk-Speicher (Postfächer, OneDrive, SharePoint, IMAP, Freigaben); ganze
+Rechner deckt die Startprobe ab (docs/BAREMETAL.md 12.3), Gäste folgen. Gewählt wird das größte
+Objekt des Mandanten bis 20 GB (`RESTOW_DRILL_MAX_BYTES`), sein letzter Wiederherstellungspunkt.
+Abweichung vom Entwurf: Das Übungsziel ist ein Arbeitsverzeichnis des Workers
+(`RESTOW_DRILL_DIR`), nicht das Postfach eines Kunden; geschrieben wird jede Datei, per Hash
+geprüft und danach gelöscht. Vorher prüft die Übung, dass das Verzeichnis die Größe plus 1 GiB
+frei hat. Die gemessene Dauer ist die belegte Wiederherstellungszeit für ein Objekt dieser
+Größe.
+
 Die Seite Wiederherstellbarkeit zeigt je Repository die letzte bestandene Übung jeder Art und
 die gemessene Wiederherstellungszeit. Die Übungen "Server verloren", "Ganzes Objekt" und
 "Kopie statt Primärziel" sind nicht an den Speicherknoten gebunden und gelten für jedes

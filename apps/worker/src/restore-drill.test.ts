@@ -2,7 +2,7 @@
 // are opened from the store with the master key, a restore point is found by listing, and the
 // sample reconstructs; a wrong master key, a damaged chunk and a target without restore points
 // end as they must.
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chunkIdKeyFor } from "@restow/cli";
@@ -18,7 +18,12 @@ import {
   wrapDek,
 } from "@restow/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { MAX_DRILL_OBJECTS, runRestoreDrill, sampleObjects } from "./restore-drill.js";
+import {
+  MAX_DRILL_OBJECTS,
+  runRestoreDrill,
+  runWholeObjectDrill,
+  sampleObjects,
+} from "./restore-drill.js";
 
 const TENANT = "tenant-drill";
 const dek: Dek = { version: 1, material: Buffer.alloc(32, 0x08) };
@@ -126,5 +131,54 @@ describe("the reading emergency drill", () => {
       objects: [{ path: "big", size: 2 ** 40, mtime: 0, chunks: ["ab"] }],
     } as unknown as SnapshotManifest;
     expect(sampleObjects(huge, () => 0.5).map((o) => o.path)).toEqual(["big"]);
+  });
+
+  it("restores a whole restore point into a scratch folder, checks and deletes it [VERIFY-012]", async () => {
+    const scratch = join(root, "scratch");
+    const pick = {
+      manifestKey: `tenants/${TENANT}/manifests/snap-1.json.zst`,
+      name: "mailbox-1",
+      byteSize: 60,
+    };
+    const result = await runWholeObjectDrill(await store("whole"), TENANT, pick, {
+      keyRef: keyFile,
+      scratchDir: scratch,
+      reserveBytes: 0,
+    });
+    expect(result.steps.map((s) => `${s.step}:${s.result}`)).toEqual([
+      "space:ok",
+      "keys:ok",
+      "restore_point:ok",
+      "index:ok",
+      "restore:ok",
+      "cleanup:ok",
+    ]);
+    expect(result.outcome).toBe("passed");
+    expect(result.bytes).toBe(3 * "object 0 of the drill".length);
+    expect(await readdir(scratch)).toEqual([]);
+
+    const damaged = await runWholeObjectDrill(await store("whole-damaged", true), TENANT, pick, {
+      keyRef: keyFile,
+      scratchDir: scratch,
+      reserveBytes: 0,
+    });
+    expect(damaged.outcome).toBe("failed");
+    expect(damaged.steps.find((s) => s.step === "restore")?.answer).toMatch(/docs\/1\.txt/);
+    expect(await readdir(scratch)).toEqual([]);
+  });
+
+  it("does not start a whole restore without the space for it", async () => {
+    const result = await runWholeObjectDrill(
+      await store("tight"),
+      TENANT,
+      {
+        manifestKey: `tenants/${TENANT}/manifests/snap-1.json.zst`,
+        name: "big",
+        byteSize: 2 ** 60,
+      },
+      { keyRef: keyFile, scratchDir: join(root, "scratch-tight") },
+    );
+    expect(result.outcome).toBe("error");
+    expect(result.steps).toEqual([expect.objectContaining({ step: "space", result: "error" })]);
   });
 });

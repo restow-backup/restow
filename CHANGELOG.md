@@ -144,6 +144,12 @@ private repository.
     from the packs' indexes alone (`ChunkStore.buildFromIndexes`, two range reads per pack), and
     run in their own queue (`endpoint-storage-drill`, hourly). The card shows how much was read
     and how long it took.
+  - The drill **whole object**, once a quarter and on "Drill now" on the primary: the largest
+    protected object of each tenant up to `RESTOW_DRILL_MAX_BYTES` (20 GB) restored in full from
+    its latest restore point into `RESTOW_DRILL_DIR` on the worker, every file hash-checked, the
+    copy deleted; the card shows the size and the time it took. It checks the free space first.
+    For now the chunk store (mailboxes, OneDrive, SharePoint, IMAP, file shares); whole machines
+    are restored by the boot probe.
   - Every drill announces a failure every time as the new event `storage.drill_alert`
     ("Emergency drill of a storage target failed", `details.code` `drill_failed` and
     `details.drill`), as an error; a drill that could not be made (`drill_error`, a warning) once

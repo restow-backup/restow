@@ -16,9 +16,15 @@ const LATE_MS: Record<DrillKind, number> = {
   delete_attempt: 8 * DAY_MS,
   server_lost: 32 * DAY_MS,
   copy_instead: 32 * DAY_MS,
+  whole_object: 95 * DAY_MS,
 };
 /** The order on the card. */
-const ORDER: readonly DrillKind[] = ["delete_attempt", "server_lost", "copy_instead"];
+const ORDER: readonly DrillKind[] = [
+  "delete_attempt",
+  "server_lost",
+  "whole_object",
+  "copy_instead",
+];
 
 export interface DrillLine {
   key: string;

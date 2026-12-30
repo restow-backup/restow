@@ -1178,7 +1178,7 @@ export async function requestDrill(
       throw new ProblemError(409, "No such drill for this repository", {
         type: `${PROBLEM_PREFIX}drill-not-applicable`,
         detail:
-          'The delete attempt runs on storage nodes, "server lost" on a primary and "copy instead of the primary" on a copy.',
+          'The delete attempt runs on storage nodes, "server lost" and "whole object" on a primary, "copy instead of the primary" on a copy.',
         extensions: { code: "drill_not_applicable" },
       });
     }

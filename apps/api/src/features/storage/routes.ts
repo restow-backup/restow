@@ -5,6 +5,7 @@ import {
   ENDPOINT_QUEUES,
   SERVER_LOST_DRILL,
   validateStorageLocation,
+  WHOLE_OBJECT_DRILL,
 } from "@restow/core";
 import { type Database, settings, storageTargets } from "@restow/db";
 import { and, eq } from "drizzle-orm";
@@ -124,6 +125,7 @@ const DRILL_SLUGS: Record<string, DrillKind> = {
   "delete-attempt": DELETE_ATTEMPT_DRILL,
   "server-lost": SERVER_LOST_DRILL,
   "copy-instead": COPY_INSTEAD_DRILL,
+  "whole-object": WHOLE_OBJECT_DRILL,
 };
 
 /** Queue the reading drills' job at once; the hourly pass runs it anyway if the queue is not up. */
@@ -414,7 +416,7 @@ export function buildStorageRoutes(deps: StorageRoutesDeps): Hono<TenantEnv> {
     if (!kind) {
       throw new ProblemError(404, "No such drill", {
         type: "urn:restow:problem:storage-no-such-drill",
-        detail: "The drills are delete-attempt, server-lost and copy-instead.",
+        detail: "The drills are delete-attempt, server-lost, copy-instead and whole-object.",
       });
     }
     return c.json(

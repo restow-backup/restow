@@ -16,7 +16,14 @@ export const DELETE_ATTEMPT_DRILL = "delete_attempt";
 export const SERVER_LOST_DRILL = "server_lost";
 /** The same from a copy, as if the primary could not be reached. */
 export const COPY_INSTEAD_DRILL = "copy_instead";
-export const DRILL_KINDS = [DELETE_ATTEMPT_DRILL, SERVER_LOST_DRILL, COPY_INSTEAD_DRILL] as const;
+/** Restore a whole protected object into a scratch folder, check and delete it: the restore time. */
+export const WHOLE_OBJECT_DRILL = "whole_object";
+export const DRILL_KINDS = [
+  DELETE_ATTEMPT_DRILL,
+  SERVER_LOST_DRILL,
+  COPY_INSTEAD_DRILL,
+  WHOLE_OBJECT_DRILL,
+] as const;
 export type DrillKind = (typeof DRILL_KINDS)[number];
 /** How long a drill object stays locked; it is removed at the first run after that. */
 export const DRILL_LOCK_MS = 2 * 24 * 60 * 60 * 1000;
@@ -31,7 +38,10 @@ export type DrillStepName =
   | "keys"
   | "restore_point"
   | "index"
-  | "objects";
+  | "objects"
+  | "space"
+  | "restore"
+  | "cleanup";
 /** `skipped`: nothing to drill on (a target without a restore point of the tenant). */
 export type DrillOutcome = "passed" | "failed" | "error" | "skipped";
 

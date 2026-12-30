@@ -6,7 +6,10 @@
  *     primary or a copy, run with the endpoint monitor every five minutes;
  *   - `server_lost` (./restore-drill.ts): monthly on every primary of a tenant, a restore point
  *     read from that target alone with the master key, without the database;
- *   - `copy_instead`: the same monthly on every copy, as if the primary could not be reached.
+ *   - `copy_instead`: the same monthly on every copy, as if the primary could not be reached;
+ *   - `whole_object` (./restore-drill.ts): quarterly on every primary, the largest protected
+ *     object of the tenant up to RESTOW_DRILL_MAX_BYTES (20 GB) restored in full into
+ *     RESTOW_DRILL_DIR, every file hash-checked, the copy deleted: the measured restore time.
  *
  * The reading drills run in their own queue (`endpoint-storage-drill`, hourly), since one may read
  * for minutes. Every drill also runs at once when an admin asked for it ("Drill now" queues a
@@ -17,6 +20,9 @@
  * `storage.drill_alert` with the code `drill_failed`; a run that could not be made (`drill_error`)
  * once per episode.
  */
+
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   COPY_INSTEAD_DRILL,
   DELETE_ATTEMPT_DRILL,
@@ -28,13 +34,20 @@ import {
   SERVER_LOST_DRILL,
   type SecretReader,
   type StorageBackend,
+  WHOLE_OBJECT_DRILL,
 } from "@restow/core";
-import { STORAGE_DRILL_RETENTION_DAYS, storageDrills, storageTargets } from "@restow/db";
+import {
+  protectedObjects,
+  STORAGE_DRILL_RETENTION_DAYS,
+  snapshots,
+  storageDrills,
+  storageTargets,
+} from "@restow/db";
 import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import type { EndpointJobDeps } from "./endpoints/common.js";
 import { PgSecretReader, tenantRunner, withTenantTx } from "./handlers/framework.js";
 import { raiseEvents } from "./reporting.js";
-import { runRestoreDrill } from "./restore-drill.js";
+import { runRestoreDrill, runWholeObjectDrill, type WholeObjectPick } from "./restore-drill.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const DRILL_ALERT_EVENT = "storage.drill_alert";
@@ -43,7 +56,18 @@ export const DRILL_EVERY_MS: Record<DrillKind, number> = {
   [DELETE_ATTEMPT_DRILL]: 7 * DAY_MS,
   [SERVER_LOST_DRILL]: 30 * DAY_MS,
   [COPY_INSTEAD_DRILL]: 30 * DAY_MS,
+  [WHOLE_OBJECT_DRILL]: 91 * DAY_MS,
 };
+/** The largest object the whole-object drill restores (RESTOW_DRILL_MAX_BYTES, 20 GB by default). */
+export const DEFAULT_DRILL_MAX_BYTES = 20 * 1000 * 1000 * 1000;
+/** Where the whole-object drill writes its restore (RESTOW_DRILL_DIR). */
+function drillScratchDir(): string {
+  return process.env.RESTOW_DRILL_DIR || join(tmpdir(), "restow-drills");
+}
+export function drillMaxBytes(): number {
+  const raw = Number(process.env.RESTOW_DRILL_MAX_BYTES);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_DRILL_MAX_BYTES;
+}
 /** Kept for the tests' sake: the delete attempt's cadence. */
 export const DELETE_ATTEMPT_EVERY_MS = DRILL_EVERY_MS[DELETE_ATTEMPT_DRILL];
 export const MAX_DRILLS_PER_PASS = 10;
@@ -53,6 +77,8 @@ export const MAX_READING_DRILLS_PER_JOB = 5;
 const DELETE_ATTEMPT_TIMEOUT_MS = 60_000;
 /** How long a reading drill may take (building the index of a large repository included). */
 const READING_DRILL_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+/** How long a whole-object drill may take: 20 GB at a slow 5 MB/s is about an hour. */
+const WHOLE_OBJECT_TIMEOUT_MS = 6 * 60 * 60 * 1000;
 /** The master key as restow-restore takes it: the worker's own environment variable. */
 const MASTER_KEY_REF = "RESTOW_MASTER_KEY";
 
@@ -75,6 +101,8 @@ export type DrillRunner = (
   secrets: SecretReader,
   tenantId: string,
   drill: DrillKind,
+  /** For the whole-object drill: the restore point chosen for it. */
+  pick?: WholeObjectPick,
 ) => Promise<DrillResult>;
 
 function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
@@ -87,7 +115,7 @@ function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> 
   ]).finally(() => clearTimeout(timer));
 }
 
-export const runDrill: DrillRunner = async (target, secrets, tenantId, drill) => {
+export const runDrill: DrillRunner = async (target, secrets, tenantId, drill, pick) => {
   const opened = await openStorageTarget(target, secrets);
   const backend: StorageBackend = opened.backend;
   try {
@@ -95,6 +123,16 @@ export const runDrill: DrillRunner = async (target, secrets, tenantId, drill) =>
       return await withTimeout(
         runDeleteAttemptDrill(backend as NodeStorageBackend, tenantId),
         DELETE_ATTEMPT_TIMEOUT_MS,
+        "the drill",
+      );
+    }
+    if (drill === WHOLE_OBJECT_DRILL && pick) {
+      return await withTimeout(
+        runWholeObjectDrill(backend, tenantId, pick, {
+          keyRef: MASTER_KEY_REF,
+          scratchDir: drillScratchDir(),
+        }),
+        WHOLE_OBJECT_TIMEOUT_MS,
         "the drill",
       );
     }
@@ -117,7 +155,9 @@ export function drillAlertMessage(target: string, drill: DrillKind, result: Dril
       ? "delete attempt"
       : drill === SERVER_LOST_DRILL
         ? 'drill "server lost"'
-        : 'drill "copy instead of the primary"';
+        : drill === WHOLE_OBJECT_DRILL
+          ? 'drill "whole object"'
+          : 'drill "copy instead of the primary"';
   if (result.outcome === "failed") {
     const failed = result.steps
       .filter((step) => step.result === "failed")
@@ -125,7 +165,9 @@ export function drillAlertMessage(target: string, drill: DrillKind, result: Dril
       .join(", ");
     return drill === DELETE_ATTEMPT_DRILL
       ? `The ${name} on the storage target ${target} failed: it did not refuse ${failed}. Locked backups on it may not be safe from deletion.`
-      : `The ${name} on the storage target ${target} failed at ${failed}. Without the server, backups on it may not restore.`;
+      : drill === WHOLE_OBJECT_DRILL
+        ? `The ${name} on the storage target ${target} failed at ${failed}: a whole restore point did not restore.`
+        : `The ${name} on the storage target ${target} failed at ${failed}. Without the server, backups on it may not restore.`;
   }
   return `The ${name} on the storage target ${target} could not be made: ${result.error ?? "no answer"}`;
 }
@@ -144,8 +186,56 @@ function appliesTo(drill: DrillKind) {
   }
   return and(
     ne(storageTargets.kind, "installation_default"),
-    eq(storageTargets.role, drill === SERVER_LOST_DRILL ? "primary" : "copy"),
+    eq(storageTargets.role, drill === COPY_INSTEAD_DRILL ? "copy" : "primary"),
   );
+}
+
+/**
+ * The restore point the whole-object drill restores: of each protected object's latest restore
+ * point, the largest up to `maxBytes`. Null with the reason when none fits.
+ */
+export async function pickWholeObject(
+  deps: Pick<EndpointJobDeps, "db">,
+  tenantId: string,
+  maxBytes: number,
+): Promise<{ pick: WholeObjectPick | null; reason: string }> {
+  const latest = await withTenantTx(deps.db, tenantId, (tx) =>
+    tx
+      .selectDistinctOn([snapshots.protectedObjectId], {
+        manifestKey: snapshots.manifestPath,
+        byteSize: snapshots.byteSize,
+        displayName: protectedObjects.displayName,
+        externalId: protectedObjects.externalId,
+      })
+      .from(snapshots)
+      .innerJoin(protectedObjects, eq(protectedObjects.id, snapshots.protectedObjectId))
+      .where(and(eq(snapshots.tenantId, tenantId), eq(snapshots.status, "active")))
+      .orderBy(snapshots.protectedObjectId, desc(snapshots.sequence)),
+  );
+  const usable = latest.filter(
+    (row): row is typeof row & { manifestKey: string } => row.manifestKey !== null,
+  );
+  if (usable.length === 0) {
+    return { pick: null, reason: "no restore point of this tenant yet" };
+  }
+  const fitting = usable
+    .filter((row) => row.byteSize <= maxBytes)
+    .sort((a, b) => b.byteSize - a.byteSize)[0];
+  if (!fitting) {
+    const smallest = [...usable].sort((a, b) => a.byteSize - b.byteSize)[0];
+    return {
+      pick: null,
+      reason: `every object is above the limit of ${maxBytes} bytes (the smallest, ${smallest?.displayName ?? smallest?.externalId}, has ${smallest?.byteSize} bytes)`,
+    };
+  }
+  return {
+    pick: {
+      manifestKey: fitting.manifestKey,
+      name: fitting.displayName ?? fitting.externalId,
+      byteSize: fitting.byteSize,
+    },
+    reason: "",
+  };
 }
 
 /** The targets with a drill of these kinds due: asked for, or the last run too long ago or never. */
@@ -225,7 +315,20 @@ async function runDue(
       const clockStarted = Date.now();
       let result: DrillResult;
       try {
-        result = await run(target, secrets, target.tenantId, target.drill);
+        if (target.drill === WHOLE_OBJECT_DRILL) {
+          const chosen = await pickWholeObject(deps, target.tenantId, drillMaxBytes());
+          result = chosen.pick
+            ? await run(target, secrets, target.tenantId, target.drill, chosen.pick)
+            : {
+                outcome: "skipped",
+                key: "",
+                steps: [{ step: "restore_point", result: "ok", answer: chosen.reason }],
+                durationMs: 0,
+                removed: 0,
+              };
+        } else {
+          result = await run(target, secrets, target.tenantId, target.drill);
+        }
       } catch (caught) {
         result = {
           outcome: "error",
@@ -346,7 +449,7 @@ export async function runReadingDrills(
   const due = await dueDrills(
     deps,
     now,
-    [SERVER_LOST_DRILL, COPY_INSTEAD_DRILL],
+    [SERVER_LOST_DRILL, COPY_INSTEAD_DRILL, WHOLE_OBJECT_DRILL],
     options.limit ?? MAX_READING_DRILLS_PER_JOB,
   );
   return runDue(deps, now, due, options.run ?? runDrill);

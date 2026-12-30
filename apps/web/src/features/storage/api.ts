@@ -168,6 +168,7 @@ const DRILL_PATHS: Record<DrillKind, string> = {
   delete_attempt: "drills/delete-attempt",
   server_lost: "drills/server-lost",
   copy_instead: "drills/copy-instead",
+  whole_object: "drills/whole-object",
 };
 
 /** "Drill now": queue a drill of a storage target; the worker runs it within minutes. */

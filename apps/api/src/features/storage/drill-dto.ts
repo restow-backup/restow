@@ -3,6 +3,7 @@ import {
   DELETE_ATTEMPT_DRILL,
   type DrillKind,
   SERVER_LOST_DRILL,
+  WHOLE_OBJECT_DRILL,
 } from "@restow/core";
 import { storageDrills } from "@restow/db";
 import { and, desc, eq } from "drizzle-orm";
@@ -42,7 +43,7 @@ export function drillsOf(target: TargetShape): DrillKind[] {
     kinds.push(DELETE_ATTEMPT_DRILL);
   }
   if (target.role === "primary") {
-    kinds.push(SERVER_LOST_DRILL);
+    kinds.push(SERVER_LOST_DRILL, WHOLE_OBJECT_DRILL);
   } else if (target.role === "copy") {
     kinds.push(COPY_INSTEAD_DRILL);
   }

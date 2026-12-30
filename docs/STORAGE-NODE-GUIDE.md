@@ -252,7 +252,8 @@ Two more drills, for every storage target of a tenant, not only nodes (docs/STOR
 and **copy instead of the primary** from each copy. A node as copy gets the second. Both work
 the way `restow-restore` does when the server is gone: the keys come from the target, opened
 with the master key, and nothing comes from the database. The card shows how much was read and
-how long it took.
+how long it took. Once a quarter **whole object** restores the largest object of the tenant (up
+to 20 GB) in full from the primary, checks it and deletes it again: the restore time to expect.
 
 ## The node's own mail
 

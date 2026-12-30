@@ -612,7 +612,7 @@
     "storage": {
       "copy_behind": "Die Kopie eines restic-Repositorys auf einem Kopieziel liegt mehr als zwei Tage zurück, oder das Kopieren schlägt wiederholt fehl.",
       "node_alert": "Ein Speicherknoten antwortet nicht oder sein Zustand lässt sich nicht prüfen, sein Speicherplatz wird knapp, seine Uhr ist gesprungen oder weicht ab, oder er hat unbekannte Zertifikate abgewiesen.",
-      "drill_alert": "Ein Speicherknoten hat den wöchentlichen Löschversuch nicht abgewiesen, oder eine monatliche Übung konnte einen Wiederherstellungspunkt ohne Server nicht vom Primärziel oder einer Kopie lesen; oder eine Übung konnte nicht laufen."
+      "drill_alert": "Ein Speicherknoten hat den wöchentlichen Löschversuch nicht abgewiesen, eine monatliche Übung konnte einen Wiederherstellungspunkt ohne Server nicht vom Primärziel oder einer Kopie lesen, oder eine vierteljährliche ganze Wiederherstellung schlug fehl; oder eine Übung konnte nicht laufen."
     }
   },
   "sections": {
@@ -915,7 +915,9 @@
       "drill_alert_server_lost_failed": "Speicherziel {object}: Wiederherstellungspunkt ohne Server nicht lesbar",
       "drill_alert_server_lost_error": "Speicherziel {object}: Übung „Server verloren“ konnte nicht laufen",
       "drill_alert_copy_instead_failed": "Kopie {object}: Wiederherstellungspunkt von der Kopie nicht lesbar",
-      "drill_alert_copy_instead_error": "Kopie {object}: Übung „Kopie statt Primärziel“ konnte nicht laufen"
+      "drill_alert_copy_instead_error": "Kopie {object}: Übung „Kopie statt Primärziel“ konnte nicht laufen",
+      "drill_alert_whole_object_failed": "Speicherziel {object}: ganzer Wiederherstellungspunkt nicht wiederherstellbar",
+      "drill_alert_whole_object_error": "Speicherziel {object}: Übung „Ganzes Objekt“ konnte nicht laufen"
     }
   },
   "toasts": {

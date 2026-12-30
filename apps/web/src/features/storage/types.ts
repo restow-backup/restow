@@ -469,7 +469,7 @@ export type CreateTargetInput =
 
 /** A storage node's latest sample (apps/api storage/node-status-dto.ts). */
 /** The emergency drills (docs/STORAGE-NODE.md 13). */
-export type DrillKind = "delete_attempt" | "server_lost" | "copy_instead";
+export type DrillKind = "delete_attempt" | "server_lost" | "copy_instead" | "whole_object";
 
 /** One drill of a storage target: its last run and the last pass. */
 export interface DrillStateDto {

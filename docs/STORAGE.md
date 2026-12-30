@@ -162,11 +162,15 @@ read and how long it took.
 | Delete attempt | a storage node (primary or copy) | week | The node refuses to delete, overwrite and shorten the lock of a locked drill object under `restow-drills/`. |
 | Server lost | the primary | month | A restore point of the tenant reads from the primary alone: the keys unwrapped from the target with the master key, the restore point found by listing, up to 50 objects (256 MB) reconstructed and hash-checked, nothing from the database. |
 | Copy instead of the primary | each copy | month | The same from the copy alone, as if the primary could not be reached. |
+| Whole object | the primary | quarter | The largest protected object of the tenant (its latest restore point) up to `RESTOW_DRILL_MAX_BYTES`, 20 GB by default, restored in full into `RESTOW_DRILL_DIR` on the worker, every file hash-checked, the copy deleted. The time it took is the restore time to expect for an object of that size. |
 
 The reading drills index only the packs the restore point names, and only their indexes (two
 range reads per pack), so a drill does not read the whole repository. They run in their own
 queue (`endpoint-storage-drill`, hourly). A target without a restore point of the tenant yet is
-skipped, not failed.
+skipped, not failed, and so is "whole object" when every object is above the limit. "Whole
+object" first checks that the folder has the object's size plus 1 GiB free; without it the drill
+is not made (a warning). It covers the chunk store (mailboxes, OneDrive, SharePoint, IMAP, file
+shares); whole machines are restored by the boot probe (docs/BAREMETAL.md 12.3), guests not yet.
 
 A failed drill is announced every time as `storage.drill_alert` (`details.code` `drill_failed`,
 `details.drill` the drill), as an error; a drill that could not be made (`drill_error`, a
