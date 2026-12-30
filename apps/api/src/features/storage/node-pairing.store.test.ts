@@ -11,7 +11,7 @@ import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer as createHttpServer, type Server } from "node:http";
-import { createServer } from "node:net";
+import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateStorageLocation } from "@restow/core";
@@ -30,6 +30,25 @@ function freePort(): Promise<number> {
       );
     });
   });
+}
+
+/** Wait until something accepts connections on the port (the started service). */
+async function waitForPort(port: number): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const open = await new Promise<boolean>((resolve) => {
+      const socket = connect(port, "127.0.0.1");
+      socket.once("connect", () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.once("error", () => resolve(false));
+    });
+    if (open) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`nothing listens on port ${port}`);
 }
 
 describe.skipIf(!bin)("pairing with the real restow-store", () => {
@@ -53,6 +72,8 @@ describe.skipIf(!bin)("pairing with the real restow-store", () => {
     node = spawn(bin as string, ["serve", "--root", root, "--listen", `127.0.0.1:${nodePort}`], {
       stdio: "ignore",
     });
+    // The service listens a moment after it starts; pairing before that finds nobody.
+    await waitForPort(nodePort);
 
     // Restow's two routes as node-pairing-routes.ts answers them.
     restow = createHttpServer((request, response) => {
