@@ -102,12 +102,14 @@ describe("previewInWorker", { timeout: TIMEOUT }, () => {
 
   it("gives the text attempt the time it is asked for instead of half of the time of the formatted view", async () => {
     await previewInWorker(HTML_MAIL);
-    const failure = await previewInWorker(QP_BOMB, { timeoutMs: 300, textTimeoutMs: 1500 }).catch(
+    // 250 ms, not the default half (150 ms), and short enough that the message, which runs over
+    // 300 ms in the test above, runs over it on a fast machine as well.
+    const failure = await previewInWorker(QP_BOMB, { timeoutMs: 300, textTimeoutMs: 250 }).catch(
       (e: unknown) => e,
     );
     expect(failure).toBeInstanceOf(PreviewUnreadableError);
     expect((failure as PreviewUnreadableError).kind).toBe("timeout");
-    expect((failure as PreviewUnreadableError).message).toContain("within 1500 ms");
+    expect((failure as PreviewUnreadableError).message).toContain("within 250 ms");
   });
 
   it("previews a 30 MB report of '<' as text without a stall: no text to HTML conversion is asked for", async () => {
