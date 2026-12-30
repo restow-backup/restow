@@ -462,7 +462,8 @@
       "node": {
         "pairing_started": "Pairing of a storage node started",
         "paired": "Storage node paired",
-        "pairing_revoked": "Pairing of a storage node withdrawn"
+        "pairing_revoked": "Pairing of a storage node withdrawn",
+        "drill_requested": "Emergency drill on a storage node requested"
       }
     },
     "tenant": {

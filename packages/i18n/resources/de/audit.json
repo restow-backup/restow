@@ -462,7 +462,8 @@
       "node": {
         "pairing_started": "Anbinden eines Speicherknotens gestartet",
         "paired": "Speicherknoten angebunden",
-        "pairing_revoked": "Anbinden eines Speicherknotens zurückgezogen"
+        "pairing_revoked": "Anbinden eines Speicherknotens zurückgezogen",
+        "drill_requested": "Notfall-Übung auf einem Speicherknoten angefordert"
       }
     },
     "tenant": {
