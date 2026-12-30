@@ -198,6 +198,9 @@ async function readBody(response: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+/** Where the emergency drills keep their objects on a node (node-drill.ts). */
+export const NODE_DRILL_PREFIX = "restow-drills/";
+
 export class NodeStorageBackend implements StorageBackend {
   private readonly agent: https.Agent;
   private readonly base: URL;
@@ -391,6 +394,53 @@ export class NodeStorageBackend implements StorageBackend {
       ),
     });
     await readBody(await this.check(key, response));
+  }
+
+  /**
+   * A request the emergency drills make on purpose (node-drill.ts): a deletion, an overwrite or a
+   * shorter lock of a drill object, sent to the node as it is. Restow's own guards
+   * (deletion-guard.ts) would stop these before the node is asked, which proves nothing; this
+   * goes past them and only for keys under {@link NODE_DRILL_PREFIX}, so it can never reach
+   * backup data. Returns the node's answer instead of raising it.
+   */
+  async drillAttempt(
+    action: "delete" | "overwrite" | "shorten",
+    key: string,
+    value: Buffer | Date,
+  ): Promise<{ status: number; code: string }> {
+    if (!key.startsWith(NODE_DRILL_PREFIX) || key.includes("..")) {
+      throw new TypeError(`a drill attempt is made on drill objects only, not on ${key}`);
+    }
+    let response: IncomingMessage;
+    if (action === "delete") {
+      response = await this.request("DELETE", this.objectPath(key));
+    } else if (action === "overwrite") {
+      const body = value as Buffer;
+      response = await this.request("PUT", this.objectPath(key), {
+        headers: {
+          "content-type": "application/octet-stream",
+          "content-length": String(body.length),
+        },
+        body,
+      });
+    } else {
+      response = await this.request("PUT", `/v1/retention/${encodeKey(key)}`, {
+        headers: { "content-type": "application/json" },
+        body: Buffer.from(
+          JSON.stringify({ until: (value as Date).toISOString().replace(/\.\d{3}Z$/, "Z") }),
+          "utf8",
+        ),
+      });
+    }
+    const status = response.statusCode ?? 0;
+    let code = "";
+    try {
+      const text = (await readBody(response)).toString("utf8");
+      code = text ? ((JSON.parse(text) as { error?: string }).error ?? "") : "";
+    } catch {
+      // A body that is not JSON keeps the status only.
+    }
+    return { status, code };
   }
 
   async freeSpace(): Promise<StorageSpace | null> {

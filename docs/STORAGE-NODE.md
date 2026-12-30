@@ -84,7 +84,7 @@ der Hash über die fünf `node/`-Zeilen gleich ist. Der Knoten meldet seinen Upd
 signierten Status (`update`); Restow zeigt ein bereitstehendes Update, einen Fehler der letzten
 Suche und einen Rückfall an der Repository-Karte und alarmiert bei einem Rückfall
 (`update_fallback`, 14 Tage lang). Der Leitfaden für Betreiber (`STORAGE-NODE-GUIDE.md`)
-beschreibt die Appliance, und das Aussagen-Register führt den Bereich NODE (19 Aussagen, eine
+beschreibt die Appliance, und das Aussagen-Register führt den Bereich NODE (20 Aussagen, eine
 davon noch ohne Test: Ports und Schreiben außerhalb des Datenbereichs). Offen in N5: Tests auf
 echter Hardware.
 
@@ -472,6 +472,19 @@ gemessener Dauer. Eine überfällige oder fehlgeschlagene Übung ist ein Alarm.
 
 Geführte Übungen brauchen einen Menschen (Übungsumgebung, Konsole); Restow führt durch die
 Schritte und hält das Ergebnis fest. Die übrigen laufen von selbst.
+
+Umgesetzt (N6): der **Löschversuch** (`packages/core/src/storage/node-drill.ts`,
+`apps/worker/src/storage-drills.ts`). Wöchentlich und auf Knopfdruck ("Drill now") schreibt
+Restow ein Übungsobjekt unter `restow-drills/<Mandant>/delete-attempt/` mit einer Sperre von zwei
+Tagen und versucht dann mit seinem eigenen Zugang, es zu löschen, zu überschreiben und die
+Sperre zu verkürzen. Diese Anfragen gehen an Restows eigenen Wächtern vorbei
+(`deletion-guard.ts`), die sie sonst vor dem Knoten anhielten, aber nur für Schlüssel unter
+`restow-drills/`. Jeder Lauf ist eine Zeile in `storage_drills` (zwei Jahre) mit den Antworten
+des Knotens und der Dauer; ein Fehlschlag wird jedes Mal gemeldet (`drill_failed`, Fehler), ein
+Lauf, der nicht stattfinden konnte, einmal je Episode (`drill_error`, Warnung). Abgelaufene
+Übungsobjekte löscht der nächste Lauf. Abweichung vom Entwurf: Das Übungsobjekt liegt nicht in
+einem Übungsziel, sondern auf dem Knoten selbst; bewiesen werden soll ja, dass dieser Knoten
+ablehnt.
 
 Die Seite Wiederherstellbarkeit zeigt je Repository die letzte bestandene Übung jeder Art und
 die gemessene Wiederherstellungszeit. Die Übungen "Server verloren", "Ganzes Objekt" und

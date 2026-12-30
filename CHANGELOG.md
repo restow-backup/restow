@@ -126,6 +126,16 @@ private repository.
     after cannot lose them. The appliance's console also flushes the new owner of the files it
     hands to the service: a power cut within half a minute after pairing or an emergency access
     left `clients.json` to root, and the service did not start again.
+  - The first emergency drill (docs/STORAGE-NODE.md 13): the **delete attempt**. Once a week,
+    and on "Drill now" at the repository card, Restow writes a drill object with a lock of two
+    days under `restow-drills/` on every storage node and tries with its own access to delete
+    it, overwrite it and shorten its lock; the node must refuse all three and the object must
+    stay as it was. These requests go past Restow's own deletion guards, which would otherwise
+    stop them before the node is asked, but only for keys under `restow-drills/`. The card shows
+    the last run, what the node answered and how long it took; a failed run is announced every
+    time (`storage.node_alert`, `drill_failed`), a run that could not be made once per episode
+    (`drill_error`). Runs are kept two years (`storage_drills`, migration `0122`); drill objects
+    whose lock ended are removed at the next run.
   - The emergency access as a code to write down: 14 groups of four characters
     (`restow-store emergency-code`, item 6 of the appliance's console), with the key to read
     with and a check of the node's certificate. `restow-restore --storage node:https://<node>:8443`
@@ -147,11 +157,11 @@ private repository.
   is the restore of the database backup onto a new host.
 - docs/STORAGE-NODE-GUIDE.md covers the appliance: what the machine needs, installing under
   Secure Boot, the console menu, disks and updates. The appliance is no longer called planned.
-- The claims register (docs/CLAIMS.md) has a section for storage nodes (NODE): 19 claims, 18 of
+- The claims register (docs/CLAIMS.md) has a section for storage nodes (NODE): 20 claims, 19 of
   them with their tests (the locks, the clock, pairing, emergency access, the signed status, the
   node's mail, the status page, the console and installer without a shell, Secure Boot, signed
   updates and the fallback, the checked ISO, a degraded pool, the emergency access at the
-  appliance's console). That the appliance answers only on
+  appliance's console, the weekly delete attempt). That the appliance answers only on
   its two ports and that the service cannot write outside its data is stated without a test yet.
 
 ### Fixed

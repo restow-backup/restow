@@ -906,7 +906,9 @@
       "node_alert_scrub_uncorrectable": "Storage node {object}: scrub found errors it could not repair",
       "node_alert_scrub_overdue": "Storage node {object}: scrub overdue",
       "node_alert_disk_smart": "Storage node {object}: a disk is failing (SMART)",
-      "node_alert_update_fallback": "Storage node {object}: update to {version} fell back"
+      "node_alert_update_fallback": "Storage node {object}: update to {version} fell back",
+      "node_alert_drill_failed": "Storage node {object}: the emergency drill failed, the node did not refuse a deletion",
+      "node_alert_drill_error": "Storage node {object}: the emergency drill could not be made"
     }
   },
   "toasts": {

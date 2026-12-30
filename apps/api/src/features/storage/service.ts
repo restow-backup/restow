@@ -6,6 +6,7 @@ import {
   checkCopyCompleteness,
   checkSourceExclusiveObjects,
   classifyStorageError,
+  DELETE_ATTEMPT_DRILL,
   describeStorageError,
   describeStorageLocation,
   type ExclusiveObjectsCheck,
@@ -95,6 +96,13 @@ import {
   type HostResolver,
 } from "./endpoint-policy.js";
 import { deferredDeletionCounts } from "./immutability.js";
+import {
+  latestNodeDrill,
+  latestNodeDrills,
+  type NodeDrillDto,
+  queueNodeDrill,
+  toNodeDrillDto,
+} from "./node-drill-dto.js";
 import { claimPairing, linkPairingTarget, pairedLocation } from "./node-pairing.js";
 import { latestNodeStatus, latestNodeStatuses } from "./node-status-dto.js";
 import {
@@ -1080,7 +1088,7 @@ export async function listTargets(
   actor: Pick<Actor, "isProviderAdmin" | "isProviderOwner">,
   deps: StorageDeps = {},
 ): Promise<StorageTargetListDto> {
-  const { rows, hasData, migrationsByTarget, deferred, switchBlockedBy, nodes } =
+  const { rows, hasData, migrationsByTarget, deferred, switchBlockedBy, nodes, drills } =
     await withTenantTx(db, tenantId, async (tx) => {
       const migrations = await loadMigrations(tx, tenantId);
       const [eta, jobStatuses] = await Promise.all([
@@ -1094,6 +1102,7 @@ export async function listTargets(
         deferred: await deferredDeletionCounts(tx, tenantId),
         switchBlockedBy: await tenantResticRepositories(tx, tenantId),
         nodes: await latestNodeStatuses(tx, tenantId),
+        drills: await latestNodeDrills(tx, tenantId),
       };
     });
   const defaults = await readInstallationDefault(deps);
@@ -1104,6 +1113,7 @@ export async function listTargets(
       ...toTargetDto(row, actor, migrationsByTarget.get(row.id) ?? null, deferred.get(row.id) ?? 0),
       onSystemDisk: await locationOnSystemDisk(locationOf(row), deps.systemDisk),
       nodeStatus: nodes.get(row.id) ?? null,
+      nodeDrill: row.kind === "node" ? (drills.get(row.id) ?? toNodeDrillDto([])) : null,
     })),
   );
   return {
@@ -1125,21 +1135,61 @@ export async function getTarget(
   id: string,
   actor: Pick<Actor, "isProviderAdmin" | "isProviderOwner">,
 ): Promise<StorageTargetDto> {
-  const { row, migration, deferred, nodeStatus } = await withTenantTx(db, tenantId, async (tx) => {
+  const { row, migration, deferred, nodeStatus, nodeDrill } = await withTenantTx(
+    db,
+    tenantId,
+    async (tx) => {
+      const row = await loadTarget(tx, tenantId, id);
+      const migrations = await loadMigrations(tx, tenantId);
+      const [eta, jobStatuses] = await Promise.all([
+        migrationEtaSeconds(tx, tenantId, migrations),
+        migrationJobStatuses(tx, tenantId, migrations),
+      ]);
+      return {
+        row,
+        migration: migrationsByTargetId(migrations, eta, jobStatuses).get(id) ?? null,
+        deferred: (await deferredDeletionCounts(tx, tenantId)).get(id) ?? 0,
+        nodeStatus: row.kind === "node" ? await latestNodeStatus(tx, id) : null,
+        nodeDrill: row.kind === "node" ? await latestNodeDrill(tx, id) : null,
+      };
+    },
+  );
+  return { ...toTargetDto(row, actor, migration, deferred), nodeStatus, nodeDrill };
+}
+
+/**
+ * "Drill now" for a storage node (docs/STORAGE-NODE.md 13): queues a delete attempt that the
+ * worker runs at its next pass (apps/worker storage-drills.ts). One waits at most per node.
+ */
+export async function requestNodeDrill(
+  db: Database,
+  tenantId: string,
+  id: string,
+  actor: Pick<Actor, "id" | "email" | "ip">,
+): Promise<NodeDrillDto> {
+  return withTenantTx(db, tenantId, async (tx) => {
     const row = await loadTarget(tx, tenantId, id);
-    const migrations = await loadMigrations(tx, tenantId);
-    const [eta, jobStatuses] = await Promise.all([
-      migrationEtaSeconds(tx, tenantId, migrations),
-      migrationJobStatuses(tx, tenantId, migrations),
-    ]);
-    return {
-      row,
-      migration: migrationsByTargetId(migrations, eta, jobStatuses).get(id) ?? null,
-      deferred: (await deferredDeletionCounts(tx, tenantId)).get(id) ?? 0,
-      nodeStatus: row.kind === "node" ? await latestNodeStatus(tx, id) : null,
-    };
+    if (row.kind !== "node") {
+      throw new ProblemError(409, "Not a storage node", {
+        type: `${PROBLEM_PREFIX}not-a-node`,
+        detail: "Only storage nodes have emergency drills.",
+        extensions: { code: "not_a_node" },
+      });
+    }
+    if (await queueNodeDrill(tx, tenantId, id, actor.email)) {
+      await audit(tx, {
+        tenantId,
+        actor: actor.email,
+        actorUserId: actor.id,
+        action: "storage.node.drill_requested",
+        target: id,
+        targetType: "storage_target",
+        ip: actor.ip,
+        details: { drill: DELETE_ATTEMPT_DRILL },
+      });
+    }
+    return latestNodeDrill(tx, id);
   });
-  return { ...toTargetDto(row, actor, migration, deferred), nodeStatus };
 }
 
 // --- Changes --------------------------------------------------------------------

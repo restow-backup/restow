@@ -39,6 +39,7 @@ import type { StorageTargetDto } from "../types";
 import { useIsTestingTarget, useTestTarget } from "../use-storage";
 import { ImmutabilitySection } from "./immutability-section";
 import { MigrationLine } from "./migration-line";
+import { NodeDrillSection } from "./node-drill-section";
 import { NodeStatusSection } from "./node-status-section";
 import { ObjectLockLine } from "./object-lock-line";
 import { ProbeResult } from "./probe-result";
@@ -129,7 +130,14 @@ export function TargetCard({
           )
         ) : null}
         {target.kind === "node" ? (
-          <NodeStatusSection status={target.nodeStatus} nodeUrl={target.node?.url} />
+          <>
+            <NodeStatusSection status={target.nodeStatus} nodeUrl={target.node?.url} />
+            <NodeDrillSection
+              targetId={target.id}
+              drill={target.nodeDrill}
+              canManage={target.canManage}
+            />
+          </>
         ) : null}
         <ObjectLockLine kind={target.kind} capability={target.objectLock} />
         <WriteOnceLine finding={target.writeOnce} />

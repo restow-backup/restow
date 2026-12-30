@@ -86,6 +86,7 @@ import { alertOverdueBackups } from "../overdue.js";
 import type { TenantTx } from "../progress.js";
 import { raiseEvents } from "../reporting.js";
 import { alertSourceAppSecrets } from "../source-app-expiry.js";
+import { runStorageDrills } from "../storage-drills.js";
 import { sampleStorageNodes } from "../storage-nodes.js";
 import { recordStorageSamples } from "../storage-samples.js";
 import { alertBaremetalReports, planBootProbes } from "./boot-probe.js";
@@ -121,6 +122,8 @@ export interface MonitorSummary {
   storageNodeSamples: number;
   /** `storage.node_alert` raised. */
   storageNodeAlerts: number;
+  storageDrills: number;
+  storageDrillAlerts: number;
   /** Recovery codes nobody redeemed in time (docs/BAREMETAL.md 9.9). */
   expiredRecoveryCodes: number;
   /** Recovery sessions failed: not released in 30 minutes, or silent past their expiry. */
@@ -879,6 +882,8 @@ export async function endpointMonitor(deps: EndpointJobDeps): Promise<MonitorSum
     storageSamples: 0,
     storageNodeSamples: 0,
     storageNodeAlerts: 0,
+    storageDrills: 0,
+    storageDrillAlerts: 0,
     expiredRecoveryCodes: 0,
     failedRecoveries: 0,
     purgedRecoveryLogs: 0,
@@ -903,6 +908,9 @@ export async function endpointMonitor(deps: EndpointJobDeps): Promise<MonitorSum
   const nodes = await sampleStorageNodes(deps, now);
   summary.storageNodeSamples = nodes.sampled;
   summary.storageNodeAlerts = nodes.alerts;
+  const drills = await runStorageDrills(deps, now);
+  summary.storageDrills = drills.run;
+  summary.storageDrillAlerts = drills.alerts;
   summary.sqlChecksPlanned = await planSqlVerifyChecks(deps, now);
   summary.sqlAlerts = (await alertSqlReports(deps, now)) + (await alertSqlOverdue(deps, now));
   const probes = await planBootProbes(deps, now);

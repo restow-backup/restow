@@ -765,6 +765,27 @@
       "updateStagedManual": "Version {version} ist bereit; der Knoten startet sie nur über seine Konsole neu.",
       "updateFailed": "Die letzte Update-Suche des Knotens ist fehlgeschlagen: {error}",
       "updateFallback": "Version {version} ist auf dem Knoten nicht sauber gestartet ({when}); er läuft wieder mit der vorigen Version und versucht diese nicht erneut."
+    },
+    "drill": {
+      "title": "Notfall-Übung",
+      "never": "Noch kein Löschversuch. {appName} versucht einmal pro Woche, ein Übungsobjekt auf diesem Knoten zu löschen, zu überschreiben und seine Sperre zu verkürzen; der Knoten muss alle drei Versuche abweisen.",
+      "firstQueued": "Der erste Löschversuch ist angefordert; er läuft innerhalb von fünf Minuten.",
+      "passed": "Löschversuch {when}: Der Knoten hat Löschen, Überschreiben und Verkürzen der Sperre abgewiesen ({seconds} s).",
+      "failed": "Löschversuch {when} fehlgeschlagen bei: {steps}. Gesperrte Sicherungen auf diesem Knoten sind womöglich nicht vor dem Löschen geschützt.",
+      "error": "Der Löschversuch {when} konnte nicht laufen: {error}",
+      "lastPassed": "Zuletzt bestanden {when}.",
+      "queued": "Ein Löschversuch ist angefordert; er läuft innerhalb von fünf Minuten.",
+      "late": "Der letzte Löschversuch war {when}; er läuft wöchentlich. Prüfen Sie, ob der Worker läuft.",
+      "run": "Jetzt üben",
+      "requested": "Löschversuch angefordert. Er läuft innerhalb von fünf Minuten.",
+      "step": {
+        "write": "Übungsobjekt schreiben",
+        "locked": "Sperre setzen",
+        "delete": "Löschen abweisen",
+        "overwrite": "Überschreiben abweisen",
+        "shorten": "Verkürzen abweisen",
+        "unchanged": "Objekt unverändert lassen"
+      }
     }
   },
   "nodeSetup": {

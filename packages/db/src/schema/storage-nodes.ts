@@ -110,3 +110,47 @@ export type NewStorageNodeSample = typeof storageNodeSamples.$inferInsert;
 
 /** Days a node sample is kept. */
 export const STORAGE_NODE_SAMPLE_RETENTION_DAYS = 30;
+
+/**
+ * The emergency drills of a storage node (docs/STORAGE-NODE.md, section 13; apps/worker
+ * storage-drills.ts). One row per run of a drill on a target: `queued` when an admin asked for it
+ * ("Drill now"), then `passed`, `failed` (the node gave in) or `error` (the drill could not run),
+ * with what the node answered at each step and how long it took. The worker runs each drill on
+ * its schedule (the delete attempt weekly) and announces a failed run as `storage.node_alert`
+ * (`drill_failed`). Kept two years, the record that the locks were tried. A tenant table
+ * (sql/rls.sql).
+ */
+export const storageDrills = pgTable(
+  "storage_drills",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => storageTargets.id, { onDelete: "cascade" }),
+    /** `delete_attempt` (packages/core node-drill.ts). */
+    kind: text("kind").notNull(),
+    /** `schedule` or `manual`. */
+    trigger: text("trigger").notNull(),
+    /** `queued`, `passed`, `failed` or `error`. */
+    status: text("status").notNull(),
+    requestedBy: text("requested_by"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    durationMs: integer("duration_ms"),
+    /** [{ step, result, answer }] as the drill recorded them. */
+    steps: jsonb("steps").$type<{ step: string; result: string; answer: string }[]>(),
+    objectKey: text("object_key"),
+    errorMessage: text("error_message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("storage_drills_target_idx").on(t.targetId, t.kind, t.createdAt)],
+);
+
+export type StorageDrill = typeof storageDrills.$inferSelect;
+export type NewStorageDrill = typeof storageDrills.$inferInsert;
+
+/** How long a drill's record is kept. */
+export const STORAGE_DRILL_RETENTION_DAYS = 730;

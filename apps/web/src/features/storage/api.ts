@@ -4,6 +4,7 @@ import type {
   CreateTargetInput,
   DefaultTestResult,
   ImmutabilityDto,
+  NodeDrillDto,
   NodeInstaller,
   NodePairing,
   ProbeInput,
@@ -160,6 +161,11 @@ export function setImmutability(
     method: "PUT",
     body: input,
   });
+}
+
+/** "Drill now": queue a delete attempt on a storage node; the worker runs it within minutes. */
+export function requestNodeDrill(targetId: string): Promise<NodeDrillDto> {
+  return apiFetch<NodeDrillDto>(targetPath(targetId, "drills/delete-attempt"), { method: "POST" });
 }
 
 /** Ask the storage for the retention of a sample of new objects. */

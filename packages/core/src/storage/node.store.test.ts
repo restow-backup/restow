@@ -16,6 +16,7 @@ import { Readable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ObjectLockedError } from "./backend.js";
 import { certificateFingerprint, NodeStorageBackend } from "./node.js";
+import { runDeleteAttemptDrill } from "./node-drill.js";
 
 const bin = process.env.RESTOW_STORE_BIN;
 
@@ -175,5 +176,21 @@ describe.skipIf(!bin)("the storage node as a storage target", () => {
     expect(status.paired.server).toBe(1);
     expect(status.clock.pendingSeconds).toBe(0);
     expect(status.space?.totalBytes).toBeGreaterThan(0);
+  });
+
+  it("refuses the delete attempt of the emergency drill, and the drill reaches drill objects only [NODE-020]", async () => {
+    const result = await runDeleteAttemptDrill(backend, "t1");
+    expect(result.steps.map((s) => `${s.step}:${s.result}:${s.answer}`)).toEqual([
+      "write:ok:written",
+      expect.stringMatching(/^locked:ok:locked until /),
+      "delete:ok:409 locked",
+      "overwrite:ok:409 locked",
+      "shorten:ok:409 cannot_shorten",
+      "unchanged:ok:unchanged",
+    ]);
+    expect(result.outcome).toBe("passed");
+    await expect(backend.drillAttempt("delete", pack, Buffer.alloc(0))).rejects.toThrow(
+      /drill objects only/,
+    );
   });
 });

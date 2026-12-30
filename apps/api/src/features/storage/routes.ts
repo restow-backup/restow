@@ -45,6 +45,7 @@ import {
   probeSettings,
   promoteTarget,
   promotionReadiness,
+  requestNodeDrill,
   retryMigration,
   startCatchUp,
   storageUsage,
@@ -376,6 +377,10 @@ export function buildStorageRoutes(deps: StorageRoutesDeps): Hono<TenantEnv> {
         },
       ),
     );
+  });
+
+  routes.post("/targets/:id/drills/delete-attempt", deps.requireAdmin, async (c) => {
+    return c.json(await requestNodeDrill(deps.db, c.get("tenantId"), targetId(c), actorOf(c)), 202);
   });
 
   routes.post("/targets/:id/immutability/verify", deps.requireAdmin, async (c) => {

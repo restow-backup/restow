@@ -14,6 +14,7 @@ import {
   fetchUsage,
   probeSettings,
   promoteTarget,
+  requestNodeDrill,
   retryMigration,
   setImmutability,
   startCatchUp,
@@ -255,6 +256,16 @@ export function useSetImmutability() {
   return useMutation({
     mutationFn: ({ targetId, input }: { targetId: string; input: SetImmutabilityInput }) =>
       setImmutability(targetId, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: storageKeys.targets(tenantId) }),
+  });
+}
+
+/** "Drill now": a delete attempt is queued on a storage node; the list is reloaded. */
+export function useRequestNodeDrill() {
+  const queryClient = useQueryClient();
+  const { tenantId } = useStorageScope();
+  return useMutation({
+    mutationFn: (targetId: string) => requestNodeDrill(targetId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: storageKeys.targets(tenantId) }),
   });
 }

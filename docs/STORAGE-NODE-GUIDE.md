@@ -225,9 +225,27 @@ the bell, in notification rules and in webhooks:
 | Connections with unknown certificates were refused | warning |
 | The status is not signed by the paired node | error |
 | The node did not answer, twice in a row (20 minutes) | error |
+| The weekly delete attempt failed: the node gave in (below) | error |
+| The weekly delete attempt could not be made | warning |
 
 The history is kept for 30 days. Restow does not keep the node's bytes per area, because on a
 node several tenants share, they would name the others.
+
+### The weekly delete attempt
+
+Once a week, and when you press **Drill now** on the repository card, Restow tries what a
+taken-over server would try. It writes a small drill object under `restow-drills/` with a lock of
+two days, then uses its own access to delete it, overwrite it and shorten its lock. The node
+must refuse all three, and the object must stay as it was. The card shows the last run with what
+the node answered and how long it took; every run is kept for two years.
+
+- A **failed** drill (the node gave in) is announced every time, as an error: locked backups on
+  that node may not be safe.
+- A drill that **could not be made** (the node did not answer) is announced once per episode, as
+  a warning.
+
+The drill never touches backup data: its requests go only to keys under `restow-drills/`, and it
+removes its own drill objects once their lock has ended.
 
 ## The node's own mail
 

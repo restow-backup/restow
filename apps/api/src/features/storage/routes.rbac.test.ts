@@ -136,12 +136,13 @@ describe("storage migration endpoints refuse a plain tenant member", () => {
     expect(script.pending()).toBe(0);
   });
 
-  it("refuses the promotion status and the catch-up of a copy (GET promotion, POST catch-up)", async () => {
+  it("refuses the promotion status, the catch-up of a copy and a node drill (GET promotion, POST catch-up, POST drill)", async () => {
     const copyTargetId = "8f14e45f-ceea-4b7f-8b3a-9c1a5b6d0e11";
     for (const [method, path] of [
       ["GET", `/storage/targets/${copyTargetId}/promotion`],
       ["POST", `/storage/targets/${copyTargetId}/promotion/check`],
       ["POST", `/storage/targets/${copyTargetId}/catch-up`],
+      ["POST", `/storage/targets/${copyTargetId}/drills/delete-attempt`],
     ] as const) {
       signedIn(MEMBER_USER);
       const { app: hono, script } = app([

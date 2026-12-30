@@ -1486,6 +1486,14 @@ Was ein Speicherknoten verspricht: Sperren, die er selbst durchsetzt, die eigene
 - Belegt gegen: beides (Attrappe im Job agent in ci.yml; in QEMU/KVM mit einem USB-Stick am xHCI-Controller im Job storage-node-image)
 - Stand: belegt
 
+### NODE-020
+- Aussage: Restow versucht einmal pro Woche und auf Knopfdruck mit seinem eigenen Zugang, ein gesperrtes Übungsobjekt auf jedem Speicherknoten zu löschen, zu überschreiben und seine Sperre zu verkürzen. Der Lauf besteht nur, wenn der Knoten alle drei abweist und das Objekt unverändert bleibt; ein Fehlschlag wird jedes Mal als Fehler gemeldet. Die Übung erreicht nur Übungsobjekte, nie Sicherungsdaten.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „The weekly delete attempt“), packages/i18n/resources/en/storage.json (`node.drill.never`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/storage/node-drill.test.ts, packages/core/src/storage/node.store.test.ts, apps/worker/src/storage-drills.pg.test.ts
+- Belegt gegen: beides (ein Knoten, der nachgibt, ist in node-drill.test.ts nachgestellt; node.store.test.ts übt gegen das gebaute restow-store im Job test in ci.yml; der Takt und die Meldungen gegen PostgreSQL im selben Job)
+- Stand: belegt
+
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System
