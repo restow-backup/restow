@@ -37,6 +37,8 @@ export type NodeFindingCode =
   | "scrub_uncorrectable"
   | "scrub_overdue"
   | "disk_smart"
+  // The appliance's service can write outside its data area (agent/internal/store confine.go).
+  | "confinement_broken"
   // The appliance's updates (agent/internal/appliance/nodeupdate): a version fell back.
   | "update_fallback";
 
@@ -48,6 +50,7 @@ const APPLIANCE_CODES: ReadonlySet<string> = new Set([
   "scrub_uncorrectable",
   "scrub_overdue",
   "disk_smart",
+  "confinement_broken",
 ]);
 
 export interface NodeFinding {

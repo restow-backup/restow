@@ -273,7 +273,7 @@ func MailEvents(status Status, c MailConfig, now time.Time, previousRefusedCerti
 			"pool_missing": "Data pool not mounted", "pool_degraded": "Disk missing, pool degraded",
 			"pool_unmirrored": "Data not mirrored", "disk_errors": "Disk errors",
 			"scrub_uncorrectable": "Scrub found errors it could not repair", "scrub_overdue": "Scrub overdue",
-			"disk_smart": "Disk failing (SMART)",
+			"disk_smart": "Disk failing (SMART)", "confinement_broken": "Service not confined",
 		}[finding.Code]
 		if title == "" {
 			title = finding.Code

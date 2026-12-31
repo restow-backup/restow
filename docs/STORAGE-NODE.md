@@ -331,6 +331,14 @@ die Daten; ein verändertes System startet nicht.
   kein offener Port außer den zwei genannten, kein Login über Netz oder Konsole, ein
   verändertes Abbild startet nicht, der Dienst kann außerhalb seines Datenbereichs nicht
   schreiben.
+- **Selbstprüfung des Dienstes** (umgesetzt, NODE-018): Bei jedem Start versucht
+  `restow-store` auf der Appliance, in seiner eigenen Sandbox außerhalb seines Datenbereichs zu
+  schreiben: eine Datei in jedem Einhängepunkt und in einer festen Liste von Verzeichnissen
+  anzulegen, und Zustandsdateien, Programme, Kernel-Schalter und Platten zum Schreiben zu öffnen.
+  Gelingt das irgendwo, nennt der Knoten es in seinem Zustand (Befund `confinement_broken`,
+  Fehler, auch per Mail), und Restow zeigt seine Sperren nur noch wie GOVERNANCE, nicht mehr als
+  unveränderbar. Die Startprüfung in QEMU verlangt, dass nichts beschreibbar ist, und scannt aus
+  einem eigenen Netz alle TCP- und UDP-Ports über IPv4 und IPv6.
 
 ### 8.1 Das Docker-Image
 

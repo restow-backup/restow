@@ -235,8 +235,11 @@ type Status struct {
 	// restart, the last check and its error, the last fallback; absent outside the appliance.
 	Update *nodeupdate.Public `json:"update,omitempty"`
 	// StatusPort is the port of the read-only status page, 0 when it is off.
-	StatusPort int            `json:"statusPort,omitempty"`
-	Extra      map[string]any `json:"extra,omitempty"`
+	StatusPort int `json:"statusPort,omitempty"`
+	// Confinement is the appliance service's check at its start that it cannot write outside
+	// its data area (docs/STORAGE-NODE.md 8); absent outside the appliance.
+	Confinement *Confinement   `json:"confinement,omitempty"`
+	Extra       map[string]any `json:"extra,omitempty"`
 }
 
 // SignedStatus is the answer of GET /v1/status: the payload as sent, and the node's signature

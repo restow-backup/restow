@@ -428,6 +428,25 @@ describe("storage node locations", () => {
     expect(unreachable).toMatchObject({ status: "unknown", reason: "error" });
   });
 
+  it("does not count an appliance as compliance when its service can write outside its data area [NODE-018]", async () => {
+    const at = new Date("2026-12-31T10:00:00Z");
+    const unconfined = await detectNodeObjectLock(
+      {
+        state: async () => ({
+          protocol: 1,
+          version: "x",
+          minLockSeconds: 30 * 86_400,
+          root: "present",
+          delivery: "iso",
+          confined: false,
+          time: "",
+        }),
+      },
+      at,
+    );
+    expect(unconfined).toMatchObject({ mode: "GOVERNANCE" });
+  });
+
   it("classifies the node's own refusals", () => {
     expect(classifyStorageError(Object.assign(new Error("x"), { code: "not_paired" }))).toBe(
       "access_denied",

@@ -53,6 +53,11 @@ export interface NodeState {
   readonly root: "present" | "empty" | "missing";
   /** How the node runs (an older node leaves it out): `iso`, `image` or `binary`. */
   readonly delivery?: string;
+  /**
+   * The appliance service's check at its start (docs/STORAGE-NODE.md 8): false when it could
+   * write outside its data area; absent outside the appliance and on an older node.
+   */
+  readonly confined?: boolean;
   readonly time: string;
 }
 
@@ -128,6 +133,16 @@ export interface NodeStatus {
   }[];
   /** The port of the node's read-only status page, when it is on. */
   readonly statusPort?: number;
+  /**
+   * The appliance service's check at its start that it cannot write outside its data area
+   * (docs/STORAGE-NODE.md 8); absent outside the appliance.
+   */
+  readonly confinement?: {
+    readonly at: string;
+    readonly tried: number;
+    readonly writable?: readonly string[];
+    readonly dataError?: string;
+  };
   /**
    * The appliance's own updates (docs/STORAGE-NODE.md 9): a version waiting for the restart, the
    * last look for one and its error, and the last version that did not start and fell back.

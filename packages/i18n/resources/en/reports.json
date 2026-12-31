@@ -908,6 +908,7 @@
       "node_alert_scrub_uncorrectable": "Storage node {object}: scrub found errors it could not repair",
       "node_alert_scrub_overdue": "Storage node {object}: scrub overdue",
       "node_alert_disk_smart": "Storage node {object}: a disk is failing (SMART)",
+      "node_alert_confinement_broken": "Storage node {object}: its service can write outside its data area",
       "node_alert_update_fallback": "Storage node {object}: update to {version} fell back",
       "drill_alert": "Storage target {object}: emergency drill failed",
       "drill_alert_delete_attempt_failed": "Storage target {object}: the delete attempt was not refused",

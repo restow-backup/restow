@@ -1722,6 +1722,8 @@ function capability(
  * with the node's minimum as the default retention. Only the hardened appliance (`iso`) holds
  * against its own host, like a bucket in COMPLIANCE mode; a node in a container or as a plain
  * program is separate storage whose host can still delete (section 8.1), shown like GOVERNANCE.
+ * So is an appliance whose service found at its start that it can write outside its data area
+ * (section 8, `confined: false`).
  */
 export async function detectNodeObjectLock(
   backend: Pick<NodeStorageBackend, "state">,
@@ -1730,7 +1732,7 @@ export async function detectNodeObjectLock(
   try {
     const state = await backend.state();
     return capability("enabled", at, {
-      mode: state.delivery === "iso" ? "COMPLIANCE" : "GOVERNANCE",
+      mode: state.delivery === "iso" && state.confined !== false ? "COMPLIANCE" : "GOVERNANCE",
       defaultRetentionDays: Math.ceil(state.minLockSeconds / 86_400),
     });
   } catch (error) {

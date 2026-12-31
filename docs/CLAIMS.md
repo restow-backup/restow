@@ -1499,10 +1499,9 @@ Was ein Speicherknoten verspricht: Sperren, die er selbst durchsetzt, die eigene
 - Aussage: Die Appliance ist von außen nur an ihren zwei Ports erreichbar (der Dienst und, wenn eingeschaltet, die Statusseite), und der Dienst kann außerhalb seines Datenbereichs nicht schreiben.
 - Fundstelle: docs/STORAGE-NODE.md (Abschnitt 8)
 - Öffentliche Seite: nicht abgeglichen
-- Tests: keine
-- Belegt gegen: nichts
-- Stand: nur behauptet
-- Grund: Kein Test scannt die Ports des laufenden Knotens oder lässt den Dienst außerhalb seines Datenbereichs schreiben. unit.sh prüft nur die Zeilen der Einheit (ProtectSystem=strict, ein ReadWritePaths) und dass AppArmor das Profil annimmt; die Startprüfungen in QEMU schalten die Firewall ein, prüfen sie aber nicht.
+- Tests: integrations/storage-node/test/boot.sh, agent/internal/store/confine_test.go, packages/core/src/storage/factory.test.ts
+- Belegt gegen: beides (im Job storage-node-image startet das Abbild in QEMU/KVM: der Dienst versucht beim Start in seiner eigenen Sandbox außerhalb seines Datenbereichs zu schreiben und meldet nichts Beschreibbares; ein Scan aller TCP- und UDP-Ports über IPv4 und IPv6 aus einem eigenen Netz findet nur 8443 und, mit an der Konsole eingeschalteter Statusseite, 8444; die Prüfung selbst und ihre Folgen in Restow im Simulator)
+- Stand: belegt
 
 ### NODE-019
 - Aussage: Die Konsole der Appliance zeigt den Notfall-Lesezugang als Code zum Abschreiben und schreibt ihn auf Wunsch als Datei auf einen USB-Stick mit FAT; ohne Stick bleibt der Code gültig.

@@ -125,6 +125,8 @@ export function alertMessage(
     case "scrub_overdue":
     case "disk_smart":
       return `The storage node ${target} reports about its disks: ${values.text ?? code}`;
+    case "confinement_broken":
+      return `The storage node ${target} reports: ${values.text ?? code}`;
     case "scan_failed":
       return `The storage node ${target} could not count what it holds: ${values.error ?? ""}`;
     case "update_fallback":

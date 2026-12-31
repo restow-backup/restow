@@ -1022,7 +1022,8 @@ jobs:
     # integrations/storage-node/build.sh in the pinned debian:trixie container from the
     # snapshot of snapshot.env, then test/boot.sh: first start and the pool made at the
     # console, a restart through shim, systemd-boot and the UKI, a restart with a disk missing
-    # (docs/STORAGE-NODE.md 7 and 8); test/secureboot.sh: under Secure Boot with Microsoft's
+    # (docs/STORAGE-NODE.md 7 and 8), the service's own check that it cannot write outside its
+    # data area and a scan of every port from a network of its own (NODE-018); test/secureboot.sh: under Secure Boot with Microsoft's
     # keys, the UKI signed with a key enrolled as MOK starts and the unsigned one is refused.
     # test/install.sh: the installer ISO under Secure Boot, with the key enrolled (the node
     # starts from its disk afterwards) and without (MokManager asks to enrol it).
@@ -1091,7 +1092,7 @@ jobs:
       - name: QEMU, OVMF and the Secure Boot tools
         if: steps.diff.outputs.changed == 'true'
         run: |
-          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf sbsigntool osslsigncode mtools imagemagick netcat-openbsd
+          sh scripts/ci/apt-install.sh qemu-system-x86 ovmf sbsigntool osslsigncode mtools imagemagick netcat-openbsd nmap dnsmasq-base
           python3 -m pip install --user --disable-pip-version-check virt-firmware==26.9
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 

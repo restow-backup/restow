@@ -166,6 +166,14 @@ private repository.
     (`interface.lastReaderContact`), its threshold of silence and when it last mailed each kind
     of event (`mail.silenceHours`, `mail.lastSentByEvent`). The appliance scrubs a degraded pool
     as soon as it is whole again, instead of at the next monthly scrub.
+  - The appliance's service checks at every start, in its own sandbox, that it cannot write
+    outside its data area (a file in every mount point and in the system's directories; its
+    state, programs, kernel switches and disks opened for writing). If it can, the node reports
+    the finding `confinement_broken` (an error, also by its own mail), `/v1/state` says
+    `confined: false` and Restow shows its locks as GOVERNANCE instead of immutable. The boot
+    checks in QEMU require that nothing is writable and scan every TCP and UDP port over IPv4 and
+    IPv6 from a network of their own: only 8443 answers, and 8444 once the status page is on
+    (NODE-018).
   - Every drill announces a failure every time as the new event `storage.drill_alert`
     ("Emergency drill of a storage target failed", `details.code` `drill_failed` and
     `details.drill`), as an error; a drill that could not be made (`drill_error`, a warning) once

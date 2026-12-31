@@ -343,6 +343,18 @@ func serve(args []string, stderr io.Writer) int {
 			api.Delivery = "iso"
 		}
 		log.Info("the appliance looks after its data pool", "mount", pool.MountPoint)
+		// The service tries to write outside its data area, in its own sandbox; on the
+		// appliance every try must fail (docs/STORAGE-NODE.md 8).
+		confinement := store.CheckConfinement(*root, "/proc/self/mountinfo", time.Now())
+		api.Confinement = &confinement
+		switch {
+		case confinement.DataError != "":
+			log.Error("the confinement check could not write into the data area", "error", confinement.DataError)
+		case len(confinement.Writable) > 0:
+			log.Error("the service can write outside its data area", "tried", confinement.Tried, "writable", confinement.Writable)
+		default:
+			log.Info("the service cannot write outside its data area", "tried", confinement.Tried)
+		}
 	}
 	if mailOn {
 		mailer := &store.Mailer{

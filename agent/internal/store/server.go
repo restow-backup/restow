@@ -147,6 +147,9 @@ type Server struct {
 	Appliance func() *pool.Status
 	// Update reports the appliance's updates (nil for a container or program).
 	Update func() *nodeupdate.Public
+	// Confinement is the appliance service's check at its start that it cannot write outside
+	// its data area (confine.go); nil for a container or program.
+	Confinement *Confinement
 	// MaxObjectBytes bounds one upload (restic packs and chunk packs stay far below it).
 	MaxObjectBytes int64
 }
@@ -368,6 +371,12 @@ func (s *Server) Snapshot() Status {
 	if s.Update != nil {
 		status.Update = s.Update()
 	}
+	if s.Confinement != nil {
+		status.Confinement = s.Confinement
+		if finding := ConfinementFinding(s.Confinement); finding != nil {
+			status.ApplianceFindings = append(status.ApplianceFindings, *finding)
+		}
+	}
 	return status
 }
 
@@ -390,14 +399,20 @@ func (s *Server) state(w http.ResponseWriter, _ *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	state := map[string]any{
 		"protocol":       ProtocolVersion,
 		"version":        s.Version,
 		"minLockSeconds": int64(s.Store.MinLock() / time.Second),
 		"root":           root,
 		"delivery":       s.delivery(),
 		"time":           s.now().UTC().Format(time.RFC3339),
-	})
+	}
+	// An appliance whose service can write outside its data area is not immutable; Restow
+	// reads this when it judges the node's locks.
+	if s.Confinement != nil {
+		state["confined"] = len(s.Confinement.Writable) == 0
+	}
+	writeJSON(w, http.StatusOK, state)
 }
 
 func (s *Server) space(w http.ResponseWriter, _ *http.Request) {
