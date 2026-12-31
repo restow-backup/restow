@@ -121,9 +121,9 @@ open_ports() {
   six=
   case $2 in *:*) six="-6 -e $tap" ;; esac
   # shellcheck disable=SC2086
-  sudo nmap $six -Pn -n "$kind" -p "${3:-1-65535}" --min-rate 4000 --max-retries 2 -oG - "$2" \
-    >"$work/nmap-$1-$(echo "$2" | tr ':.%' '___').txt" 2>&1 || true
-  grep -o "[0-9]*/open/$1" "$work/nmap-$1-$(echo "$2" | tr ':.%' '___').txt" | cut -d/ -f1 | sort -n
+  out=$(sudo nmap $six -Pn -n "$kind" -p "${3:-1-65535}" --min-rate 4000 --max-retries 2 -oG - "$2" 2>&1 || true)
+  printf '%s\n' "$out" >"$work/nmap-$1-$(echo "$2" | tr ':.%' '___').txt"
+  printf '%s\n' "$out" | grep -o "[0-9]*/open/$1" | cut -d/ -f1 | sort -n
 }
 # expect_ports <tcp|udp> <address> <wanted, space separated>
 expect_ports() {
@@ -203,7 +203,7 @@ pass "no unit failed"
 i=0
 until grep -q "$node" "$work/dnsmasq.leases" 2>/dev/null && echo | timeout 10 openssl s_client -connect "$node:8443" >/dev/null 2>&1; do
   i=$((i + 5))
-  [ "$i" -lt 300 ] || fail "the node took no address on the scan network ($(cat "$work/dnsmasq.log" 2>/dev/null | tail -5))"
+  [ "$i" -lt 300 ] || fail "the node took no address on the scan network ($(tail -5 "$work/dnsmasq.log" 2>/dev/null))"
   sleep 5
 done
 pass "the node took $node on the scan network"
