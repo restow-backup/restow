@@ -83,3 +83,7 @@ agent-model-choice.md
 
 # Server-side import folder of a local checkout (docs/IMPORT.md): mail files, never committed
 /import/
+
+# Python bytecode (the appliance tests run vmkeys.py)
+__pycache__/
+*.pyc
