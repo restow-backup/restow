@@ -58,7 +58,7 @@ cp /usr/share/OVMF/OVMF_VARS_4M.fd "$work/vars.fd"
 
 # start <name> <direct|chain> <disks> [stick] [tap]
 start() {
-  name=$1 how=$2 disks=$3 stick=${4:-} tap=${5:-}
+  name=$1 how=$2 disks=$3 stick=${4:-} nic=${5:-}
   set -- -machine q35 -m 2048 -smp 2 -accel "$accel" -nographic -no-reboot \
     -drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$work/vars.fd" \
     -drive "if=none,id=sys,format=raw,file=$work/sys.img" -device virtio-blk-pci,drive=sys,serial=SYS0001 \
@@ -71,8 +71,8 @@ start() {
     set -- "$@" -device qemu-xhci,id=xhci -drive "if=none,id=stick,format=raw,file=$work/stick.img" \
       -device usb-storage,bus=xhci.0,drive=stick,removable=on
   fi
-  if [ -n "$tap" ]; then
-    set -- "$@" -netdev "tap,id=n1,ifname=$tap,script=no,downscript=no" -device "virtio-net-pci,netdev=n1,mac=$tapmac"
+  if [ -n "$nic" ]; then
+    set -- "$@" -netdev "tap,id=n1,ifname=$nic,script=no,downscript=no" -device "virtio-net-pci,netdev=n1,mac=$tapmac"
   fi
   if [ "$how" = direct ]; then
     set -- "$@" -kernel "$uki" -append "roothash=$roothash root=/dev/mapper/root rootfstype=erofs ro systemd.gpt_auto=0 console=ttyS0,115200 systemd.show_status=1 systemd.journald.forward_to_console=1 loglevel=4"
