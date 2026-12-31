@@ -1,0 +1,1 @@
+ALTER TABLE "storage_targets" ADD COLUMN "paused_until" timestamp with time zone;

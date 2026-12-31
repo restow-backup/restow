@@ -87,6 +87,7 @@ type Counters struct {
 	refusedCertificates atomic.Int64
 	bytesIn, bytesOut   atomic.Int64
 	lastServerContact   atomic.Int64 // unix nanoseconds
+	lastReaderContact   atomic.Int64
 	lastWrite           atomic.Int64
 }
 
@@ -121,7 +122,9 @@ type InterfaceCounts struct {
 	BytesIn             int64                 `json:"bytesIn"`
 	BytesOut            int64                 `json:"bytesOut"`
 	LastServerContact   time.Time             `json:"lastServerContact,omitzero"`
-	LastWrite           time.Time             `json:"lastWrite,omitzero"`
+	// The last read or listing with the emergency access (a reader), since the node started.
+	LastReaderContact time.Time `json:"lastReaderContact,omitzero"`
+	LastWrite         time.Time `json:"lastWrite,omitzero"`
 }
 
 func unixTime(nanos int64) time.Time {
@@ -140,6 +143,7 @@ func (c *Counters) Read() InterfaceCounts {
 		BytesIn:             c.bytesIn.Load(),
 		BytesOut:            c.bytesOut.Load(),
 		LastServerContact:   unixTime(c.lastServerContact.Load()),
+		LastReaderContact:   unixTime(c.lastReaderContact.Load()),
 		LastWrite:           unixTime(c.lastWrite.Load()),
 	}
 	for kind, k := range c.kinds {

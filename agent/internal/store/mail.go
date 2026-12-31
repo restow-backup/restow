@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/smtp"
 	"os"
@@ -300,6 +301,8 @@ type mailState struct {
 	LastError           string                    `json:"lastError,omitempty"`
 	RefusedCertificates int64                     `json:"refusedCertificates"`
 	StartedAt           time.Time                 `json:"startedAt"`
+	// LastSentByEvent is when each kind of event was last mailed, kept after it ended.
+	LastSentByEvent map[string]time.Time `json:"lastSentByEvent,omitempty"`
 }
 
 // Mailer mails the node's events; Check runs once a minute from serve.
@@ -401,6 +404,10 @@ func (m *Mailer) Check(ctx context.Context) {
 		state.Open[event.Key] = entry
 		state.Sent++
 		state.LastSentAt = now
+		if state.LastSentByEvent == nil {
+			state.LastSentByEvent = map[string]time.Time{}
+		}
+		state.LastSentByEvent[event.Key] = now
 		state.LastError = ""
 	}
 	for key := range state.Open {
@@ -430,6 +437,9 @@ func (m *Mailer) MailStatus() *MailStatus {
 		LastSentAt: state.LastSentAt,
 		LastError:  state.LastError,
 		Open:       open,
+		// Copied: the state is the mailer's own.
+		SilenceHours:    m.Config.SilenceHours,
+		LastSentByEvent: maps.Clone(state.LastSentByEvent),
 	}
 }
 

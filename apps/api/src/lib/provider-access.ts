@@ -686,6 +686,8 @@ export const PROVIDER_ROUTE_RULES: Readonly<Record<string, ProviderRouteRule>> =
   "PUT /api/v1/storage/targets/:id/immutability": configure(),
   "POST /api/v1/storage/targets/:id/immutability/verify": operate(),
   "POST /api/v1/storage/targets/:id/drills/:drill": operate(),
+  "POST /api/v1/storage/targets/:id/drills/:drill/steps/:step": operate(),
+  "POST /api/v1/storage/targets/:id/drills/:drill/cancel": operate(),
   "POST /api/v1/storage/installation-default/test": configure(PROVIDER),
 
   // --- Endpoint backup (servers and clients, docs/AGENT.md) ------------------------

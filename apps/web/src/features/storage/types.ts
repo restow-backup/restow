@@ -469,12 +469,24 @@ export type CreateTargetInput =
 
 /** A storage node's latest sample (apps/api storage/node-status-dto.ts). */
 /** The emergency drills (docs/STORAGE-NODE.md 13). */
-export type DrillKind = "delete_attempt" | "server_lost" | "copy_instead" | "whole_object";
+export type AutomaticDrillKind = "delete_attempt" | "server_lost" | "copy_instead" | "whole_object";
+/** The guided drills: a person works through their steps (packages/core guided-drill.ts). */
+export type GuidedDrillKind = "new_instance" | "disk_failure" | "silence";
+export type DrillKind = AutomaticDrillKind | GuidedDrillKind;
+
+/** A step of a guided drill: seen by Restow or confirmed by a person. */
+export interface GuidedStepDto {
+  step: string;
+  result: "open" | "ok" | "failed" | "error";
+  answer: string;
+  at?: string;
+  by?: string;
+}
 
 /** One drill of a storage target: its last run and the last pass. */
 export interface DrillStateDto {
   last: {
-    status: "passed" | "failed" | "error" | "skipped";
+    status: "passed" | "failed" | "error" | "skipped" | "cancelled";
     trigger: string;
     startedAt: string | null;
     durationMs: number | null;
@@ -484,6 +496,14 @@ export interface DrillStateDto {
   } | null;
   lastPassedAt: string | null;
   queued: boolean;
+  guided?: boolean;
+  /** The guided run going on now; for a silence, when the pause ends. */
+  running?: {
+    startedAt: string;
+    requestedBy: string | null;
+    steps: GuidedStepDto[];
+    pauseEnds: string | null;
+  } | null;
 }
 
 export interface NodeStatusDto {

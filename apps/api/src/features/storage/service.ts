@@ -7,15 +7,17 @@ import {
   checkSourceExclusiveObjects,
   classifyStorageError,
   DELETE_ATTEMPT_DRILL,
-  type DrillKind,
   describeStorageError,
   describeStorageLocation,
   type ExclusiveObjectsCheck,
   endpointPrefix,
+  guidedDrillBlocked,
   type InstallationDefaultStorage,
   installationDefaultStorage,
+  isGuidedDrill,
   keyPrefix,
   manifestPrefix,
+  type NodeStatus,
   type ObjectLockCapability,
   type OpenedStorageTarget,
   openInstallationDefault,
@@ -27,6 +29,7 @@ import {
   repositoryFolderOf,
   repositoryPrefixOf,
   type ScrubJobPayload,
+  SILENCE_DRILL,
   type StorageBackend,
   type StorageConfigIssue,
   type StorageLocation,
@@ -34,6 +37,7 @@ import {
   type StorageProbeResult,
   StorageTargetError,
   serializeS3CredentialsSecret,
+  silenceMs,
   storageLocationConfig,
   storageProbePrefix,
   validateStorageLocation,
@@ -61,6 +65,7 @@ import {
   type StorageTarget,
   snapshots,
   storageMigrations,
+  storageNodeSamples,
   storageTargets,
   tenantKeys,
 } from "@restow/db";
@@ -77,11 +82,15 @@ import { parseOrProblem } from "../../schemas.js";
 import { cancelQueuedJob, sendJob } from "../jobs/queue.js";
 import { locationOnSystemDisk } from "./destination.js";
 import {
+  type AnyDrillKind,
+  cancelGuidedDrill,
+  confirmGuidedStep,
   drillRowsByTarget,
   drillRowsOf,
   drillsOf,
   queueDrill,
   type StorageDrillsDto,
+  startGuidedDrill,
   toStorageDrillsDto,
 } from "./drill-dto.js";
 import {
@@ -1115,7 +1124,7 @@ export async function listTargets(
       ...toTargetDto(row, actor, migrationsByTarget.get(row.id) ?? null, deferred.get(row.id) ?? 0),
       onSystemDisk: await locationOnSystemDisk(locationOf(row), deps.systemDisk),
       nodeStatus: nodes.get(row.id) ?? null,
-      drills: toStorageDrillsDto(row, drills.get(row.id) ?? []),
+      drills: toStorageDrillsDto(row, drills.get(row.id) ?? [], nodes.get(row.id)?.delivery),
     })),
   );
   return {
@@ -1152,7 +1161,7 @@ export async function getTarget(
         migration: migrationsByTargetId(migrations, eta, jobStatuses).get(id) ?? null,
         deferred: (await deferredDeletionCounts(tx, tenantId)).get(id) ?? 0,
         nodeStatus: row.kind === "node" ? await latestNodeStatus(tx, id) : null,
-        drills: toStorageDrillsDto(row, await drillRowsOf(tx, id)),
+        drills: await drillsDto(tx, row),
       };
     },
   );
@@ -1164,23 +1173,94 @@ export async function getTarget(
  * runs a delete attempt with its monitor within five minutes, a reading drill as soon as the
  * drill queue's job runs (`send` queues it at once). One request waits at most per drill.
  */
+/** The node's newest signed status as the worker stored it, for a guided drill's start. */
+async function latestRawNodeStatus(tx: DbExecutor, targetId: string): Promise<NodeStatus | null> {
+  const [row] = await tx
+    .select({ ok: storageNodeSamples.ok, status: storageNodeSamples.status })
+    .from(storageNodeSamples)
+    .where(eq(storageNodeSamples.targetId, targetId))
+    .orderBy(desc(storageNodeSamples.sampledAt))
+    .limit(1);
+  return row?.ok && row.status ? (row.status as unknown as NodeStatus) : null;
+}
+
+async function drillsDto(tx: DbExecutor, row: StorageTarget): Promise<StorageDrillsDto> {
+  const delivery = row.kind === "node" ? (await latestRawNodeStatus(tx, row.id))?.delivery : null;
+  return toStorageDrillsDto(row, await drillRowsOf(tx, row.id), delivery);
+}
+
+function drillNotApplicable(): ProblemError {
+  return new ProblemError(409, "No such drill for this repository", {
+    type: `${PROBLEM_PREFIX}drill-not-applicable`,
+    detail:
+      'The delete attempt runs on storage nodes, "server lost" and "whole object" on a primary, "copy instead of the primary" on a copy; the guided drills on storage nodes ("disk failure" on the appliance, "silence" on a copy).',
+    extensions: { code: "drill_not_applicable" },
+  });
+}
+
+const GUIDED_BLOCKED_DETAIL: Record<string, string> = {
+  no_status: "Restow has no answer from the node yet. Wait for its status, then start the drill.",
+  no_emergency_access:
+    "The node has no emergency access. Create one at the node's console (menu 6) or with restow-store emergency-code, then start the drill.",
+  not_an_appliance: "The drill disk failure is for the appliance (ISO) only.",
+  no_mail:
+    "The node has no mail set up, so it cannot report. Set up its mail (restow-store mail), then start the drill.",
+  not_a_copy: "The drill silence pauses a copy only; a primary would stop the backups.",
+  not_a_node: "Guided drills are for storage nodes.",
+};
+
+/**
+ * Ask for a drill now ("Drill now"); a guided drill starts a run the person works through (for a
+ * silence, the copy is paused at once).
+ */
 export async function requestDrill(
   db: Database,
   tenantId: string,
   id: string,
-  kind: DrillKind,
+  kind: AnyDrillKind,
   actor: Pick<Actor, "id" | "email" | "ip">,
   send: () => Promise<void> = async () => {},
+  now: Date = new Date(),
 ): Promise<StorageDrillsDto> {
   const result = await withTenantTx(db, tenantId, async (tx) => {
     const row = await loadTarget(tx, tenantId, id);
-    if (!drillsOf(row).includes(kind)) {
-      throw new ProblemError(409, "No such drill for this repository", {
-        type: `${PROBLEM_PREFIX}drill-not-applicable`,
-        detail:
-          'The delete attempt runs on storage nodes, "server lost" and "whole object" on a primary, "copy instead of the primary" on a copy.',
-        extensions: { code: "drill_not_applicable" },
-      });
+    const status = row.kind === "node" ? await latestRawNodeStatus(tx, id) : null;
+    if (!drillsOf(row, status?.delivery).includes(kind)) {
+      throw drillNotApplicable();
+    }
+    if (isGuidedDrill(kind)) {
+      const blocked = guidedDrillBlocked(kind, row, status);
+      if (blocked) {
+        throw new ProblemError(409, "The drill cannot start", {
+          type: `${PROBLEM_PREFIX}drill-blocked`,
+          detail: GUIDED_BLOCKED_DETAIL[blocked] ?? blocked,
+          extensions: { code: `drill_${blocked}` },
+        });
+      }
+      const pauseEnds =
+        kind === SILENCE_DRILL ? new Date(now.getTime() + silenceMs(status)) : undefined;
+      if (
+        await startGuidedDrill(tx, {
+          tenantId,
+          targetId: id,
+          kind,
+          requestedBy: actor.email,
+          now,
+          pauseEnds,
+        })
+      ) {
+        await audit(tx, {
+          tenantId,
+          actor: actor.email,
+          actorUserId: actor.id,
+          action: "storage.target.drill_requested",
+          target: id,
+          targetType: "storage_target",
+          ip: actor.ip,
+          details: { drill: kind, ...(pauseEnds ? { pauseEnds: pauseEnds.toISOString() } : {}) },
+        });
+      }
+      return toStorageDrillsDto(row, await drillRowsOf(tx, id), status?.delivery);
     }
     if (await queueDrill(tx, tenantId, id, kind, actor.email)) {
       await audit(tx, {
@@ -1194,12 +1274,95 @@ export async function requestDrill(
         details: { drill: kind },
       });
     }
-    return toStorageDrillsDto(row, await drillRowsOf(tx, id));
+    return toStorageDrillsDto(row, await drillRowsOf(tx, id), status?.delivery);
   });
-  if (kind !== DELETE_ATTEMPT_DRILL) {
+  if (kind !== DELETE_ATTEMPT_DRILL && !isGuidedDrill(kind)) {
     await send();
   }
   return result;
+}
+
+function noRunningDrill(): ProblemError {
+  return new ProblemError(409, "No such step in a running drill", {
+    type: `${PROBLEM_PREFIX}drill-not-running`,
+    detail: "The drill is not running, or this step is one Restow checks by itself.",
+    extensions: { code: "drill_not_running" },
+  });
+}
+
+/** The person's answer to a step of a running guided drill; the worker ends the run. */
+export async function confirmDrillStep(
+  db: Database,
+  tenantId: string,
+  id: string,
+  kind: AnyDrillKind,
+  input: { step: string; result: "ok" | "failed"; note: string },
+  actor: Pick<Actor, "id" | "email" | "ip">,
+  send: () => Promise<void> = async () => {},
+  now: Date = new Date(),
+): Promise<StorageDrillsDto> {
+  if (!isGuidedDrill(kind)) {
+    throw noRunningDrill();
+  }
+  const result = await withTenantTx(db, tenantId, async (tx) => {
+    const row = await loadTarget(tx, tenantId, id);
+    const answered = await confirmGuidedStep(tx, {
+      targetId: id,
+      kind,
+      step: input.step,
+      result: input.result,
+      note: input.note,
+      by: actor.email,
+      now,
+    });
+    if (!answered) {
+      throw noRunningDrill();
+    }
+    await audit(tx, {
+      tenantId,
+      actor: actor.email,
+      actorUserId: actor.id,
+      action: "storage.target.drill_step_confirmed",
+      target: id,
+      targetType: "storage_target",
+      ip: actor.ip,
+      details: { drill: kind, step: input.step, result: input.result },
+    });
+    return drillsDto(tx, row);
+  });
+  await send();
+  return result;
+}
+
+/** Stop a running guided drill; a silence's pause ends with it. */
+export async function cancelDrill(
+  db: Database,
+  tenantId: string,
+  id: string,
+  kind: AnyDrillKind,
+  actor: Pick<Actor, "id" | "email" | "ip">,
+  now: Date = new Date(),
+): Promise<StorageDrillsDto> {
+  if (!isGuidedDrill(kind)) {
+    throw noRunningDrill();
+  }
+  return withTenantTx(db, tenantId, async (tx) => {
+    const row = await loadTarget(tx, tenantId, id);
+    if (!(await cancelGuidedDrill(tx, { targetId: id, kind, by: actor.email, now }))) {
+      throw noRunningDrill();
+    }
+    await audit(tx, {
+      tenantId,
+      actor: actor.email,
+      actorUserId: actor.id,
+      action: "storage.target.drill_cancelled",
+      target: id,
+      targetType: "storage_target",
+      ip: actor.ip,
+      details: { drill: kind },
+    });
+    return drillsDto(tx, row);
+  });
 }
 
 // --- Changes --------------------------------------------------------------------

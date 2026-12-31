@@ -104,6 +104,8 @@ export interface NodeStatus {
     readonly bytesIn: number;
     readonly bytesOut: number;
     readonly lastServerContact?: string;
+    /** The last read with the emergency access (a reader) since the node started. */
+    readonly lastReaderContact?: string;
     readonly lastWrite?: string;
   };
   readonly paired: Readonly<Record<string, number>>;
@@ -148,6 +150,10 @@ export interface NodeStatus {
     readonly lastSentAt?: string;
     readonly lastError?: string;
     readonly open?: readonly string[];
+    /** The node's threshold of "Funkstille" in hours (24 by default). */
+    readonly silenceHours?: number;
+    /** When each kind of event was last mailed, e.g. `silence_contact`. */
+    readonly lastSentByEvent?: Readonly<Record<string, string>>;
   };
 }
 

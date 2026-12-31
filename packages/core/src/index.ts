@@ -73,6 +73,7 @@ export * from "./storage/backend.js";
 export * from "./storage/copy.js";
 export * from "./storage/deletion-guard.js";
 export * from "./storage/factory.js";
+export * from "./storage/guided-drill.js";
 export * from "./storage/immutability.js";
 export * from "./storage/installation-default.js";
 export * from "./storage/local.js";

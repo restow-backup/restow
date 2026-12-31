@@ -306,6 +306,10 @@ func (s *Server) count(r *http.Request, role Role, w *countingWriter, in int64, 
 	if role == RoleServer {
 		s.Counters.lastServerContact.Store(now)
 	}
+	// The emergency access read something: the guided drill "new instance" looks for this.
+	if role == RoleReader && (kind == "read" || kind == "list") && w.status < 300 {
+		s.Counters.lastReaderContact.Store(now)
+	}
 	if kind == "write" && w.status < 300 {
 		s.Counters.lastWrite.Store(now)
 	}

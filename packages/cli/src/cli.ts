@@ -19,7 +19,9 @@ import type { StorageBackend } from "@restow/core";
 import {
   endpointPasswordKey,
   LocalStorageBackend,
+  manifestPrefix,
   openEndpointPassword,
+  parseManifestKey,
   readEndpointPasswordDocument,
   readOnlyFallbackChain,
 } from "@restow/core";
@@ -51,6 +53,12 @@ interface RestoreOptions {
 }
 
 type VerifyOptions = Omit<RestoreOptions, "out">;
+
+interface ListOptions {
+  storage: string[];
+  key?: string;
+  tenant?: string;
+}
 
 interface EndpointPasswordOptions {
   storage: string[];
@@ -247,6 +255,85 @@ function buildProgram(io: CliIo, setExitCode: (code: number) => void): Command {
       });
       out.summary("verified", report);
       setExitCode(report.failed > 0 ? 1 : 0);
+    });
+
+  program
+    .command("list")
+    .description(
+      "List the tenants on the storage with their number of restore points; with --tenant, that tenant's restore points: the keys for --manifest.",
+    )
+    .requiredOption(
+      "--storage <dir>",
+      "path to a local storage backend root, or node:<access file> or node:https://<node>:8443 " +
+        "(with its emergency access code) for a storage node",
+      collectStorageDir,
+    )
+    .option("--tenant <id>", "list this tenant's restore points")
+    .option(
+      "--key <file|env>",
+      "KEK or exported keyring: with --tenant, each restore point is opened for its date and source, newest first",
+    )
+    .action(async (options: ListOptions) => {
+      const backend = await openBackends(options.storage);
+      if (!options.tenant) {
+        // Every key of every tenant is listed once: on a large store this takes a while.
+        const counts = new Map<string, number>();
+        for (const key of await backend.list("tenants/")) {
+          const tenantId = /^tenants\/([A-Za-z0-9._-]+)\//.exec(key)?.[1];
+          if (!tenantId) {
+            continue;
+          }
+          const parts = parseManifestKey(key);
+          counts.set(tenantId, (counts.get(tenantId) ?? 0) + (parts && !parts.partial ? 1 : 0));
+        }
+        for (const [tenantId, count] of [...counts].sort()) {
+          io.stdout(`${tenantId}\t${count} restore points\n`);
+        }
+        io.stderr(
+          `${counts.size} tenants. Next: restow-restore list --tenant <id> --key <file|env>\n`,
+        );
+        setExitCode(0);
+        return;
+      }
+      const keys = (await backend.list(manifestPrefix(options.tenant))).filter((key) => {
+        const parts = parseManifestKey(key);
+        return parts !== null && !parts.partial;
+      });
+      if (!options.key) {
+        for (const key of keys.sort()) {
+          io.stdout(`${key}\n`);
+        }
+        io.stderr(
+          `${keys.length} restore points; with --key they are shown with date and source.\n`,
+        );
+        setExitCode(0);
+        return;
+      }
+      const keyring = await loadKeyring({ keyRef: options.key, backend, tenantId: options.tenant });
+      const rows: { createdAt: number; line: string }[] = [];
+      let unreadable = 0;
+      for (const key of keys) {
+        try {
+          const manifest = await readManifest(key, backend, async () => keyring);
+          const source = [manifest.source.kind ?? manifest.source.type, manifest.source.id]
+            .filter(Boolean)
+            .join(" ");
+          rows.push({
+            createdAt: manifest.createdAt,
+            line: `${new Date(manifest.createdAt).toISOString()}\t${source}\t${manifest.objects.length} objects\t${key}`,
+          });
+        } catch (error) {
+          unreadable++;
+          io.stderr(`${key}: ${error instanceof Error ? error.message : String(error)}\n`);
+        }
+      }
+      for (const row of rows.sort((a, b) => b.createdAt - a.createdAt)) {
+        io.stdout(`${row.line}\n`);
+      }
+      io.stderr(
+        `${rows.length} restore points${unreadable ? `, ${unreadable} unreadable` : ""}. Restore one with: restow-restore restore --manifest <key> ...\n`,
+      );
+      setExitCode(unreadable > 0 ? 1 : 0);
     });
 
   program

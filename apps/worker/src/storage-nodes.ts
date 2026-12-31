@@ -20,7 +20,7 @@ import {
   type SecretReader,
 } from "@restow/core";
 import { STORAGE_NODE_SAMPLE_RETENTION_DAYS, storageNodeSamples, storageTargets } from "@restow/db";
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { EndpointJobDeps } from "./endpoints/common.js";
 import { PgSecretReader, tenantRunner, withTenantTx } from "./handlers/framework.js";
 import type { TenantTx } from "./progress.js";
@@ -156,7 +156,14 @@ async function dueTargets(deps: EndpointJobDeps, now: Date, limit: number): Prom
       last: sql<Date | null>`(select max(s.sampled_at) from storage_node_samples s where s.target_id = "storage_targets"."id")`,
     })
     .from(storageTargets)
-    .where(and(eq(storageTargets.kind, "node"), inArray(storageTargets.role, ["primary", "copy"])));
+    .where(
+      and(
+        eq(storageTargets.kind, "node"),
+        inArray(storageTargets.role, ["primary", "copy"]),
+        // Not while the drill "silence" pauses it: the node must not hear from Restow.
+        or(isNull(storageTargets.pausedUntil), lte(storageTargets.pausedUntil, now)),
+      ),
+    );
   return rows
     .filter((row) => row.tenantId !== null && (!row.last || new Date(row.last) <= cutoff))
     .sort(

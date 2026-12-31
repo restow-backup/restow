@@ -19,15 +19,26 @@
  * A failed run (the target gave in, or a restore point did not read) is announced every time as
  * `storage.drill_alert` with the code `drill_failed`; a run that could not be made (`drill_error`)
  * once per episode.
+ *
+ * The guided drills (packages/core guided-drill.ts: new instance, disk failure, silence) are
+ * started by an admin and run while a person works through them: {@link advanceGuidedDrills}
+ * checks with every monitor pass what the node's samples show, and ends a run when every step is
+ * done, one failed, or it took longer than 14 days.
  */
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  advanceGuidedDrill,
   COPY_INSTEAD_DRILL,
   DELETE_ATTEMPT_DRILL,
   type DrillKind,
   type DrillResult,
+  type GuidedDrillKind,
+  type GuidedSample,
+  type GuidedStep,
+  isGuidedDrill,
+  type NodeStatus,
   NodeStorageBackend,
   openStorageTarget,
   runDeleteAttemptDrill,
@@ -41,9 +52,10 @@ import {
   STORAGE_DRILL_RETENTION_DAYS,
   snapshots,
   storageDrills,
+  storageNodeSamples,
   storageTargets,
 } from "@restow/db";
-import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import type { EndpointJobDeps } from "./endpoints/common.js";
 import { PgSecretReader, tenantRunner, withTenantTx } from "./handlers/framework.js";
 import { raiseEvents } from "./reporting.js";
@@ -179,14 +191,20 @@ interface DueDrill extends DrillTarget {
   queuedId: string | null;
 }
 
-/** Which targets a drill applies to. */
-function appliesTo(drill: DrillKind) {
+/** Which targets a drill applies to; none while the drill "silence" pauses it. */
+function appliesTo(drill: DrillKind, now: Date) {
+  const notPaused = or(isNull(storageTargets.pausedUntil), lte(storageTargets.pausedUntil, now));
   if (drill === DELETE_ATTEMPT_DRILL) {
-    return and(eq(storageTargets.kind, "node"), inArray(storageTargets.role, ["primary", "copy"]));
+    return and(
+      eq(storageTargets.kind, "node"),
+      inArray(storageTargets.role, ["primary", "copy"]),
+      notPaused,
+    );
   }
   return and(
     ne(storageTargets.kind, "installation_default"),
     eq(storageTargets.role, drill === COPY_INSTEAD_DRILL ? "copy" : "primary"),
+    notPaused,
   );
 }
 
@@ -262,7 +280,7 @@ export async function dueDrills(
         last: sql<Date | null>`(select max(d.started_at) from storage_drills d where d.target_id = "storage_targets"."id" and d.kind = ${drill} and d.status <> 'queued')`,
       })
       .from(storageTargets)
-      .where(appliesTo(drill));
+      .where(appliesTo(drill, now));
     const cutoff = now.getTime() - DRILL_EVERY_MS[drill];
     for (const row of rows) {
       const last = row.last ? new Date(row.last).getTime() : 0;
@@ -418,6 +436,161 @@ async function runDue(
   return summary;
 }
 
+const GUIDED_NAMES: Record<GuidedDrillKind, string> = {
+  new_instance: 'guided drill "new instance"',
+  disk_failure: 'guided drill "disk failure"',
+  silence: 'guided drill "silence"',
+};
+
+/** The English line of a guided drill's alert. */
+export function guidedAlertMessage(
+  target: string,
+  drill: GuidedDrillKind,
+  outcome: "failed" | "error",
+  steps: readonly GuidedStep[],
+  error: string | undefined,
+): string {
+  if (outcome === "failed") {
+    const failed = steps
+      .filter((step) => step.result === "failed")
+      .map((step) => `${step.step} (${step.answer})`)
+      .join(", ");
+    return `The ${GUIDED_NAMES[drill]} on the storage target ${target} failed at ${failed}.`;
+  }
+  return `The ${GUIDED_NAMES[drill]} on the storage target ${target} could not be finished: ${error ?? "no answer"}`;
+}
+
+/**
+ * Every running guided drill, checked against the node's samples since its start: the steps
+ * Restow can see are marked, and a run that is done, failed or too old is ended and announced.
+ */
+export async function advanceGuidedDrills(
+  deps: Pick<EndpointJobDeps, "db" | "providerDb">,
+  now: Date,
+): Promise<{ finished: number; alerts: number }> {
+  const running = await deps.providerDb
+    .select({
+      id: storageDrills.id,
+      tenantId: storageDrills.tenantId,
+      targetId: storageDrills.targetId,
+      kind: storageDrills.kind,
+      startedAt: storageDrills.startedAt,
+      steps: storageDrills.steps,
+      name: storageTargets.name,
+    })
+    .from(storageDrills)
+    .innerJoin(storageTargets, eq(storageTargets.id, storageDrills.targetId))
+    .where(eq(storageDrills.status, "running"));
+  const result = { finished: 0, alerts: 0 };
+  for (const run of running) {
+    if (!isGuidedDrill(run.kind) || !run.startedAt) {
+      continue;
+    }
+    const kind = run.kind;
+    const startedAt = run.startedAt;
+    result.alerts += await withTenantTx(deps.db, run.tenantId, async (tx) => {
+      const rows = await tx
+        .select({
+          sampledAt: storageNodeSamples.sampledAt,
+          ok: storageNodeSamples.ok,
+          status: storageNodeSamples.status,
+          findings: storageNodeSamples.findings,
+        })
+        .from(storageNodeSamples)
+        .where(
+          and(
+            eq(storageNodeSamples.targetId, run.targetId),
+            gte(storageNodeSamples.sampledAt, startedAt),
+          ),
+        )
+        .orderBy(asc(storageNodeSamples.sampledAt));
+      const samples: GuidedSample[] = rows.map((row) => ({
+        sampledAt: row.sampledAt,
+        ok: row.ok,
+        status: (row.status as unknown as NodeStatus | null) ?? null,
+        findings: row.findings,
+      }));
+      const advanced = advanceGuidedDrill({
+        kind,
+        startedAt,
+        now,
+        steps: (run.steps ?? []) as GuidedStep[],
+        samples,
+      });
+      const done = advanced.outcome !== "running";
+      await tx
+        .update(storageDrills)
+        .set({
+          steps: advanced.steps.map((step) => ({ ...step })),
+          ...(done
+            ? {
+                status: advanced.outcome,
+                finishedAt: now,
+                durationMs: now.getTime() - startedAt.getTime(),
+                errorMessage: advanced.error ?? null,
+              }
+            : {}),
+        })
+        .where(and(eq(storageDrills.id, run.id), eq(storageDrills.status, "running")));
+      if (!done) {
+        return 0;
+      }
+      result.finished++;
+      // The silence is over with the run, whatever it came to.
+      await tx
+        .update(storageTargets)
+        .set({ pausedUntil: null })
+        .where(and(eq(storageTargets.id, run.targetId), lte(storageTargets.pausedUntil, now)));
+      if (advanced.outcome === "passed") {
+        return 0;
+      }
+      const outcome = advanced.outcome === "failed" ? "failed" : "error";
+      const [previous] = await tx
+        .select({ status: storageDrills.status })
+        .from(storageDrills)
+        .where(
+          and(
+            eq(storageDrills.targetId, run.targetId),
+            eq(storageDrills.kind, kind),
+            ne(storageDrills.id, run.id),
+            inArray(storageDrills.status, ["passed", "failed", "error"]),
+          ),
+        )
+        .orderBy(desc(storageDrills.finishedAt))
+        .limit(1);
+      if (outcome === "error" && previous?.status === "error") {
+        return 0;
+      }
+      const targetName = run.name ?? "storage target";
+      await raiseEvents(
+        tx,
+        [
+          {
+            tenantId: run.tenantId,
+            level: outcome === "failed" ? "error" : "warning",
+            event: DRILL_ALERT_EVENT,
+            message: guidedAlertMessage(targetName, kind, outcome, advanced.steps, advanced.error),
+            details: {
+              code: outcome === "failed" ? "drill_failed" : "drill_error",
+              drill: kind,
+              targetId: run.targetId,
+              objectName: targetName,
+              steps: advanced.steps
+                .filter((step) => step.result === "failed" || step.result === "error")
+                .map((step) => `${step.step}: ${step.answer}`)
+                .join("; "),
+              error: advanced.error ?? null,
+            },
+          },
+        ],
+        now,
+      );
+      return 1;
+    });
+  }
+  return result;
+}
+
 /** The delete attempts that are due, with the endpoint monitor; removes records past retention. */
 export async function runStorageDrills(
   deps: EndpointJobDeps,
@@ -431,10 +604,18 @@ export async function runStorageDrills(
     options.limit ?? MAX_DRILLS_PER_PASS,
   );
   const summary = await runDue(deps, now, due, options.run ?? runDrill);
+  const guided = await advanceGuidedDrills(deps, now);
+  summary.alerts += guided.alerts;
   const cutoff = new Date(now.getTime() - STORAGE_DRILL_RETENTION_DAYS * DAY_MS);
   const removed = await deps.providerDb
     .delete(storageDrills)
-    .where(and(lt(storageDrills.createdAt, cutoff), ne(storageDrills.status, "queued")))
+    .where(
+      and(
+        lt(storageDrills.createdAt, cutoff),
+        ne(storageDrills.status, "queued"),
+        ne(storageDrills.status, "running"),
+      ),
+    )
     .returning({ id: storageDrills.id });
   summary.removed = removed.length;
   return summary;
@@ -457,5 +638,9 @@ export async function runReadingDrills(
 
 /** The queue's job: no payload. */
 export async function endpointStorageDrill(deps: EndpointJobDeps): Promise<DrillSummary> {
-  return runReadingDrills(deps, deps.runtime.now?.() ?? new Date());
+  const now = deps.runtime.now?.() ?? new Date();
+  // A step confirmed in the UI sends this job: the run ends without waiting for the monitor.
+  const guided = await advanceGuidedDrills(deps, now);
+  const summary = await runReadingDrills(deps, now);
+  return { ...summary, alerts: summary.alerts + guided.alerts };
 }

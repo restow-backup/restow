@@ -105,7 +105,12 @@ export async function resolveTenantStorage(
       .from(storageTargets)
       .where(eq(storageTargets.tenantId, tenantId))
       .orderBy(asc(storageTargets.createdAt));
-    const resolved = await resolveStorageTargets(rows, {
+    const now = Date.now();
+    // A copy paused by the drill "silence" (docs/STORAGE-NODE.md 13) is not read meanwhile.
+    const usable = rows.filter(
+      (row) => !(row.role === "copy" && row.pausedUntil && row.pausedUntil.getTime() > now),
+    );
+    const resolved = await resolveStorageTargets(usable, {
       secrets: tenantSecretReader(tx, tenantId),
       defaults,
     });

@@ -22,11 +22,18 @@ const row = (kind: string, status: string, day: number): typeof storageDrills.$i
 
 describe("the drills of a storage target", () => {
   it("are the delete attempt on a node, server lost on a primary and copy instead on a copy", () => {
-    expect(drillsOf({ kind: "node", role: "copy" })).toEqual(["delete_attempt", "copy_instead"]);
-    expect(drillsOf({ kind: "node", role: "primary" })).toEqual([
+    expect(drillsOf({ kind: "node", role: "copy" })).toEqual([
+      "delete_attempt",
+      "copy_instead",
+      "new_instance",
+      "disk_failure",
+      "silence",
+    ]);
+    expect(drillsOf({ kind: "node", role: "primary" }, "image")).toEqual([
       "delete_attempt",
       "server_lost",
       "whole_object",
+      "new_instance",
     ]);
     expect(drillsOf({ kind: "s3", role: "primary" })).toEqual(["server_lost", "whole_object"]);
     expect(drillsOf({ kind: "local", role: "previous" })).toEqual([]);
@@ -47,12 +54,38 @@ describe("the drills of a storage target", () => {
       row("copy_instead", "passed", 28),
       row("delete_attempt", "passed", 29),
     ]);
-    expect(Object.keys(all)).toEqual(["delete_attempt", "copy_instead"]);
+    expect(Object.keys(all)).toEqual([
+      "delete_attempt",
+      "copy_instead",
+      "new_instance",
+      "disk_failure",
+      "silence",
+    ]);
     expect(all.copy_instead?.last).toMatchObject({ status: "passed", bytes: 4096 });
     expect(toStorageDrillsDto({ kind: "s3", role: "primary" }, []).server_lost).toEqual({
       last: null,
       lastPassedAt: null,
       queued: false,
     });
+  });
+
+  it("shows a guided run with its steps and when a silence ends [NODE-021]", () => {
+    const running = {
+      ...row("silence", "running", 30),
+      trigger: "manual",
+      requestedBy: "admin@example.com",
+      steps: [
+        { step: "paused", result: "ok", answer: "", at: "2026-12-31T11:00:00.000Z" },
+        { step: "node_mail", result: "open", answer: "" },
+      ],
+    };
+    const dto = toDrillStateDto([running, row("silence", "cancelled", 20)], true);
+    expect(dto.guided).toBe(true);
+    expect(dto.last?.status).toBe("cancelled");
+    expect(dto.running).toMatchObject({
+      requestedBy: "admin@example.com",
+      pauseEnds: "2026-12-31T11:00:00.000Z",
+    });
+    expect(dto.running?.steps).toHaveLength(2);
   });
 });

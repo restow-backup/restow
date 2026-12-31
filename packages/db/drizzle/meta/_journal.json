@@ -862,6 +862,13 @@
       "when": 1798647664541,
       "tag": "0122_storage_drills",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1798677890569,
+      "tag": "0123_storage_target_pause",
+      "breakpoints": true
     }
   ]
 }

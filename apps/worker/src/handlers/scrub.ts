@@ -112,6 +112,7 @@ import {
   discardAbandonedSnapshots,
   type JobHandler,
   type JobOutcome,
+  pausedCopies,
   primaryWriteOnce,
   type ResolvedTenantStorage,
   tenantRunner,
@@ -1239,13 +1240,16 @@ export const scrubHandler: JobHandler<"scrub"> = {
     // Deleting is paused after restoring a database dump (restore mode, docs/STORAGE.md):
     // no abandoned checkpoint, no collection, no orphan sweep. The check itself runs.
     const deletions = await deletionDecision({ pass: "gc_repack", tenantId: ctx.tenantId });
-    const abandonedSnapshots = deletions.allowed
-      ? await discardAbandonedSnapshots(
-          run,
-          { tenantId: ctx.tenantId, storage: ctx.storage, logger: ctx.logger },
-          { tenant: true },
-        )
-      : 0;
+    // A copy paused by the drill "silence" would keep what is deleted now: nothing is, meanwhile.
+    const copyPaused = pausedCopies(ctx.storage as Partial<ResolvedTenantStorage>).length > 0;
+    const abandonedSnapshots =
+      deletions.allowed && !copyPaused
+        ? await discardAbandonedSnapshots(
+            run,
+            { tenantId: ctx.tenantId, storage: ctx.storage, logger: ctx.logger },
+            { tenant: true },
+          )
+        : 0;
     // A recheck reads a handful of packs again; bringing every copy up to date waits for the next
     // scheduled check.
     const copies =
@@ -1284,7 +1288,7 @@ export const scrubHandler: JobHandler<"scrub"> = {
         previouslyCorrupt: previous.corrupt,
         previouslySuperseded: previous.superseded,
         gc:
-          migrationActive || writeOnce || !deletions.allowed
+          migrationActive || writeOnce || !deletions.allowed || copyPaused
             ? null
             : {
                 cutoff: gcCutoff(ctx.now()),

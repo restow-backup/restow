@@ -1,11 +1,19 @@
 import {
   COPY_INSTEAD_DRILL,
   DELETE_ATTEMPT_DRILL,
+  DISK_FAILURE_DRILL,
   type DrillKind,
+  type GuidedDrillKind,
+  type GuidedStep,
+  isConfirmStep,
+  isGuidedDrill,
+  NEW_INSTANCE_DRILL,
   SERVER_LOST_DRILL,
+  SILENCE_DRILL,
+  startGuidedSteps,
   WHOLE_OBJECT_DRILL,
 } from "@restow/core";
-import { storageDrills } from "@restow/db";
+import { storageDrills, storageTargets } from "@restow/db";
 import { and, desc, eq } from "drizzle-orm";
 import type { DbExecutor } from "../../lib/tenant-context.js";
 
@@ -16,30 +24,46 @@ import type { DbExecutor } from "../../lib/tenant-context.js";
  */
 export interface DrillStateDto {
   last: {
-    status: "passed" | "failed" | "error" | "skipped";
+    /** `cancelled`: a guided drill an admin stopped. */
+    status: "passed" | "failed" | "error" | "skipped" | "cancelled";
     trigger: string;
     startedAt: string | null;
     durationMs: number | null;
     bytes: number | null;
-    steps: { step: string; result: string; answer: string }[];
+    steps: { step: string; result: string; answer: string; at?: string; by?: string }[];
     errorMessage: string | null;
   } | null;
   lastPassedAt: string | null;
   queued: boolean;
+  /** A guided drill (packages/core guided-drill.ts): run by a person, step by step. */
+  guided?: boolean;
+  /** The guided run going on now, with its steps; for a silence, when the pause ends. */
+  running?: {
+    startedAt: string;
+    requestedBy: string | null;
+    steps: GuidedStep[];
+    pauseEnds: string | null;
+  } | null;
 }
 
-export type StorageDrillsDto = Partial<Record<DrillKind, DrillStateDto>>;
+export type AnyDrillKind = DrillKind | GuidedDrillKind;
+export type StorageDrillsDto = Partial<Record<AnyDrillKind, DrillStateDto>>;
 
 type DrillRow = typeof storageDrills.$inferSelect;
 type TargetShape = { kind: string; role: string };
 
-/** The drills that apply to a target: the delete attempt on a node, a reading drill on any. */
-export function drillsOf(target: TargetShape): DrillKind[] {
+/**
+ * The drills that apply to a target: the delete attempt on a node, a reading drill on any; the
+ * guided ones on a node, "disk failure" only on the appliance (when its delivery is known) and
+ * "silence" only on a copy.
+ */
+export function drillsOf(target: TargetShape, delivery?: string | null): AnyDrillKind[] {
   if (target.kind === "installation_default") {
     return [];
   }
-  const kinds: DrillKind[] = [];
-  if (target.kind === "node" && (target.role === "primary" || target.role === "copy")) {
+  const kinds: AnyDrillKind[] = [];
+  const node = target.kind === "node" && (target.role === "primary" || target.role === "copy");
+  if (node) {
     kinds.push(DELETE_ATTEMPT_DRILL);
   }
   if (target.role === "primary") {
@@ -47,12 +71,22 @@ export function drillsOf(target: TargetShape): DrillKind[] {
   } else if (target.role === "copy") {
     kinds.push(COPY_INSTEAD_DRILL);
   }
+  if (node) {
+    kinds.push(NEW_INSTANCE_DRILL);
+    if (!delivery || delivery === "iso") {
+      kinds.push(DISK_FAILURE_DRILL);
+    }
+    if (target.role === "copy") {
+      kinds.push(SILENCE_DRILL);
+    }
+  }
   return kinds;
 }
 
 /** The state of one drill from its rows, newest first. */
-export function toDrillStateDto(rows: readonly DrillRow[]): DrillStateDto {
-  const finished = rows.filter((row) => row.status !== "queued");
+export function toDrillStateDto(rows: readonly DrillRow[], guided = false): DrillStateDto {
+  const finished = rows.filter((row) => row.status !== "queued" && row.status !== "running");
+  const run = rows.find((row) => row.status === "running") ?? null;
   const last = finished[0] ?? null;
   const passed = finished.find((row) => row.status === "passed") ?? null;
   return {
@@ -69,6 +103,21 @@ export function toDrillStateDto(rows: readonly DrillRow[]): DrillStateDto {
       : null,
     lastPassedAt: passed?.startedAt?.toISOString() ?? null,
     queued: rows.some((row) => row.status === "queued"),
+    ...(guided
+      ? {
+          guided: true,
+          running: run?.startedAt
+            ? {
+                startedAt: run.startedAt.toISOString(),
+                requestedBy: run.requestedBy,
+                steps: (run.steps ?? []) as GuidedStep[],
+                pauseEnds:
+                  ((run.steps ?? []) as GuidedStep[]).find((step) => step.step === "paused")?.at ??
+                  null,
+              }
+            : null,
+        }
+      : {}),
   };
 }
 
@@ -76,10 +125,14 @@ export function toDrillStateDto(rows: readonly DrillRow[]): DrillStateDto {
 export function toStorageDrillsDto(
   target: TargetShape,
   rows: readonly DrillRow[],
+  delivery?: string | null,
 ): StorageDrillsDto {
   const dto: StorageDrillsDto = {};
-  for (const kind of drillsOf(target)) {
-    dto[kind] = toDrillStateDto(rows.filter((row) => row.kind === kind));
+  for (const kind of drillsOf(target, delivery)) {
+    dto[kind] = toDrillStateDto(
+      rows.filter((row) => row.kind === kind),
+      isGuidedDrill(kind),
+    );
   }
   return dto;
 }
@@ -145,5 +198,122 @@ export async function queueDrill(
     status: "queued",
     requestedBy,
   });
+  return true;
+}
+
+/** The running guided run of a target, if any. */
+async function runningGuided(tx: DbExecutor, targetId: string, kind: GuidedDrillKind) {
+  const [row] = await tx
+    .select()
+    .from(storageDrills)
+    .where(
+      and(
+        eq(storageDrills.targetId, targetId),
+        eq(storageDrills.kind, kind),
+        eq(storageDrills.status, "running"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Start a guided drill: a running row with every step open. For a silence the copy is paused
+ * (`storage_targets.paused_until`) until `pauseEnds`. Returns false when one is running already.
+ */
+export async function startGuidedDrill(
+  tx: DbExecutor,
+  input: {
+    tenantId: string;
+    targetId: string;
+    kind: GuidedDrillKind;
+    requestedBy: string;
+    now: Date;
+    pauseEnds?: Date;
+  },
+): Promise<boolean> {
+  if (await runningGuided(tx, input.targetId, input.kind)) {
+    return false;
+  }
+  await tx.insert(storageDrills).values({
+    tenantId: input.tenantId,
+    targetId: input.targetId,
+    kind: input.kind,
+    trigger: "manual",
+    status: "running",
+    requestedBy: input.requestedBy,
+    startedAt: input.now,
+    steps: startGuidedSteps(input.kind, input.pauseEnds).map((step) => ({ ...step })),
+  });
+  if (input.pauseEnds) {
+    await tx
+      .update(storageTargets)
+      .set({ pausedUntil: input.pauseEnds })
+      .where(eq(storageTargets.id, input.targetId));
+  }
+  return true;
+}
+
+/**
+ * The person's answer to a step of a running guided drill: done, or did not work (with a note).
+ * Null when no run is going on or the step is not one the person confirms.
+ */
+export async function confirmGuidedStep(
+  tx: DbExecutor,
+  input: {
+    targetId: string;
+    kind: GuidedDrillKind;
+    step: string;
+    result: "ok" | "failed";
+    note: string;
+    by: string;
+    now: Date;
+  },
+): Promise<GuidedStep | null> {
+  const run = await runningGuided(tx, input.targetId, input.kind);
+  if (!run || !isConfirmStep(input.kind, input.step)) {
+    return null;
+  }
+  const answered: GuidedStep = {
+    step: input.step,
+    result: input.result,
+    answer: input.note,
+    at: input.now.toISOString(),
+    by: input.by,
+  };
+  const steps = ((run.steps ?? []) as GuidedStep[]).map((step) =>
+    step.step === input.step ? answered : step,
+  );
+  await tx
+    .update(storageDrills)
+    .set({ steps: steps.map((step) => ({ ...step })) })
+    .where(eq(storageDrills.id, run.id));
+  return answered;
+}
+
+/** Stop a running guided drill; a silence ends at once. False when none is running. */
+export async function cancelGuidedDrill(
+  tx: DbExecutor,
+  input: { targetId: string; kind: GuidedDrillKind; by: string; now: Date },
+): Promise<boolean> {
+  const run = await runningGuided(tx, input.targetId, input.kind);
+  if (!run) {
+    return false;
+  }
+  await tx
+    .update(storageDrills)
+    .set({
+      status: "cancelled",
+      finishedAt: input.now,
+      durationMs: run.startedAt ? input.now.getTime() - run.startedAt.getTime() : null,
+      errorMessage: `cancelled by ${input.by}`,
+    })
+    .where(eq(storageDrills.id, run.id));
+  if (input.kind === SILENCE_DRILL) {
+    await tx
+      .update(storageTargets)
+      .set({ pausedUntil: null })
+      .where(eq(storageTargets.id, input.targetId));
+  }
   return true;
 }

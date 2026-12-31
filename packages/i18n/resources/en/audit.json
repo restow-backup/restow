@@ -449,7 +449,9 @@
         "tested": "Repository tested",
         "updated": "Repository changed",
         "catch_up_started": "Catch-up of a copy started",
-        "drill_requested": "Emergency drill on a storage target requested"
+        "drill_requested": "Emergency drill on a storage target requested",
+        "drill_step_confirmed": "Step of a guided emergency drill confirmed",
+        "drill_cancelled": "Guided emergency drill cancelled"
       },
       "repositories": {
         "scan_requested": "Repository scan requested",

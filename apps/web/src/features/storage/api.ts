@@ -169,6 +169,9 @@ const DRILL_PATHS: Record<DrillKind, string> = {
   server_lost: "drills/server-lost",
   copy_instead: "drills/copy-instead",
   whole_object: "drills/whole-object",
+  new_instance: "drills/new-instance",
+  disk_failure: "drills/disk-failure",
+  silence: "drills/silence",
 };
 
 /** "Drill now": queue a drill of a storage target; the worker runs it within minutes. */
@@ -177,6 +180,27 @@ export function requestDrill(
   kind: DrillKind,
 ): Promise<Partial<Record<DrillKind, DrillStateDto>>> {
   return apiFetch(targetPath(targetId, DRILL_PATHS[kind]), { method: "POST" });
+}
+
+/** A step of a running guided drill: done, or did not work (with a note). */
+export function confirmDrillStep(
+  targetId: string,
+  kind: DrillKind,
+  step: string,
+  input: { result: "ok" | "failed"; note: string },
+): Promise<Partial<Record<DrillKind, DrillStateDto>>> {
+  return apiFetch(targetPath(targetId, `${DRILL_PATHS[kind]}/steps/${encodeURIComponent(step)}`), {
+    method: "POST",
+    body: input,
+  });
+}
+
+/** Stop a running guided drill; a silence ends at once. */
+export function cancelDrill(
+  targetId: string,
+  kind: DrillKind,
+): Promise<Partial<Record<DrillKind, DrillStateDto>>> {
+  return apiFetch(targetPath(targetId, `${DRILL_PATHS[kind]}/cancel`), { method: "POST" });
 }
 
 /** Ask the storage for the retention of a sample of new objects. */

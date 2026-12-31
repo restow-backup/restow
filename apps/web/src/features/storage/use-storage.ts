@@ -3,8 +3,10 @@ import * as React from "react";
 
 import { useSession } from "@/lib/session";
 import {
+  cancelDrill,
   cancelMigration,
   checkCompleteness,
+  confirmDrillStep,
   createTarget,
   deleteTarget,
   fetchEndpointRestorePointImmutability,
@@ -268,6 +270,37 @@ export function useRequestDrill() {
   return useMutation({
     mutationFn: ({ targetId, kind }: { targetId: string; kind: DrillKind }) =>
       requestDrill(targetId, kind),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: storageKeys.targets(tenantId) }),
+  });
+}
+
+/** A step of a running guided drill is answered; the list is reloaded. */
+export function useConfirmDrillStep() {
+  const queryClient = useQueryClient();
+  const { tenantId } = useStorageScope();
+  return useMutation({
+    mutationFn: (input: {
+      targetId: string;
+      kind: DrillKind;
+      step: string;
+      result: "ok" | "failed";
+      note: string;
+    }) =>
+      confirmDrillStep(input.targetId, input.kind, input.step, {
+        result: input.result,
+        note: input.note,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: storageKeys.targets(tenantId) }),
+  });
+}
+
+/** A running guided drill is stopped; the list is reloaded. */
+export function useCancelDrill() {
+  const queryClient = useQueryClient();
+  const { tenantId } = useStorageScope();
+  return useMutation({
+    mutationFn: ({ targetId, kind }: { targetId: string; kind: DrillKind }) =>
+      cancelDrill(targetId, kind),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: storageKeys.targets(tenantId) }),
   });
 }

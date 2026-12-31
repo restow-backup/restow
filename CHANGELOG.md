@@ -150,6 +150,22 @@ private repository.
     copy deleted; the card shows the size and the time it took. It checks the free space first.
     For now the chunk store (mailboxes, OneDrive, SharePoint, IMAP, file shares); whole machines
     are restored by the boot probe.
+  - Three **guided drills** on storage nodes, each due every six months (docs/STORAGE.md,
+    "Guided drills"; a hint with its button on the repository card until it passed): **new
+    instance** (the node read with the emergency access alone from a drill environment),
+    **disk failure** (the appliance: a disk pulled and replaced) and **silence** (a node that is
+    a copy is not contacted for its threshold of silence plus an hour; the node must mail it).
+    The card lists the steps, checks what it sees in the node's status by itself and records what
+    the admin confirms; a run not finished in 14 days ends as an error. During a silence the copy
+    is left out of every write, read, check and sample (`storage_targets.paused_until`,
+    migration `0123`), and retention and garbage collection of the tenant wait.
+  - `restow-restore list`: the tenants on a storage with their number of restore points, and with
+    `--tenant` (and `--key`) a tenant's restore points with date and source: the keys for
+    `--manifest`, without the database.
+  - The storage node reports the last read with the emergency access
+    (`interface.lastReaderContact`), its threshold of silence and when it last mailed each kind
+    of event (`mail.silenceHours`, `mail.lastSentByEvent`). The appliance scrubs a degraded pool
+    as soon as it is whole again, instead of at the next monthly scrub.
   - Every drill announces a failure every time as the new event `storage.drill_alert`
     ("Emergency drill of a storage target failed", `details.code` `drill_failed` and
     `details.drill`), as an error; a drill that could not be made (`drill_error`, a warning) once

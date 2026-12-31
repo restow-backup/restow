@@ -85,7 +85,7 @@ import {
   summarizeSnapshotContent,
   tenantKeys,
 } from "@restow/db";
-import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type PgBoss from "pg-boss";
 import { mayContinueForFree, type RetryBudget } from "../continuation.js";
 import { isSourceScopedCause, jobFailureRecord, retryStateOf } from "../failure.js";
@@ -746,6 +746,8 @@ export async function resolveStorageForJob(options: {
   readonly getDefaultGeneration?: () => Promise<string>;
   /** The tenant's current storage generation (`@restow/db`); omitted (tests), not checked. */
   readonly getStorageGeneration?: (tenantId: string) => Promise<string>;
+  /** The tenant's paused copies ({@link currentPausedCopies}); omitted (tests), not checked. */
+  readonly getPausedCopies?: (tenantId: string) => Promise<string>;
 }): Promise<StorageTargets> {
   const { tenantId, queue, storage, getLatestKeepSwitchAt, getDefaultGeneration } = options;
   if (STORAGE_WRITE_QUEUES.has(queue)) {
@@ -763,6 +765,12 @@ export async function resolveStorageForJob(options: {
         resolved.storageGeneration !== (await options.getStorageGeneration(tenantId))
       ) {
         // A promotion or the switch of a "move" since the value was cached.
+        storage.invalidate(tenantId);
+      } else if (
+        options.getPausedCopies &&
+        (resolved.paused ?? []).join(",") !== (await options.getPausedCopies(tenantId))
+      ) {
+        // A drill "silence" began or ended since: the copy is left out, or written again.
         storage.invalidate(tenantId);
       } else if (
         usedDefault !== null &&
@@ -1077,6 +1085,12 @@ export interface ResolvedTenantStorage extends StorageTargets {
   /** Every target by the id a run records (core `ResolvedStorageTarget`); absent in tests. */
   readonly targets?: readonly ResolvedStorageTarget[];
   /** The primary's id (a row id, or `installation_default`); absent in tests. */
+  /**
+   * Copies left out while the guided drill "silence" pauses them (`storage_targets.paused_until`,
+   * docs/STORAGE-NODE.md 13): nothing writes to, reads from or deletes on them until it ends.
+   * Retention and garbage collection wait meanwhile, so the copy holds nothing they removed.
+   */
+  readonly paused?: readonly string[];
   readonly primaryTarget?: string;
 }
 
@@ -1176,6 +1190,10 @@ export async function resolveTenantStorage(options: {
     };
   }
   const primaryRow = rows.find((row) => row.role === "primary");
+  const now = Date.now();
+  const paused = rows
+    .filter((row) => row.role === "copy" && row.pausedUntil && row.pausedUntil.getTime() > now)
+    .map((row) => row.id);
   const primary = primaryRow
     ? await storageBackendFor(primaryRow, options.secretReader)
     : (await defaults()).primary;
@@ -1197,7 +1215,9 @@ export async function resolveTenantStorage(options: {
     })),
   ];
   for (const row of rows) {
-    if (row.role === "copy") {
+    if (row.role === "copy" && paused.includes(row.id)) {
+      options.logger.info('copy target paused by the drill "silence"', { targetId: row.id });
+    } else if (row.role === "copy") {
       const backend = await storageBackendFor(row, options.secretReader);
       copies.push(backend);
       targets.push({
@@ -1231,7 +1251,31 @@ export async function resolveTenantStorage(options: {
     storageGeneration: generation,
     targets,
     primaryTarget: primaryRow ? primaryRow.id : INSTALLATION_DEFAULT_TARGET_ID,
+    paused,
   };
+}
+
+/** The copies the drill "silence" pauses (see {@link ResolvedTenantStorage.paused}). */
+export function pausedCopies(storage: Partial<ResolvedTenantStorage>): readonly string[] {
+  return storage.paused ?? [];
+}
+
+/** The ids of the tenant's copies paused now, in order: compared with a cached value's. */
+export async function currentPausedCopies(run: TenantTxRunner, tenantId: string): Promise<string> {
+  const rows = await run((tx) =>
+    tx
+      .select({ id: storageTargets.id })
+      .from(storageTargets)
+      .where(
+        and(
+          eq(storageTargets.tenantId, tenantId),
+          eq(storageTargets.role, "copy"),
+          gt(storageTargets.pausedUntil, new Date()),
+        ),
+      )
+      .orderBy(asc(storageTargets.createdAt)),
+  );
+  return rows.map((row) => row.id).join(",");
 }
 
 /**
@@ -2188,6 +2232,7 @@ export async function runJob(
         getLatestKeepSwitchAt: (tenantId) => latestKeepSwitchAt(run, tenantId),
         getDefaultGeneration: runtime.defaultStorageGeneration,
         getStorageGeneration: (tenantId) => run((tx) => storageGeneration(tx, tenantId)),
+        getPausedCopies: (tenantId) => currentPausedCopies(run, tenantId),
       }),
       queue,
     );

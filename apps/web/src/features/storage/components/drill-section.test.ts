@@ -80,4 +80,46 @@ describe("the lines of an emergency drill", () => {
     ]);
     expect(keys("server_lost", tenDaysAgo)).toEqual(["drill.server_lost.passed:ok"]);
   });
+
+  it("guided: shows the run going on, else the last run and when it is due [NODE-021]", () => {
+    const running = drill({
+      running: {
+        startedAt: "2026-12-30T09:00:00Z",
+        requestedBy: "admin@example.com",
+        steps: [{ step: "paused", result: "ok", answer: "", at: "2026-12-31T10:00:00Z" }],
+        pauseEnds: "2026-12-31T10:00:00Z",
+      },
+      guided: true,
+    });
+    expect(keys("silence", running)).toEqual([
+      "drill.running:neutral",
+      "drill.silence.pausedUntil:neutral",
+    ]);
+    // Never passed: a hint with the button.
+    expect(keys("new_instance", drill({ last: null, lastPassedAt: null, guided: true }))).toEqual([
+      "drill.new_instance.never:neutral",
+      "drill.guidedNever:warning",
+    ]);
+    // Passed seven months ago: due again.
+    const old = "2026-05-20T10:00:00Z";
+    expect(
+      keys("disk_failure", drill({ lastPassedAt: old, guided: true }, { startedAt: old })),
+    ).toEqual(["drill.disk_failure.passed:ok", "drill.guidedDue:warning"]);
+    expect(keys("disk_failure", drill({ guided: true }, { status: "cancelled" }))).toEqual([
+      "drill.cancelled:neutral",
+      "drill.lastPassed:neutral",
+    ]);
+    expect(
+      keys(
+        "silence",
+        drill(
+          { guided: true, lastPassedAt: null },
+          {
+            status: "failed",
+            steps: [{ step: "node_mail", result: "failed", answer: "no mail" }],
+          },
+        ),
+      ),
+    ).toEqual(["drill.silence.failed:destructive", "drill.guidedNever:warning"]);
+  });
 });

@@ -512,6 +512,33 @@ geprüft und danach gelöscht. Vorher prüft die Übung, dass das Verzeichnis di
 frei hat. Die gemessene Dauer ist die belegte Wiederherstellungszeit für ein Objekt dieser
 Größe.
 
+Umgesetzt (N6): die **geführten Übungen** (`packages/core/src/storage/guided-drill.ts`). Ein
+Admin startet sie an der Repository-Karte; Restow zeigt die Schritte, hakt ab, was es im
+signierten Zustand des Knotens sieht, und hält fest, was der Mensch bestätigt ("Erledigt" oder
+"Hat nicht geklappt" mit Notiz). Halbjährlich fällig, als Hinweis an der Karte (Entscheidung des
+Maintainers, Dezember 2026: keine Benachrichtigung); nach 14 Tagen ohne Abschluss endet ein Lauf
+als Fehler.
+
+- **Neue Instanz**: Abweichung vom Entwurf: keine leere Restow-Instanz, sondern `restow-restore`
+  in einer Übungsumgebung, allein mit Notfallcode und Master-Key, also genau der Weg, den es im
+  Ernstfall gibt. Dafür kam `restow-restore list` dazu (Mandanten mit Zahl ihrer
+  Wiederherstellungspunkte; mit `--tenant` die Punkte mit Datum und Quelle, ohne Datenbank).
+  Beleg auf Restows Seite: Der Knoten meldet seit N6 den letzten Lesezugriff mit dem
+  Notfall-Lesezugang (`interface.lastReaderContact`); Mandanten, Stichprobe und Aufräumen
+  bestätigt der Mensch.
+- **Plattenausfall**: nur auf der Appliance. Gesehen werden der beeinträchtigte Verbund, die Mail
+  des Knotens dazu (`mail.lastSentByEvent`, neu), der vollständige Verbund und der Scrub danach.
+  Der Knoten scrubbt seit N6 sofort, wenn ein beeinträchtigter Verbund wieder vollständig ist,
+  statt bis zum nächsten Monatsscrub zu warten. Ob die Mail ankam, bestätigt der Mensch.
+- **Funkstille**: Entscheidung des Maintainers (Dezember 2026): eine echte Pause, nur auf einem
+  Knoten, der Kopie ist (auf einem Primärziel stünden die Sicherungen einen Tag still). Restow
+  setzt `storage_targets.paused_until` auf die Schwelle des Knotens (`mail.silenceHours`, neu im
+  Zustand) plus eine Stunde; bis dahin nimmt nichts von Restow Kontakt auf, Aufbewahrung und
+  Speicherbereinigung des Mandanten warten, damit die Kopie nichts behält, was sie entfernt
+  hätten. Danach zeigt der erste Zustand des Knotens, wann er die Funkstille gemeldet hat. Fehlt
+  die Mail, obwohl Restow seit der ersten halben Stunde schwieg, schlägt die Übung fehl; hat ein
+  schon laufender Lauf später noch geschrieben, endet sie als Fehler (nicht aussagekräftig).
+
 Die Seite Wiederherstellbarkeit zeigt je Repository die letzte bestandene Übung jeder Art und
 die gemessene Wiederherstellungszeit. Die Übungen "Server verloren", "Ganzes Objekt" und
 "Kopie statt Primärziel" sind nicht an den Speicherknoten gebunden und gelten für jedes

@@ -899,6 +899,113 @@
       "error": "Die Übung „Ganzes Objekt“ {when} konnte nicht laufen: {error}",
       "skipped": "Ganzes Objekt {when}: nichts innerhalb der Grenze wiederherzustellen.",
       "run": "„Ganzes Objekt“ jetzt üben"
+    },
+    "running": "Läuft seit {when}, gestartet von {by}. Arbeiten Sie die Schritte unten ab; was {appName} im Zustand des Knotens sieht, hakt es selbst ab.",
+    "cancelled": "Geführte Übung {when} abgebrochen.",
+    "guidedNever": "Fällig: Diese geführte Übung ist noch nie bestanden. Üben Sie sie halbjährlich.",
+    "guidedDue": "Fällig: Zuletzt bestanden {when}, vor über einem halben Jahr.",
+    "new_instance": {
+      "never": "Noch keine Übung „Neue Instanz“. In einer Übungsumgebung liest restow-restore diesen Knoten allein mit dem Notfall-Lesezugang und dem Master-Key, findet Mandanten und Wiederherstellungspunkte und stellt eine Stichprobe wieder her: der Weg zurück, wenn dieser Server verloren ist.",
+      "passed": "Neue Instanz {when}: allein mit dem Notfall-Lesezugang gelesen, Wiederherstellungspunkte gefunden, Stichprobe wiederhergestellt.",
+      "failed": "Neue Instanz {when} fehlgeschlagen bei: {steps}. Ohne diesen Server lassen sich die Sicherungen auf dem Knoten womöglich nicht wiederherstellen.",
+      "error": "Die Übung „Neue Instanz“ {when} wurde nicht abgeschlossen: {error}",
+      "run": "„Neue Instanz“ starten",
+      "startTitle": "Übung „Neue Instanz“ starten?",
+      "startDescription": "Sie brauchen einen eigenen Rechner (die Übungsumgebung), restow-restore, den Notfallcode des Knotens und den Master-Key, so wie Sie sie offline aufbewahren. {appName} führt durch die Schritte und sieht den Lesezugriff im Zustand des Knotens. Auf dem Knoten ändert sich nichts."
+    },
+    "disk_failure": {
+      "never": "Noch keine Übung „Plattenausfall“. An der Konsole der Appliance wird eine Platte aus dem Verbund genommen; {appName} sieht den beeinträchtigten Verbund, die Mail des Knotens, den wiederhergestellten Verbund und einen Scrub danach.",
+      "passed": "Plattenausfall {when}: beeinträchtigter Verbund gesehen und vom Knoten gemeldet, wiederhergestellt und geprüft.",
+      "failed": "Plattenausfall {when} fehlgeschlagen bei: {steps}.",
+      "error": "Die Übung „Plattenausfall“ {when} wurde nicht abgeschlossen: {error}",
+      "run": "„Plattenausfall“ starten",
+      "startTitle": "Übung „Plattenausfall“ starten?",
+      "startDescription": "Ziehen Sie eine Platte des Knotens (bei einer virtuellen Maschine: trennen Sie eine virtuelle Platte) und warten Sie auf die Mail des Knotens. Setzen Sie dann an der Konsole, Menü 4 (Platten und Datenverbund), eine Platte an die Stelle der fehlenden und lassen Sie den Verbund neu aufbauen. Sicherungen laufen auf den übrigen Platten weiter; solange eine fehlt, hat der Verbund keine Redundanz. Üben Sie das nur, wenn alle übrigen Platten gesund sind."
+    },
+    "silence": {
+      "never": "Noch keine Übung „Funkstille“. {appName} schweigt gegenüber dieser Kopie für die Schwelle des Knotens plus eine Stunde; der Knoten muss das bemerken und Ihnen eine Mail schicken.",
+      "passed": "Funkstille {when}: Der Knoten hat das Schweigen von {appName} bemerkt und gemeldet.",
+      "failed": "Funkstille {when} fehlgeschlagen bei: {steps}. Fällt dieser Server aus, meldet der Knoten das womöglich nicht.",
+      "error": "Die Übung „Funkstille“ {when} wurde nicht abgeschlossen: {error}",
+      "run": "„Funkstille“ starten",
+      "startTitle": "Übung „Funkstille“ starten?",
+      "startDescription": "Ab jetzt nimmt {appName} für die Funkstille-Schwelle des Knotens plus eine Stunde (standardmäßig 25 Stunden) keinen Kontakt zu dieser Kopie auf: Es werden keine Sicherungsdaten dorthin geschrieben, nichts gelesen, geprüft oder gelöscht. Aufbewahrung und das Aufräumen nicht mehr benötigter Daten warten so lange. Danach holt die Kopie bei der nächsten Speicherprüfung auf. Sicherungen auf das Primärziel laufen weiter.",
+      "pausedUntil": "{appName} schweigt gegenüber dieser Kopie bis {until}."
+    },
+    "guided": {
+      "start": "Übung starten",
+      "started": "Übung gestartet. Arbeiten Sie die Schritte an der Karte ab.",
+      "cancel": "Übung abbrechen",
+      "cancelTitle": "Übung abbrechen?",
+      "cancelDescription": "Der Lauf wird als abgebrochen festgehalten. Eine Funkstille endet sofort, und die Kopie wird wieder beschrieben.",
+      "done": "Erledigt",
+      "notWorked": "Hat nicht geklappt",
+      "note": "Notiz (optional)",
+      "confirmedBy": "Bestätigt von {by} {when}. {answer}",
+      "seen": "Gesehen {when}: {answer}",
+      "waits": "{appName} prüft das im Zustand des Knotens.",
+      "new_instance": {
+        "prepared": {
+          "label": "Übungsumgebung bereit",
+          "help": "Ein Rechner ohne Zugriff auf diesen Server, restow-restore installiert, Notfallcode und Master-Key zur Hand, so wie offline aufbewahrt."
+        },
+        "reader_read": {
+          "label": "Knoten mit dem Notfall-Lesezugang gelesen",
+          "help": "restow-restore listet oder liest den Knoten mit dem Code. Der Knoten meldet den Lesezugriff."
+        },
+        "restore_points": {
+          "label": "Mandanten und Wiederherstellungspunkte gefunden",
+          "help": "restow-restore list zeigt die Mandanten und ihre Wiederherstellungspunkte auf dem Knoten."
+        },
+        "sample": {
+          "label": "Stichprobe wiederhergestellt und geprüft",
+          "help": "Stellen Sie ein Objekt wieder her (einen Postfachordner, einige Dateien) und öffnen Sie es."
+        },
+        "cleaned_up": {
+          "label": "Übungsumgebung aufgeräumt",
+          "help": "Wiederhergestellte Daten, Code und Master-Key sind wieder aus der Übungsumgebung entfernt."
+        }
+      },
+      "disk_failure": {
+        "degraded": {
+          "label": "Verbund beeinträchtigt",
+          "help": "Ziehen Sie eine Platte (bei einer virtuellen Maschine: trennen Sie eine virtuelle Platte). Der Knoten meldet den Verbund als beeinträchtigt."
+        },
+        "node_mail": {
+          "label": "Knoten hat gemeldet",
+          "help": "Der Knoten schickt selbst eine Mail über die fehlende Platte."
+        },
+        "mail_received": {
+          "label": "Mail angekommen",
+          "help": "Bestätigen Sie, dass die Mail des Knotens bei Ihnen angekommen ist."
+        },
+        "rebuilt": {
+          "label": "Verbund wieder vollständig",
+          "help": "Setzen Sie an der Konsole, Menü 4 (Platten und Datenverbund), eine Platte an die Stelle der fehlenden; der Knoten baut den Verbund neu auf."
+        },
+        "scrubbed": {
+          "label": "Scrub nach dem Wiederaufbau",
+          "help": "Sobald der Verbund wieder vollständig ist, startet der Knoten selbst einen Scrub."
+        }
+      },
+      "silence": {
+        "paused": {
+          "label": "{appName} schweigt",
+          "help": "Nichts von {appName} nimmt bis zur angezeigten Zeit Kontakt zur Kopie auf."
+        },
+        "node_mail": {
+          "label": "Knoten hat die Funkstille gemeldet",
+          "help": "Nach der Pause im Zustand des Knotens zu sehen: wann er gemeldet hat, dass {appName} schweigt."
+        },
+        "mail_received": {
+          "label": "Mail angekommen",
+          "help": "Bestätigen Sie, dass die Mail des Knotens über die Funkstille bei Ihnen angekommen ist."
+        },
+        "resumed": {
+          "label": "Knoten antwortet wieder",
+          "help": "Nach der Pause fragt {appName} den Knoten wieder; die Kopie holt bei der nächsten Speicherprüfung auf."
+        }
+      }
     }
   }
 }

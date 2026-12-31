@@ -80,6 +80,7 @@ import {
 import {
   type JobHandler,
   type JobOutcome,
+  pausedCopies,
   primaryWriteOnce,
   type ResolvedTenantStorage,
   tenantRunner,
@@ -486,6 +487,8 @@ export interface SnapshotRetentionSummary {
   readonly bytesLogical: number;
   readonly chunkReferencesReleased: number;
   readonly dryRun: boolean;
+  /** Not applied: a copy is paused by the drill "silence" and would keep what is pruned now. */
+  readonly pausedCopy?: boolean;
 }
 
 /** Snapshot expiry, the task this handler ships with. */
@@ -526,6 +529,15 @@ export function createSnapshotRetentionTask(
       if (primaryWriteOnce(ctx.storage as Partial<ResolvedTenantStorage>)) {
         logger.info("snapshot retention not applied: the primary storage target is write-once");
         return { ...summary, writeOnce: true };
+      }
+      // A copy paused by the drill "silence" (docs/STORAGE-NODE.md 13) cannot be told; it would
+      // keep the restore points pruned now. The next pass after the pause prunes them.
+      if (
+        !options.dryRun &&
+        pausedCopies(ctx.storage as Partial<ResolvedTenantStorage>).length > 0
+      ) {
+        logger.info("snapshot retention waits: a copy target is paused by a drill");
+        return { ...summary, pausedCopy: true };
       }
       // Restore mode after restoring a database dump (docs/STORAGE.md): the restored database
       // lacks every legal hold, suspicion hold and policy change made after the dump.

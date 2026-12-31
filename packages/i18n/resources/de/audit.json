@@ -449,7 +449,9 @@
         "tested": "Repository getestet",
         "updated": "Repository geändert",
         "catch_up_started": "Angleichen einer Kopie gestartet",
-        "drill_requested": "Notfall-Übung auf einem Speicherziel angefordert"
+        "drill_requested": "Notfall-Übung auf einem Speicherziel angefordert",
+        "drill_step_confirmed": "Schritt einer geführten Notfall-Übung bestätigt",
+        "drill_cancelled": "Geführte Notfall-Übung abgebrochen"
       },
       "repositories": {
         "scan_requested": "Prüfung der Repositorys angefordert",

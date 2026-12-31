@@ -12,4 +12,9 @@ type MailStatus struct {
 	LastError  string    `json:"lastError,omitempty"`
 	// Open are the events the node currently reports (reminded daily).
 	Open []string `json:"open,omitempty"`
+	// SilenceHours is the node's threshold of "Funkstille": the guided drill pauses that long.
+	SilenceHours int `json:"silenceHours,omitempty"`
+	// LastSentByEvent is when each kind of event was last mailed, e.g. "silence_contact": the
+	// evidence of the guided drill "silence", which Restow can only see after the pause.
+	LastSentByEvent map[string]time.Time `json:"lastSentByEvent,omitempty"`
 }

@@ -1,9 +1,11 @@
 package pool
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -224,4 +226,66 @@ func TestANewPoolBelongsToTheService(t *testing.T) {
 	if last.Name != "chown" || strings.Join(last.Args, " ") != "restow-store:restow-store /srv/restow/data" {
 		t.Fatalf("%+v", last)
 	}
+}
+
+// scriptedBtrfs answers the pool's reads from the fixtures and records every scrub started.
+type scriptedBtrfs struct {
+	mu       sync.Mutex
+	show     string
+	scrubbed int
+}
+
+func (r *scriptedBtrfs) Run(_ context.Context, name string, args ...string) ([]byte, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	joined := name + " " + strings.Join(args, " ")
+	switch {
+	case strings.Contains(joined, "filesystem show"):
+		return os.ReadFile(filepath.Join("testdata", r.show))
+	case strings.Contains(joined, "scrub start"):
+		r.scrubbed++
+		return nil, nil
+	}
+	return nil, nil
+}
+
+func (r *scriptedBtrfs) scrubs() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.scrubbed
+}
+
+// A pool that was degraded is scrubbed as soon as it is whole again, not a month later: the
+// guided drill "disk failure" waits for that scrub.
+// claim: NODE-021
+func TestAPoolWholeAgainIsScrubbedAtOnce(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	runner := &scriptedBtrfs{show: "show-ok.txt"}
+	m := &Maintainer{Pool: Pool{Mount: "/srv/restow"}, Runner: runner, StateDir: t.TempDir(), Schedule: DefaultSchedule,
+		Now: func() time.Time { return now }}
+	waitFor := func(want int) {
+		for i := 0; i < 200 && runner.scrubs() < want; i++ {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if got := runner.scrubs(); got != want {
+			t.Fatalf("scrubs: %d, want %d", got, want)
+		}
+	}
+	m.Tick(context.Background())
+	waitFor(1) // the first scrub of a new state
+	now = now.Add(time.Hour)
+	m.Tick(context.Background())
+	waitFor(1) // not again within the month
+
+	runner.show = "show-degraded.txt"
+	now = now.Add(time.Hour)
+	m.Tick(context.Background())
+	waitFor(1) // a degraded pool is not scrubbed
+	runner.show = "show-ok.txt"
+	now = now.Add(time.Hour)
+	m.Tick(context.Background())
+	waitFor(2) // whole again: at once
+	now = now.Add(time.Hour)
+	m.Tick(context.Background())
+	waitFor(2)
 }

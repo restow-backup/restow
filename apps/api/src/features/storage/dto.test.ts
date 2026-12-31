@@ -33,6 +33,7 @@ function row(overrides: Partial<StorageTarget>): StorageTarget {
     immutability: null,
     immutabilityState: null,
     spaceRule: null,
+    pausedUntil: null,
     createdAt: CREATED,
     updatedAt: CREATED,
     ...overrides,

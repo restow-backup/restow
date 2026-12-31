@@ -1520,6 +1520,14 @@ Was ein Speicherknoten verspricht: Sperren, die er selbst durchsetzt, die eigene
 - Belegt gegen: beides (ein Knoten, der nachgibt, ist in node-drill.test.ts nachgestellt; node.store.test.ts übt gegen das gebaute restow-store im Job test in ci.yml; der Takt und die Meldungen gegen PostgreSQL im selben Job)
 - Stand: belegt
 
+### NODE-021
+- Aussage: Die geführten Übungen "Neue Instanz", "Plattenausfall" und "Funkstille" zeigen ihre Schritte an der Repository-Karte, haken ab, was Restow im signierten Zustand des Knotens sieht (Lesezugriff mit dem Notfallzugang, beeinträchtigter und wieder vollständiger Verbund, Scrub danach, Mail des Knotens), und halten fest, was der Mensch bestätigt. Während einer Funkstille nimmt nichts von Restow Kontakt zur Kopie auf; danach muss der Zustand des Knotens zeigen, dass er die Funkstille gemeldet hat. Ohne Bestehen in einem halben Jahr zeigt die Karte einen Hinweis. `restow-restore list` findet Mandanten und Wiederherstellungspunkte ohne Datenbank.
+- Fundstelle: docs/STORAGE-NODE-GUIDE.md (Abschnitt „Guided drills“), docs/STORAGE.md (Abschnitt „Guided drills“), packages/i18n/resources/en/storage.json (`drill.guided`)
+- Öffentliche Seite: nicht abgeglichen
+- Tests: packages/core/src/storage/guided-drill.test.ts, apps/worker/src/storage-drills.pg.test.ts, apps/api/src/features/storage/drill-dto.test.ts, apps/web/src/features/storage/components/drill-section.test.ts, packages/cli/src/cli.test.ts, agent/internal/store/metrics_test.go, agent/internal/store/mail_test.go, agent/internal/appliance/pool/pool_test.go
+- Belegt gegen: Simulator (die Zustände des Knotens sind nachgestellt; die Pause und das Ende des Laufs gegen PostgreSQL im Job test in ci.yml; eine echte Funkstille von 25 Stunden und ein echter Plattenausfall laufen in keiner Pipeline)
+- Stand: belegt
+
 ## Prüfungen gegen echte Systeme, die es gibt, die aber in der Pipeline nicht laufen
 
 Diese Prüfungen stehen im Repository und würden mehrere Aussagen gegen das echte System

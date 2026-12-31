@@ -612,7 +612,7 @@
     "storage": {
       "copy_behind": "Die Kopie eines restic-Repositorys auf einem Kopieziel liegt mehr als zwei Tage zurück, oder das Kopieren schlägt wiederholt fehl.",
       "node_alert": "Ein Speicherknoten antwortet nicht oder sein Zustand lässt sich nicht prüfen, sein Speicherplatz wird knapp, seine Uhr ist gesprungen oder weicht ab, oder er hat unbekannte Zertifikate abgewiesen.",
-      "drill_alert": "Ein Speicherknoten hat den wöchentlichen Löschversuch nicht abgewiesen, eine monatliche Übung konnte einen Wiederherstellungspunkt ohne Server nicht vom Primärziel oder einer Kopie lesen, oder eine vierteljährliche ganze Wiederherstellung schlug fehl; oder eine Übung konnte nicht laufen."
+      "drill_alert": "Ein Speicherknoten hat den wöchentlichen Löschversuch nicht abgewiesen, eine monatliche Übung konnte einen Wiederherstellungspunkt ohne Server nicht vom Primärziel oder einer Kopie lesen, oder eine vierteljährliche ganze Wiederherstellung schlug fehl; oder eine Übung konnte nicht laufen. Oder eine geführte Übung (Neue Instanz, Plattenausfall, Funkstille) schlug fehl oder wurde nicht in 14 Tagen abgeschlossen."
     }
   },
   "sections": {
@@ -917,7 +917,13 @@
       "drill_alert_copy_instead_failed": "Kopie {object}: Wiederherstellungspunkt von der Kopie nicht lesbar",
       "drill_alert_copy_instead_error": "Kopie {object}: Übung „Kopie statt Primärziel“ konnte nicht laufen",
       "drill_alert_whole_object_failed": "Speicherziel {object}: ganzer Wiederherstellungspunkt nicht wiederherstellbar",
-      "drill_alert_whole_object_error": "Speicherziel {object}: Übung „Ganzes Objekt“ konnte nicht laufen"
+      "drill_alert_whole_object_error": "Speicherziel {object}: Übung „Ganzes Objekt“ konnte nicht laufen",
+      "drill_alert_new_instance_failed": "Speicherknoten {object}: Übung „Neue Instanz“ fehlgeschlagen",
+      "drill_alert_new_instance_error": "Speicherknoten {object}: Übung „Neue Instanz“ nicht abgeschlossen",
+      "drill_alert_disk_failure_failed": "Speicherknoten {object}: Übung „Plattenausfall“ fehlgeschlagen",
+      "drill_alert_disk_failure_error": "Speicherknoten {object}: Übung „Plattenausfall“ nicht abgeschlossen",
+      "drill_alert_silence_failed": "Speicherknoten {object}: Funkstille nicht gemeldet",
+      "drill_alert_silence_error": "Speicherknoten {object}: Übung „Funkstille“ nicht abgeschlossen"
     }
   },
   "toasts": {

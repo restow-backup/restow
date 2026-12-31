@@ -1,15 +1,18 @@
 import {
   COPY_INSTEAD_DRILL,
   DELETE_ATTEMPT_DRILL,
-  type DrillKind,
+  DISK_FAILURE_DRILL,
   ENDPOINT_QUEUES,
+  NEW_INSTANCE_DRILL,
   SERVER_LOST_DRILL,
+  SILENCE_DRILL,
   validateStorageLocation,
   WHOLE_OBJECT_DRILL,
 } from "@restow/core";
 import { type Database, settings, storageTargets } from "@restow/db";
 import { and, eq } from "drizzle-orm";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { z } from "zod";
 import { config } from "../../config.js";
 import { db, providerDb } from "../../db.js";
 import { assertRecentSignIn } from "../../lib/recent-sign-in.js";
@@ -21,6 +24,7 @@ import { parseJsonBody, parseOrProblem } from "../../schemas.js";
 import { isMissingQueueSchema, jobQueue } from "../jobs/queue.js";
 import { assertNotInRestoreMode } from "../restore-mode/service.js";
 import { backupDestination } from "./destination.js";
+import type { AnyDrillKind } from "./drill-dto.js";
 import { locationOf } from "./dto.js";
 import { setImmutability, verifyImmutabilityNow } from "./immutability.js";
 import { getPairing, instanceOrigin, revokePairing, startPairing } from "./node-pairing.js";
@@ -45,8 +49,10 @@ import {
 } from "./schemas.js";
 import {
   type Actor,
+  cancelDrill,
   cancelMigration,
   checkCompleteness,
+  confirmDrillStep,
   createTarget,
   deleteTarget,
   getTarget,
@@ -121,12 +127,33 @@ export interface StorageRoutesDeps {
 }
 
 /** The drills by their path segment. */
-const DRILL_SLUGS: Record<string, DrillKind> = {
+const DRILL_SLUGS: Record<string, AnyDrillKind> = {
   "delete-attempt": DELETE_ATTEMPT_DRILL,
   "server-lost": SERVER_LOST_DRILL,
   "copy-instead": COPY_INSTEAD_DRILL,
   "whole-object": WHOLE_OBJECT_DRILL,
+  "new-instance": NEW_INSTANCE_DRILL,
+  "disk-failure": DISK_FAILURE_DRILL,
+  silence: SILENCE_DRILL,
 };
+
+const drillStepSchema = z
+  .object({
+    result: z.enum(["ok", "failed"]),
+    note: z.string().trim().max(500).default(""),
+  })
+  .strict();
+
+function drillOf(c: Context<TenantEnv>): AnyDrillKind {
+  const kind = DRILL_SLUGS[c.req.param("drill") ?? ""];
+  if (!kind) {
+    throw new ProblemError(404, "No such drill", {
+      type: "urn:restow:problem:storage-no-such-drill",
+      detail: `The drills are ${Object.keys(DRILL_SLUGS).join(", ")}.`,
+    });
+  }
+  return kind;
+}
 
 /** Queue the reading drills' job at once; the hourly pass runs it anyway if the queue is not up. */
 async function sendDrillJob(database: Database): Promise<void> {
@@ -412,18 +439,35 @@ export function buildStorageRoutes(deps: StorageRoutesDeps): Hono<TenantEnv> {
   });
 
   routes.post("/targets/:id/drills/:drill", deps.requireAdmin, async (c) => {
-    const kind = DRILL_SLUGS[c.req.param("drill")];
-    if (!kind) {
-      throw new ProblemError(404, "No such drill", {
-        type: "urn:restow:problem:storage-no-such-drill",
-        detail: "The drills are delete-attempt, server-lost, copy-instead and whole-object.",
-      });
-    }
+    const kind = drillOf(c);
     return c.json(
       await requestDrill(deps.db, c.get("tenantId"), targetId(c), kind, actorOf(c), () =>
         sendDrillJob(deps.db),
       ),
       202,
+    );
+  });
+
+  // A step of a running guided drill, done or not (docs/STORAGE-NODE.md 13).
+  routes.post("/targets/:id/drills/:drill/steps/:step", deps.requireAdmin, async (c) => {
+    const kind = drillOf(c);
+    const body = await parseJsonBody(c.req, drillStepSchema);
+    return c.json(
+      await confirmDrillStep(
+        deps.db,
+        c.get("tenantId"),
+        targetId(c),
+        kind,
+        { step: c.req.param("step"), result: body.result, note: body.note },
+        actorOf(c),
+        () => sendDrillJob(deps.db),
+      ),
+    );
+  });
+
+  routes.post("/targets/:id/drills/:drill/cancel", deps.requireAdmin, async (c) => {
+    return c.json(
+      await cancelDrill(deps.db, c.get("tenantId"), targetId(c), drillOf(c), actorOf(c)),
     );
   });
 

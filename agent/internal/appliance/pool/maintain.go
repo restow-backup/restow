@@ -50,10 +50,13 @@ type Status struct {
 }
 
 type maintenanceState struct {
-	LastSnapshot time.Time            `json:"lastSnapshot"`
-	LastScrub    time.Time            `json:"lastScrub"`
-	ShortTests   map[string]time.Time `json:"shortTests"`
-	LongTests    map[string]time.Time `json:"longTests"`
+	LastSnapshot time.Time `json:"lastSnapshot"`
+	LastScrub    time.Time `json:"lastScrub"`
+	// ScrubWhenWhole is set while the pool runs degraded: once it is whole again, it is scrubbed
+	// at once, not at the next monthly scrub (the guided drill "disk failure" waits for it).
+	ScrubWhenWhole bool                 `json:"scrubWhenWhole,omitempty"`
+	ShortTests     map[string]time.Time `json:"shortTests"`
+	LongTests      map[string]time.Time `json:"longTests"`
 }
 
 // Maintainer runs the care and keeps the latest status.
@@ -157,8 +160,12 @@ func (m *Maintainer) Tick(ctx context.Context) {
 	}
 
 	// A degraded pool is not scrubbed and not tested: the rebuild comes first.
+	if health.State == StateDegraded || health.MissingDevID() != 0 {
+		state.ScrubWhenWhole = true
+	}
 	if health.State == StateOK || health.State == StateErrors {
-		if now.Sub(state.LastScrub) >= s.Scrub {
+		if now.Sub(state.LastScrub) >= s.Scrub || state.ScrubWhenWhole {
+			state.ScrubWhenWhole = false
 			// The scrub of a large pool takes hours: it runs in the background of this tick.
 			state.LastScrub = now
 			go func() {

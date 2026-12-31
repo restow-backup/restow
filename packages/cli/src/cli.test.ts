@@ -208,6 +208,26 @@ describe("restow-restore", () => {
     expect(await verify(store, captureIo())).toBe(0);
   });
 
+  it("lists the tenants and their restore points without the database [NODE-021]", async () => {
+    const store = await buildStore("list", null);
+    const lines: string[] = [];
+    const io = { ...captureIo(), stdout: (text: string) => void lines.push(text) };
+    expect(await runCli(["list", "--storage", store.storageDir], io)).toBe(0);
+    expect(lines).toEqual([`${TENANT_ID}\t1 restore points\n`]);
+    lines.length = 0;
+    const withKey = [
+      "list",
+      "--storage",
+      store.storageDir,
+      "--tenant",
+      TENANT_ID,
+      "--key",
+      store.keyFile,
+    ];
+    expect(await runCli(withKey, io)).toBe(0);
+    expect(lines).toEqual([`2026-09-20T00:00:00.000Z\tm365 drive-1\t3 objects\t${MANIFEST_KEY}\n`]);
+  });
+
   it.each<[Tamper, RegExp]>([
     ["swapped_chunk", /stored under a mismatched id/],
     ["resealed_chunk", /failed the content hash check/],

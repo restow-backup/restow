@@ -15,6 +15,7 @@ AES-256-GCM chunks, and the self-contained snapshot manifest.
 ```
 restow-restore restore --manifest <path> --storage <dir> [--storage <dir> ...] --key <file|env> --out <dir>
 restow-restore verify  --manifest <path> --storage <dir> [--storage <dir> ...] --key <file|env>
+restow-restore list    --storage <dir> [--tenant <id> [--key <file|env>]]
 restow-restore endpoint-password --storage <dir> [--storage <dir> ...] --key <file|env> --endpoint <id> [--out <file>]
 ```
 

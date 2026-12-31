@@ -612,7 +612,7 @@
     "storage": {
       "copy_behind": "A restic repository's copy on a copy target is more than two days behind, or copying it keeps failing.",
       "node_alert": "A storage node does not answer or its status does not verify, its space runs short, its clock jumped or differs, or it refused unknown certificates.",
-      "drill_alert": "A weekly delete attempt was not refused by a storage node, a monthly drill could not read a restore point from a primary or a copy without the server, or a quarterly whole restore did not restore; or a drill could not be made."
+      "drill_alert": "A weekly delete attempt was not refused by a storage node, a monthly drill could not read a restore point from a primary or a copy without the server, or a quarterly whole restore did not restore; or a drill could not be made. A guided drill (new instance, disk failure, silence) failed or was not finished in 14 days."
     }
   },
   "sections": {
@@ -917,7 +917,13 @@
       "drill_alert_copy_instead_failed": "Copy {object}: a restore point did not read from the copy",
       "drill_alert_copy_instead_error": "Copy {object}: the drill \"copy instead of the primary\" could not be made",
       "drill_alert_whole_object_failed": "Storage target {object}: a whole restore point did not restore",
-      "drill_alert_whole_object_error": "Storage target {object}: the drill \"whole object\" could not be made"
+      "drill_alert_whole_object_error": "Storage target {object}: the drill \"whole object\" could not be made",
+      "drill_alert_new_instance_failed": "Storage node {object}: the drill \"new instance\" failed",
+      "drill_alert_new_instance_error": "Storage node {object}: the drill \"new instance\" was not finished",
+      "drill_alert_disk_failure_failed": "Storage node {object}: the drill \"disk failure\" failed",
+      "drill_alert_disk_failure_error": "Storage node {object}: the drill \"disk failure\" was not finished",
+      "drill_alert_silence_failed": "Storage node {object}: the node did not report the silence",
+      "drill_alert_silence_error": "Storage node {object}: the drill \"silence\" was not finished"
     }
   },
   "toasts": {

@@ -92,3 +92,24 @@ func TestTheSignedStatusCountsAndVerifies(t *testing.T) {
 		t.Fatal("refused certificate not counted")
 	}
 }
+
+// A read with the emergency access is the reader's contact, not the server's: the guided drill
+// "new instance" shows it, and the node's silence alarm must not take it for Restow.
+// claim: NODE-021
+func TestAReaderIsNotTheServer(t *testing.T) {
+	s := &Server{Counters: NewCounters()}
+	list := httptest.NewRequest(http.MethodGet, "/v1/list?prefix=", nil)
+	s.count(list, RoleReader, &countingWriter{status: http.StatusForbidden}, 0, 0)
+	if !s.Counters.Read().LastReaderContact.IsZero() {
+		t.Fatal("a refused read is no contact")
+	}
+	s.count(list, RoleReader, &countingWriter{status: http.StatusOK}, 0, 0)
+	read := s.Counters.Read()
+	if read.LastReaderContact.IsZero() || !read.LastServerContact.IsZero() {
+		t.Fatalf("reader contact: %+v", read)
+	}
+	s.count(list, RoleServer, &countingWriter{status: http.StatusOK}, 0, 0)
+	if s.Counters.Read().LastServerContact.IsZero() {
+		t.Fatal("the server's contact is not recorded")
+	}
+}

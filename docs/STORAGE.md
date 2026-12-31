@@ -177,6 +177,31 @@ A failed drill is announced every time as `storage.drill_alert` (`details.code` 
 warning) once per episode. The installation's default storage has no target row and is not
 drilled yet.
 
+### Guided drills
+
+Three drills on storage nodes need a person (packages/core guided-drill.ts): **new instance**
+(the node read with the emergency access alone, from a drill environment with `restow-restore
+list` and `restore`), **disk failure** (the appliance, a disk pulled and replaced) and
+**silence** (a node that is a copy, not contacted for its threshold of silence plus an hour).
+`POST /storage/targets/:id/drills/new-instance` (`disk-failure`, `silence`) starts a run (a
+`storage_drills` row with status `running` and every step open); it is refused with the reason
+when the node has no status yet, no emergency access, is not the appliance, or has no mail set
+up. `POST .../drills/:drill/steps/:step` with `{ "result": "ok" | "failed", "note" }` answers a
+step the person confirms, `POST .../drills/:drill/cancel` stops the run (status `cancelled`).
+With every monitor pass the worker marks the steps it sees in the node's samples (the reader's
+read, the pool degraded and whole again, the scrub after it, the node's mail per event) and ends
+the run: `passed` when every step is done, `failed` when one failed, `error` when one could not
+be judged or the run is older than 14 days, announced like the other drills. Each is due every
+six months; the repository card shows a hint until it passed.
+
+A silence sets `storage_targets.paused_until`. Until then the copy is left out of the tenant's
+storage in the worker and the API (no writes, reads, checks, key mirroring or restic copies), the
+node is not sampled and not drilled, and snapshot retention and garbage collection of the tenant
+wait (`pausedCopy` in the retention summary), so the copy holds nothing they would have removed.
+A write job notices the start or end of the pause at its next start; other work within the
+storage cache's five minutes. Afterwards the scheduled storage check mirrors what the copy
+missed, and restic copies catch up on their own.
+
 ## Encrypted transport (HTTPS)
 
 An S3 target sends its access keys (as signatures) and every pack to the storage

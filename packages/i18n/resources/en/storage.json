@@ -899,6 +899,113 @@
       "error": "The drill \"whole object\" {when} could not be made: {error}",
       "skipped": "Whole object {when}: nothing to restore within the limit.",
       "run": "Drill \"whole object\" now"
+    },
+    "running": "Running since {when}, started by {by}. Work through the steps below; {appName} checks the ones it can see in the node's status by itself.",
+    "cancelled": "Guided drill {when} cancelled.",
+    "guidedNever": "Due: this guided drill has never passed. Run it every six months.",
+    "guidedDue": "Due: the last pass was {when}, more than six months ago.",
+    "new_instance": {
+      "never": "No drill \"new instance\" yet. In a drill environment, restow-restore reads this node with the emergency access code and the master key alone, finds tenants and restore points and restores a sample: the way back when this server is lost.",
+      "passed": "New instance {when}: read with the emergency access alone, restore points found, a sample restored.",
+      "failed": "New instance {when} failed at: {steps}. Without this server, the backups on this node may not restore.",
+      "error": "The drill \"new instance\" {when} was not finished: {error}",
+      "run": "Start \"new instance\"",
+      "startTitle": "Start the drill \"new instance\"?",
+      "startDescription": "You need a separate computer (the drill environment), restow-restore, the node's emergency access code and the master key, as you keep them offline. {appName} lists the steps and sees the read in the node's status. Nothing on the node changes."
+    },
+    "disk_failure": {
+      "never": "No drill \"disk failure\" yet. At the appliance's console a disk is taken out of the pool; {appName} sees the pool degraded, the node's mail, the pool whole again and a scrub after that.",
+      "passed": "Disk failure {when}: degraded pool seen and mailed by the node, rebuilt and scrubbed.",
+      "failed": "Disk failure {when} failed at: {steps}.",
+      "error": "The drill \"disk failure\" {when} was not finished: {error}",
+      "run": "Start \"disk failure\"",
+      "startTitle": "Start the drill \"disk failure\"?",
+      "startDescription": "Pull one disk of the node (on a virtual machine: detach a virtual disk) and wait for the node's mail. Then, at the console, menu 4 (Disks and data pool), put a disk in place of the missing one and let the pool rebuild. Backups keep running on the remaining disks; with one disk missing, the pool has no redundancy until it is whole again. Do this only with every other disk healthy."
+    },
+    "silence": {
+      "never": "No drill \"silence\" yet. {appName} stays silent towards this copy for the node's threshold plus an hour; the node must notice and mail you.",
+      "passed": "Silence {when}: the node noticed {appName}'s silence and mailed it.",
+      "failed": "Silence {when} failed at: {steps}. If this server fails, the node may not tell you.",
+      "error": "The drill \"silence\" {when} was not finished: {error}",
+      "run": "Start \"silence\"",
+      "startTitle": "Start the drill \"silence\"?",
+      "startDescription": "From now on {appName} does not contact this copy for the node's threshold of silence plus an hour (25 hours by default): no backup data is written to it, nothing is read, checked or deleted there. Retention and the clean-up of unreferenced data wait meanwhile. Afterwards the copy catches up at the next storage check. Backups to the primary go on.",
+      "pausedUntil": "{appName} is silent towards this copy until {until}."
+    },
+    "guided": {
+      "start": "Start drill",
+      "started": "Drill started. Work through the steps on the card.",
+      "cancel": "Cancel drill",
+      "cancelTitle": "Cancel the drill?",
+      "cancelDescription": "The run is recorded as cancelled. A silence ends at once and the copy is written again.",
+      "done": "Done",
+      "notWorked": "Did not work",
+      "note": "Note (optional)",
+      "confirmedBy": "Confirmed by {by} {when}. {answer}",
+      "seen": "Seen {when}: {answer}",
+      "waits": "{appName} checks this in the node's status.",
+      "new_instance": {
+        "prepared": {
+          "label": "Drill environment ready",
+          "help": "A computer without access to this server, restow-restore installed, the emergency access code and the master key at hand, as kept offline."
+        },
+        "reader_read": {
+          "label": "Node read with the emergency access",
+          "help": "restow-restore lists or reads the node with the code. The node reports the read."
+        },
+        "restore_points": {
+          "label": "Tenants and restore points found",
+          "help": "restow-restore list shows the tenants and their restore points on the node."
+        },
+        "sample": {
+          "label": "Sample restored and checked",
+          "help": "Restore one object (a mailbox folder, a few files) and open it."
+        },
+        "cleaned_up": {
+          "label": "Drill environment cleaned up",
+          "help": "Restored data, the code and the master key are removed from the drill environment again."
+        }
+      },
+      "disk_failure": {
+        "degraded": {
+          "label": "Pool degraded",
+          "help": "Pull one disk (on a virtual machine: detach one virtual disk). The node reports the pool degraded."
+        },
+        "node_mail": {
+          "label": "Node mailed it",
+          "help": "The node mails the missing disk itself."
+        },
+        "mail_received": {
+          "label": "Mail arrived",
+          "help": "Confirm that the node's mail reached you."
+        },
+        "rebuilt": {
+          "label": "Pool whole again",
+          "help": "At the console, menu 4 (Disks and data pool), put a disk in place of the missing one; the node rebuilds the pool."
+        },
+        "scrubbed": {
+          "label": "Scrub after the rebuild",
+          "help": "As soon as the pool is whole again, the node starts a scrub by itself."
+        }
+      },
+      "silence": {
+        "paused": {
+          "label": "{appName} silent",
+          "help": "Nothing of {appName} contacts the copy until the time shown."
+        },
+        "node_mail": {
+          "label": "Node mailed the silence",
+          "help": "Seen after the pause in the node's status: when it mailed that {appName} has gone silent."
+        },
+        "mail_received": {
+          "label": "Mail arrived",
+          "help": "Confirm that the node's mail about the silence reached you."
+        },
+        "resumed": {
+          "label": "Node answers again",
+          "help": "After the pause {appName} asks the node again; the copy catches up at the next storage check."
+        }
+      }
     }
   }
 }

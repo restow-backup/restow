@@ -255,6 +255,29 @@ with the master key, and nothing comes from the database. The card shows how muc
 how long it took. Once a quarter **whole object** restores the largest object of the tenant (up
 to 20 GB) in full from the primary, checks it and deletes it again: the restore time to expect.
 
+### Guided drills
+
+Three drills need a person. Restow lists their steps on the repository card, checks by itself
+what it can see in the node's signed status, and records what you confirm. Each is due every six
+months: a drill that never passed, or whose last pass is older, shows a hint with its button on
+the card. A run that is not finished in 14 days ends as an error; a step you mark as **Did not
+work** fails it. Both are announced like the other drills. You can cancel a run at any time.
+
+| Drill | What you do | What Restow sees by itself |
+|---|---|---|
+| **New instance** (any node) | On a separate computer, with the emergency access code and the master key as you keep them offline: `restow-restore list --storage node:https://<node>:8443` (the tenants), `restow-restore list --tenant <id> --key <file>` (their restore points), then restore one with `restow-restore restore`. Confirm each step and that the drill computer is cleaned up. | The node reports a read with the emergency access (it needs one: console menu 6, or `restow-store emergency-code`). |
+| **Disk failure** (appliance) | Pull one disk (on a virtual machine: detach one), wait for the node's mail and confirm it arrived, then put a disk in place of the missing one at the console, menu 4. | The pool degraded, the node's mail about it, the pool whole again, and the scrub the node starts by itself as soon as it is. |
+| **Silence** (a node that is a copy) | Start it and wait. Confirm the node's mail when it arrives. | Restow does not contact the copy for the node's threshold of silence plus an hour (25 hours by default). Afterwards the node's status shows when it mailed that Restow went silent. |
+
+During the silence nothing of Restow contacts that copy: backups write only to the primary,
+nothing is read, checked or deleted there, the node is not sampled and its other drills wait.
+Retention and the clean-up of unreferenced data wait too, so the copy never keeps something they
+removed meanwhile. After the pause the copy catches up at the next storage check. If a backup that
+was already running when the silence began still wrote to the node later than half an hour into
+it, the node's mail may come after the pause: then the run ends as an error, not as a failure,
+and you can repeat it. The drill needs the node's mail set up (`restow-store mail`), and so does
+**Disk failure**.
+
 ## The node's own mail
 
 When the Restow server is lost, or someone has switched the backups off, no mail comes from

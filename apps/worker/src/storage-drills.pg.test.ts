@@ -9,12 +9,13 @@
 // and, against the real service, node.store.test.ts). Runs when RESTOW_TEST_DATABASE_URL points at a
 // Postgres server (a database named `restow_worker_drills_test` is recreated there).
 
-import type { DrillResult } from "@restow/core";
+import { type DrillResult, SILENCE_DRILL, silenceMs, startGuidedSteps } from "@restow/core";
 import { createDb } from "@restow/db";
 import { runMigrations } from "@restow/db/migrate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { EndpointJobDeps } from "./endpoints/common.js";
 import {
+  advanceGuidedDrills,
   DRILL_ALERT_EVENT,
   type DrillRunner,
   pickWholeObject,
@@ -254,5 +255,72 @@ describe.skipIf(!adminUrl)("storage drills against Postgres", () => {
     } finally {
       delete process.env.RESTOW_DRILL_MAX_BYTES;
     }
+  });
+
+  it('pauses a copy for the guided drill "silence" and ends the run from the node\'s mail [NODE-021]', async () => {
+    const start = new Date(T0.getTime() + 60 * DAY);
+    const pauseEnds = new Date(start.getTime() + silenceMs(null));
+    await q("UPDATE storage_targets SET paused_until = $2 WHERE id = $1", [targetId, pauseEnds]);
+    const [drill] = await q<{ id: string }>(
+      `INSERT INTO storage_drills (tenant_id, target_id, kind, trigger, status, requested_by, started_at, steps)
+       VALUES ($1, $2, $3, 'manual', 'running', 'admin', $4, $5) RETURNING id`,
+      [
+        tenantId,
+        targetId,
+        SILENCE_DRILL,
+        start,
+        JSON.stringify(startGuidedSteps(SILENCE_DRILL, pauseEnds)),
+      ],
+    );
+    const status = () =>
+      q<{ status: string; paused: Date | null }>(
+        "SELECT d.status, t.paused_until AS paused FROM storage_drills d JOIN storage_targets t ON t.id = d.target_id WHERE d.id = $1",
+        [drill?.id],
+      ).then((rows) => rows[0]);
+
+    // While paused, no drill touches the node, although the weekly one is due.
+    const asked: string[] = [];
+    const run: DrillRunner = async (target) => {
+      asked.push(target.id);
+      return result("passed");
+    };
+    await runStorageDrills(deps, new Date(start.getTime() + 3_600_000), { run });
+    expect(asked).toEqual([]);
+    expect((await status())?.status).toBe("running");
+
+    // After the pause: the node's first status names the mail about the silence.
+    const answered = new Date(pauseEnds.getTime() + 10 * 60_000);
+    await q(
+      `INSERT INTO storage_node_samples (tenant_id, target_id, sampled_at, ok, status)
+       VALUES ($1, $2, $3, true, $4)`,
+      [
+        tenantId,
+        targetId,
+        answered,
+        JSON.stringify({
+          paired: { server: 1 },
+          interface: { calls: {}, lastServerContact: start.toISOString() },
+          mail: {
+            configured: true,
+            recipients: 1,
+            sent: 1,
+            failed: 0,
+            lastSentByEvent: {
+              silence_contact: new Date(start.getTime() + 24 * 3_600_000).toISOString(),
+            },
+          },
+        }),
+      ],
+    );
+    expect(await advanceGuidedDrills(deps, answered)).toEqual({ finished: 0, alerts: 0 });
+    // The person confirms the mail arrived: the run passes and the pause is over.
+    await q(
+      `UPDATE storage_drills SET steps = (SELECT jsonb_agg(CASE WHEN s->>'step' = 'mail_received'
+         THEN s || '{"result":"ok","answer":"arrived"}'::jsonb ELSE s END) FROM jsonb_array_elements(steps) s)
+       WHERE id = $1`,
+      [drill?.id],
+    );
+    expect(await advanceGuidedDrills(deps, answered)).toEqual({ finished: 1, alerts: 0 });
+    expect(await status()).toEqual({ status: "passed", paused: null });
   });
 });

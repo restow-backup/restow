@@ -26,6 +26,7 @@ func (f *fakeSender) Send(_ context.Context, _ MailConfig, m Mail) error {
 var mailConfig = MailConfig{Host: "smtp.example", Port: 587, From: "node@example.com", To: []string{"ops@example.com"}, TLS: "starttls", SilenceHours: 24, NoWriteDays: 3}
 
 // claim: NODE-008
+// claim: NODE-021
 func TestTheNodeMailsOnceAndRemindsDaily(t *testing.T) {
 	root := t.TempDir()
 	started := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
@@ -75,6 +76,18 @@ func TestTheNodeMailsOnceAndRemindsDaily(t *testing.T) {
 	}
 	if st := m.MailStatus(); st.Sent != int64(len(sender.sent)) || len(st.Open) != 2 {
 		t.Fatalf("status: %+v", st)
+	}
+	silenced := now
+	if st := m.MailStatus(); !st.LastSentByEvent["silence_contact"].Equal(silenced) {
+		t.Fatalf("when the silence was mailed: %+v", st.LastSentByEvent)
+	}
+	// Restow speaks again: the silence ends, and when it was mailed stays (the guided drill).
+	now = now.Add(time.Minute)
+	status.Interface.LastServerContact = now
+	status.Interface.LastWrite = now
+	m.Check(context.Background())
+	if st := m.MailStatus(); len(st.Open) != 0 || !st.LastSentByEvent["silence_contact"].Equal(silenced) {
+		t.Fatalf("after the silence: %+v", st)
 	}
 
 	// A mail that cannot be sent is counted and tried again.
