@@ -34,7 +34,7 @@ func TestTheConfinementCheckFindsWritablePlaces(t *testing.T) {
 	if c.Tried != 4 {
 		t.Fatalf("tried %d places, want 4 (the data area is not tried): %+v", c.Tried, c)
 	}
-	if want := []string{open + "/", file}; !slices.Equal(c.Writable, want) {
+	if want := []string{open + string(filepath.Separator), file}; !slices.Equal(c.Writable, want) {
 		t.Fatalf("writable %v, want %v", c.Writable, want)
 	}
 	if c.DataError != "" || c.Confined() {
@@ -53,7 +53,7 @@ func TestTheConfinementCheckFindsWritablePlaces(t *testing.T) {
 		t.Fatalf("the check changed %s: %q", file, raw)
 	}
 	finding := ConfinementFinding(&c)
-	if finding == nil || finding.Code != "confinement_broken" || finding.Level != "error" || !strings.Contains(finding.Text, open+"/") {
+	if finding == nil || finding.Code != "confinement_broken" || finding.Level != "error" || !strings.Contains(finding.Text, open+string(filepath.Separator)) {
 		t.Fatalf("finding %+v", finding)
 	}
 

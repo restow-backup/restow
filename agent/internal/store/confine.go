@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -66,7 +67,10 @@ func checkConfinement(root string, dirs, files []string, now time.Time) Confinem
 	c := Confinement{At: now.UTC()}
 	root = filepath.Clean(root)
 	name := ".restow-confinement-check-" + strconv.Itoa(os.Getpid())
-	inside := func(p string) bool { return p == root || strings.HasPrefix(p, root+"/") }
+	inside := func(p string) bool {
+		p = filepath.Clean(p)
+		return p == root || strings.HasPrefix(p, root+string(filepath.Separator))
+	}
 
 	probe := filepath.Join(root, name)
 	if f, err := os.OpenFile(probe, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600); err != nil {
@@ -88,10 +92,10 @@ func checkConfinement(root string, dirs, files []string, now time.Time) Confinem
 		if err == nil {
 			_ = f.Close()
 			_ = os.Remove(p)
-			c.Writable = append(c.Writable, dir+"/")
+			c.Writable = append(c.Writable, dir+string(filepath.Separator))
 		} else if errors.Is(err, fs.ErrExist) {
 			// A file of that name is there: the directory takes new files.
-			c.Writable = append(c.Writable, dir+"/")
+			c.Writable = append(c.Writable, dir+string(filepath.Separator))
 		}
 	}
 	for _, file := range files {
@@ -105,9 +109,10 @@ func checkConfinement(root string, dirs, files []string, now time.Time) Confinem
 	return c
 }
 
-// mountPoints reads the mount points of a mountinfo file (fifth field, octal escapes undone).
-func mountPoints(path string) []string {
-	f, err := os.Open(path)
+// mountPoints reads the mount points of a mountinfo file (fifth field, octal escapes undone);
+// they are Linux paths.
+func mountPoints(file string) []string {
+	f, err := os.Open(file)
 	if err != nil {
 		return nil
 	}
@@ -121,7 +126,7 @@ func mountPoints(path string) []string {
 			continue
 		}
 		if p := unescapeMount(fields[4]); strings.HasPrefix(p, "/") {
-			out = append(out, filepath.Clean(p))
+			out = append(out, path.Clean(p))
 		}
 	}
 	return out
