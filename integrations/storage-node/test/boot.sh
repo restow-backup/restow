@@ -75,7 +75,7 @@ start() {
     set -- "$@" -netdev "tap,id=n1,ifname=$tap,script=no,downscript=no" -device "virtio-net-pci,netdev=n1,mac=$tapmac"
   fi
   if [ "$how" = direct ]; then
-    set -- "$@" -kernel "$uki" -append "roothash=$roothash root=/dev/mapper/root rootfstype=erofs ro systemd.gpt_auto=0 console=ttyS0,115200 systemd.show_status=1 systemd.journald.forward_to_console=1"
+    set -- "$@" -kernel "$uki" -append "roothash=$roothash root=/dev/mapper/root rootfstype=erofs ro systemd.gpt_auto=0 console=ttyS0,115200 systemd.show_status=1 systemd.journald.forward_to_console=1 loglevel=4"
   fi
   rm -f "$work/mon.sock"
   qemu-system-x86_64 "$@" >"$work/qemu-$name.out" 2>&1 &
